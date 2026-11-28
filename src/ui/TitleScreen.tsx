@@ -6,7 +6,7 @@ import { Intro } from "./Intro";
 import { CAPTAIN_CLANS } from "../data/clans";
 import { FIRST_NAMES, SURNAMES } from "../data/crew";
 import { CLAN_NAMES, type ClanId } from "../data/ship";
-import { captainTitle, DEFAULT_PEOPLE, DEFAULT_UNIVERSE, type PeopleSettings, type UniverseSettings } from "../sim";
+import { captainTitle, DEFAULT_PEOPLE, DEFAULT_UNIVERSE, scenario, SCENARIOS, type PeopleSettings, type ScenarioId, type UniverseSettings } from "../sim";
 import { NewGameSettings } from "./NewGameSettings";
 import { EndingCinematic, earnedFilms, FILM_NAMES, HallOfFame, readHall, type EndingFilm } from "./Ending";
 import { PortraitPicker } from "./portraits";
@@ -37,6 +37,16 @@ export function TitleScreen({ onStart }: { onStart: (s: GameSession) => void }) 
   if (page === "intro") return <Intro onDone={() => setPage("options")} />;
   if (page === "hall") return <HallOfFame onBack={() => setPage("menu")} />;
   const finished = !!saved?.state.ending;
+  // A test scenario (?scenario=pirate): a ready-made start for playtesting one part of the game.
+  const scenarioId = (typeof location === "undefined" ? null : new URLSearchParams(location.search).get("scenario")) as ScenarioId | null;
+  const test = scenarioId && scenarioId in SCENARIOS ? SCENARIOS[scenarioId] : null;
+  const startScenario = () => {
+    const st = scenarioId ? scenario(scenarioId) : null;
+    if (!st) return;
+    const s = new GameSession(st);
+    s.save();
+    onStart(s);
+  };
   const hallSize = readHall().length;
   return (
     <div class="title-screen">
@@ -49,6 +59,12 @@ export function TitleScreen({ onStart }: { onStart: (s: GameSession) => void }) 
           ore, answers, and maybe a home.
         </p>
         <div class="title-buttons">
+          {test && (
+            <button class="btn big" onClick={startScenario} title={`${test.blurb} Replaces your saved game.`}>
+              Test: {test.title}
+              <span class="title-save small">Replaces your saved game</span>
+            </button>
+          )}
           <button class="btn big" onClick={() => setPage("new")}>
             New Game
           </button>

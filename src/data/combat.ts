@@ -76,9 +76,9 @@ export interface MerchantTemplate {
 }
 
 export const MERCHANTS: readonly MerchantTemplate[] = [
-  { id: "ore-hauler", name: "ore hauler", hull: 90, laser: 4, kinetic: 0, shields: 2, speed: 0.7, nerve: 0.6, crew: [3, 5], cargoValue: [2_000, 4_000], clans: ["diggers", "midshipmen"], weight: 5 },
-  { id: "free-trader", name: "free trader", hull: 110, laser: 8, kinetic: 6, shields: 6, speed: 0.8, nerve: 0.5, crew: [4, 6], cargoValue: [3_500, 7_000], clans: ["diggers", "lyceum", "midshipmen"], weight: 4 },
-  { id: "exchange-freighter", name: "Exchange freighter", hull: 140, laser: 10, kinetic: 10, shields: 7, speed: 0.75, nerve: 0.45, crew: [5, 8], cargoValue: [7_000, 12_000], clans: ["exchange"], weight: 2 },
+  { id: "ore-hauler", name: "ore hauler", hull: 90, laser: 4, kinetic: 0, shields: 2, speed: 0.7, nerve: 0.6, crew: [3, 5], cargoValue: [3_000, 6_000], clans: ["diggers", "midshipmen"], weight: 5 },
+  { id: "free-trader", name: "free trader", hull: 110, laser: 8, kinetic: 6, shields: 6, speed: 0.8, nerve: 0.5, crew: [4, 6], cargoValue: [5_000, 10_000], clans: ["diggers", "lyceum", "midshipmen"], weight: 4 },
+  { id: "exchange-freighter", name: "Exchange freighter", hull: 140, laser: 10, kinetic: 10, shields: 7, speed: 0.75, nerve: 0.45, crew: [5, 8], cargoValue: [10_000, 18_000], clans: ["exchange"], weight: 2 },
 ];
 
 /** The Exchange's debt collectors: fast, well armed, and in no hurry to quit. They pay no bounty. */
