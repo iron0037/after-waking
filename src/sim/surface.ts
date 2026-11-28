@@ -711,8 +711,33 @@ export function generateRegion(seed: number, body: Body, region: number): Region
   deposits.push(...sea.deposits);
   flora.push(...sea.flora);
 
+  // One site of a kind per hex (AW-298): a deposit or plant that landed on one already taken moves to the nearest free
+  // hex of its own sort (dry ground, or water for seabed sites). Nothing else moves.
+  separateSites(deposits, terrain, w, h);
+  separateSites(flora, terrain, w, h);
   const creatures = regionCreatures(seed, body, region, terrain, w, h, landing, zones);
   return { bodyId: body.id, region, origin, width: w, height: h, terrain, elevation, deposits, flora, creatures, landing, ...(zones ? { zones } : {}) };
+}
+
+/** Move any site sharing a hex with an earlier one to the nearest free hex like the one it was on (AW-298). */
+function separateSites(sites: { x: number; y: number }[], terrain: Uint8Array, w: number, h: number): void {
+  const taken = new Set<number>();
+  for (const site of sites) {
+    if (taken.has(site.y * w + site.x)) {
+      const wet = terrain[site.y * w + site.x] === Terrain.liquid;
+      search: for (let r = 1; r <= 6; r++) {
+        for (const p of ring(site, r)) {
+          if (p.x < 1 || p.y < 1 || p.x >= w - 1 || p.y >= h - 1 || taken.has(p.y * w + p.x)) continue;
+          const t = terrain[p.y * w + p.x] as Terrain;
+          if (wet ? t !== Terrain.liquid : TERRAIN_INFO[t].passable === "no") continue;
+          site.x = p.x;
+          site.y = p.y;
+          break search;
+        }
+      }
+    }
+    taken.add(site.y * w + site.x);
+  }
 }
 
 /** Elevation below which a world with exotic seas is sea: lowland seas and lakes, like a terrestrial world's. */
