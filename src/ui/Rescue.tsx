@@ -1,12 +1,13 @@
 /** Shown when the tanks can't get the ship home: the way out is a (costly) distress call. */
-import { callForRescue, havenLabel, nearestHaven, rescueQuote } from "../sim";
+import { callForRescue, havenLabel, isOutlaw, nearestHaven, rescueQuote } from "../sim";
 import { cr } from "./format";
 import type { GameSession } from "./session";
 
 export function RescuePanel({ session, busy = false }: { session: GameSession; busy?: boolean }) {
   const { state, world } = session;
   const quote = rescueQuote(state, world);
-  if (!quote) return null;
+  // An outlaw gets the Freebooters' tug or Helm's cutter instead (Piracy.tsx, AW-297).
+  if (!quote || isOutlaw(state)) return null;
   const haven = nearestHaven(state, world);
   return (
     <section class="panel rescue-panel">

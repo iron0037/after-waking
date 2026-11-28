@@ -5,6 +5,7 @@
  */
 import type { CommodityId } from "../data/commodities";
 import { changeRep, tickReputation, type RepChange } from "./reputation";
+import { isOutlaw } from "./piracy";
 import type { ClueId, ErrandKind } from "../data/clues";
 import type { ErrandState } from "./covenant";
 import { clanMods } from "./clan";
@@ -57,7 +58,7 @@ export interface RoverState {
 export type Location =
   | { kind: "intrepid" }
   /** Between the stars (AW-165): a point in interstellar space, in light-years. */
-  | { kind: "deep"; pos: Vec2 }
+  | { kind: "deep"; pos: Vec2; /** An outlaw holding station off the Intrepid, barred from docking (AW-297). */ offIntrepid?: boolean }
   /** In a star system. While orbiting, the ship's position follows the body. */
   | { kind: "space"; systemId: string; pos: Vec2; orbiting: string | null }
   /** Landed. `rover` is null while the rover is stowed aboard. */
@@ -155,6 +156,11 @@ export interface GameState {
   lastEncounter?: EncounterResult;
   /** The system whose departure has already been rolled for raiders (one roll per departure). */
   interdictionClear?: string;
+  /**
+   * A pirate's record (AW-297): attacks the law heard of, takedowns nobody reported, and Exchange installments an
+   * outlaw has let go unpaid (what the enforcers come to collect).
+   */
+  piracy?: { reported: number; quiet: number; unpaid?: number; lanesQuiet?: Record<string, number> };
   /** Intrepid prices as of the last docking, and when (playtest 13): what the captain knows out in the field. */
   knownPrices?: { t: number; prices: Partial<Record<CommodityId, number>> };
   /** When the ship last folded into a star system: raiders notice a ship that lingers (playtest 12). */
@@ -233,7 +239,7 @@ export interface GameState {
   regions: Record<string, RegionKnowledge>;
   market: MarketState;
   journal: JournalEntry[];
-  stats: { folds: number; tonnesMined: number; earned: number; landings: number; loanPaid?: number; specimens?: number; raidersBeaten?: number; contractsDone?: number; crewLost?: number; injuries?: number };
+  stats: { folds: number; tonnesMined: number; earned: number; landings: number; loanPaid?: number; specimens?: number; raidersBeaten?: number; merchantsTaken?: number; contractsDone?: number; crewLost?: number; injuries?: number };
   /** The new-game People settings (AW-205), fixed for the career. Universe settings ride in the seed. */
   settings?: PeopleSettings;
 }
@@ -441,6 +447,13 @@ function settleLoan(state: GameState): void {
     loan.balance = Math.round(loan.balance * (1 + loanRate(state) * (loan.intervalDays / 365)));
     const when = loan.nextDue;
     loan.nextDue += loan.intervalDays * DAY;
+    // An outlaw's note (AW-297): it keeps growing, but nothing is debited. The installment goes unpaid, and the
+    // Exchange's enforcers come to collect.
+    if (isOutlaw(state)) {
+      state.piracy = { ...(state.piracy ?? { reported: 0, quiet: 0 }), unpaid: (state.piracy?.unpaid ?? 0) + 1 };
+      log(state, "warning", `The Exchange can't collect from an outlaw. The installment due ${formatDate(when)} goes unpaid; the note stands at ${loan.balance.toLocaleString()} cr.`);
+      continue;
+    }
     // Early payments already reduced the balance; they cover this installment first.
     const installment = Math.min(loan.payment, loan.balance + (loan.prepaid ?? 0));
     const fromPrepaid = Math.min(loan.prepaid ?? 0, installment);

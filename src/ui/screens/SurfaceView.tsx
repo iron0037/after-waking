@@ -143,6 +143,7 @@ import { UI } from "../palette";
 import { useSession, type GameSession } from "../session";
 import { useArchiveTopic } from "../ArchivePanel";
 import { RescuePanel } from "../Rescue";
+import { OutlawRescue } from "../Piracy";
 import { CreatureGlyph, floraRarity, LeafMark, RARITY_LABEL, RarityLegend } from "../rarity";
 import { terrainHex, terrainSwatch } from "./surface/terrainTextures";
 import { Canvas } from "../Canvas";
@@ -1677,6 +1678,7 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
       </div>
       <aside class="side surface-side">
         <RescuePanel session={session} busy={busy} />
+        <OutlawRescue session={session} busy={busy} />
         <Section id="planet" level={2} title={body.name} summary={`region ${active + 1} · explored ${exploredPct}%`}>
           <div class="muted small">
             Region {active + 1} of {body.regions} · {KIND_LABEL[body.kind]}

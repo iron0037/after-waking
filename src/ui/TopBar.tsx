@@ -1,5 +1,5 @@
 import { SoundButton } from "./SoundSettings";
-import { activeRegion, ageAt, captainTitle, compendiumTotals, criticalPatient, crewAlerts, crewFreePoints, dist, effectiveStats, formatDate, formatDuration, INTREPID_POS, siteHere, type GameState, type World } from "../sim";
+import { activeRegion, ageAt, captainTitle, compendiumTotals, criticalPatient, crewAlerts, crewFreePoints, dist, effectiveStats, formatDate, formatDuration, INTREPID_POS, isOutlaw, siteHere, type GameState, type World } from "../sim";
 import { STATION_INFO } from "../data/crew";
 import { cargoSummary, cr, pct } from "./format";
 import type { GameSession } from "./session";
@@ -76,6 +76,12 @@ export function TopBar({
           {state.loan.balance > 0 ? cr(state.loan.balance) : "Paid off"}
         </div>
       </div>
+      {isOutlaw(state) && (
+        <div class="tb-block" title="Helm wants you: the Intrepid won't let you dock, and the Exchange's enforcers are hunting you. Hail the Intrepid from outside to pay the fine.">
+          <div class="tb-label">Standing</div>
+          <div class="tb-value danger">Outlaw</div>
+        </div>
+      )}
       <div class="tb-spacer" />
       <button class="btn" onClick={onShip} title="Ship status: hold, specimens, vehicles, damage (I)">
         Ship

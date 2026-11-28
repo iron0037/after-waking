@@ -465,6 +465,24 @@ Avoid: **Homeworld** (a major franchise), **ADR1FT** (an existing game, too clos
 - **Old saves:** generation 4 or earlier is untouched.
 - **Career report:** competent captains about −5% per trip late on. Novices about −15% per trip but end with the same credits (204k vs 207k), 0/6 broke.
 
+### A pirate's life, phase 1 (AW-297) **[DECIDED 2026-11-28, built]**
+- **Hunting:** in a system's lanes, an 8-hour watch finds a merchant to take: 55% at the home stars, 45% at the charted ones, thinning past 11 ly. You can attack or let it pass. Attacking out of the dark starts the fight at close range. The merchant runs, shoots at your drives, and strikes once it's hurt or can't run (drives at 60%+, on a demand).
+- **Merchants (data/combat.ts):**
+
+  | Merchant | Hold value |
+  |---|---|
+  | Ore hauler | 2–4k |
+  | Free trader | 3.5–7k |
+  | Exchange freighter | 7–12k |
+
+  The stock freighter can take a hauler (about 74%) but not the others. A Corsair takes all three (85–96%). After any attack, merchants avoid that system for 60 days, which keeps piracy near 1.5–2× mining's pace, not far beyond it.
+- **Witnesses:** an attack is reported if the merchant gets away, if you break off, or if it happens where Helm watches (home stars, Helm patrol stations). A clean takedown still gets out 15% of the time (a distress call). A report costs Helm −15, the Exchange −10 and the victim's clan −10, and gives the Freebooters +3. A quiet takedown gives the Freebooters +2.
+- **Outlaw:** Helm hostile (−40).
+  - The Intrepid won't dock you. Folding there holds station 0.7 ly off, where you can hail it: pay down the note, or pay Helm's fine (5,000 + 3,000 per reported attack) to drop to cool standing and dock.
+  - The note stops auto-debiting but keeps compounding.
+  - Exchange enforcers (hull 170, fast, no bounty) hail outlaws folding out, 15% + 5% per unpaid installment, up to 35%. Pay the unpaid installments (credits, then the hold), talk them down to half, run, or fight. Beating one costs Exchange −12 and Helm −5.
+  - Stranded: the Exchange and Helm won't come. A Freebooter tug hauls you to the nearest known den for 3,000 + 400/ly, leaving 20 fuel. Or turn yourself in: Helm hauls you home, and 1.5× the fine goes on the note. There's always a way back.
+
 ## Clan Relations (AW-22) **[DECIDED 2026-10-31]**
 - **Standing.** Every clan rates you from −100 to +100 (`src/sim/reputation.ts`). The tiers:
 

@@ -5,7 +5,7 @@
 import { EMERGENCE_NOTE } from "./deepspace";
 import { giantHaze } from "./probes";
 import { SEAS } from "../data/seas";
-import { changeRep, clanRefuses } from "./reputation";
+import { changeRep, clanRefuses, reputation } from "./reputation";
 import { arriveDeep, blindFoldFuel, blindFoldRange, deepPointBlockers, isBlindFold } from "./deepspace";
 import { covenantOnDocked, noticeArrival, noticeLanding, noticeScan } from "./covenant";
 import { fleetOnDocked } from "./fleet";
@@ -14,6 +14,7 @@ import { currentOutpost } from "./outpostservices";
 import { refreshOutpostBoard } from "./outpostjobs";
 import { guardJob, homeReserve, strandingBlocker } from "./saferange";
 import { nearestHaven } from "./haven";
+import { helmArrestTerms, isOutlaw, offIntrepid, PARDON_HELM_REP, standOffIntrepid } from "./piracy";
 import { diggersLeadOnDocked } from "./leads";
 import { injureCrew } from "./injuries";
 import { creatureWatch } from "./creatures";
@@ -261,6 +262,34 @@ function dockWithIntrepid(state: GameState, world: World, message: string): void
   notePrices(state);
 }
 
+/** Dock from the stand-off point once Helm has cleared your name (AW-297). */
+export function dockFromStandOff(state: GameState, world: World): Result {
+  if (!offIntrepid(state)) return fail("You're not holding off the Intrepid.");
+  if (isOutlaw(state)) return fail("The docking master won't clear an outlaw. Pay Helm's fine first.");
+  dockWithIntrepid(state, world, "The docking master clears you in. You're home.");
+  return ok(undefined);
+}
+
+/**
+ * An outlaw with nowhere to go turns themselves in (AW-297): a Helm patrol hauls the ship home, the fine (half again
+ * over the usual) goes on the Exchange note, and their name is cleared. Nobody is left out there.
+ */
+export function turnYourselfIn(state: GameState, world: World): Result<{ fine: number }> {
+  if (!isOutlaw(state)) return fail("Helm has nothing against you.");
+  if (state.location.kind === "intrepid") return fail("You're docked already.");
+  if (state.encounter) return fail("Deal with the ship on your scope first.");
+  const { fine } = helmArrestTerms(state);
+  const ly = distanceLy(world.galaxy, currentSystemId(state), "intrepid");
+  advanceTime(state, Math.round(DAY * (1 + 0.5 * ly)));
+  chargeToNote(state, fine);
+  changeRep(state, "helm", PARDON_HELM_REP - reputation(state, "helm"), "Turned yourself in");
+  cheerAll(state, -10);
+  state.denBarred = undefined;
+  state.denCleared = undefined;
+  dockWithIntrepid(state, world, `A Helm patrol cutter hauled you ${ly.toFixed(1)} ly home in irons. The ${fine.toLocaleString()} cr fine went on your Exchange note, and your name is cleared.`);
+  return ok({ fine });
+}
+
 // --- a tow home (AW-263) ------------------------------------------------------------------
 
 export const TOW_BASE_CR = 2_500;
@@ -278,6 +307,7 @@ export function towBlockers(state: GameState, world: World): string[] {
   const loc = state.location;
   if (loc.kind === "intrepid") return ["You're docked at the Intrepid."];
   if (!drivesDead(state)) return ["The drives still run: a tow is for a ship that can't move."];
+  if (isOutlaw(state)) return ["Helm won't tow an outlaw home. Call the Freebooters, or turn yourself in."];
   if (loc.kind === "surface") return ["Lift off first: the tug meets you in orbit."];
   if (state.encounter) return ["A raider has you under its guns."];
   return [];
@@ -329,6 +359,11 @@ export function fold(state: GameState, world: World, targetId: string): Result {
     return ok(undefined);
   }
   if (targetId === "intrepid") {
+    // An outlaw isn't cleared to dock (AW-297): they hold station outside and can hail.
+    if (isOutlaw(state)) {
+      standOffIntrepid(state, plan.ly);
+      return ok(undefined);
+    }
     dockWithIntrepid(state, world, `Folded ${plan.ly.toFixed(1)} ly home and docked with the Intrepid.`);
     return ok(undefined);
   }
@@ -1807,6 +1842,7 @@ export function rescueQuote(state: GameState, world: World): RescueQuote | null 
  * adds the bill to your note. It's expensive and slow, but nobody is left out there.
  */
 export function callForRescue(state: GameState, world: World): Result<RescueQuote> {
+  if (isOutlaw(state)) return fail("The Exchange won't send a tender for an outlaw. Call the Freebooters, or turn yourself in to Helm.");
   const quote = rescueQuote(state, world);
   if (!quote) return fail("You have the fuel to get home. Save the distress call for when you need it.");
   advanceTime(state, quote.days * DAY);
@@ -1949,7 +1985,8 @@ export function buyUpgrade(state: GameState, upgradeId: string): Result {
 }
 
 export function payLoan(state: GameState, amount: number): Result<number> {
-  const docked = atIntrepid(state);
+  // Docked, or (an outlaw) hailing the Exchange from outside (AW-297).
+  const docked = offIntrepid(state) ? ok(undefined) : atIntrepid(state);
   if (!docked.ok) return docked;
   const pay = Math.min(Math.floor(amount), state.credits, state.loan.balance);
   if (pay <= 0) return fail(state.loan.balance <= 0 ? "Nothing owed." : "No credits to pay with.");

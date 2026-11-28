@@ -136,6 +136,7 @@ function Contact({ session }: { session: GameSession }) {
   const { state } = session;
   const e = state.encounter;
   if (!e) return null;
+  if (e.kind === "merchant") return <MerchantContact session={session} />;
   const auto = !!session.autoCombat;
   const odds = contactOdds(state);
   const answer = (c: ContactChoice) => {
@@ -194,6 +195,54 @@ function Contact({ session }: { session: GameSession }) {
   );
 }
 
+/** A merchant on the scope while hunting (AW-297): take it, or let it go by. */
+function MerchantContact({ session }: { session: GameSession }) {
+  const { state } = session;
+  const e = state.encounter;
+  if (!e) return null;
+  const auto = !!session.autoCombat;
+  const answer = (c: ContactChoice) => {
+    if (!auto) session.act((s) => answerContact(s, c));
+  };
+  return (
+    <div class="overlay enc-overlay">
+      <div class="enc-box" role="dialog" aria-label="Merchant contact">
+        <div class="enc-head">
+          <div class="enc-kicker">Hunting · {e.raiderName}</div>
+          <div class={`small ${e.witnessed ? "danger" : "good"}`}>{e.witnessed ? "Helm is watching" : "No one else on the scope"}</div>
+        </div>
+        <div class="enc-log">
+          {e.log.map((line, i) => (
+            <p key={i} class={i === 0 ? "enc-hail" : "small muted"}>
+              {line}
+            </p>
+          ))}
+        </div>
+        <div class="enc-sides">
+          <SidePanel title={state.ship.name} side={playerSide(state)} you />
+          <SidePanel title={cap(e.raiderName)} side={e.enemy} />
+        </div>
+        <div class="muted small">
+          Merchants run rather than fight, and strike once they're hurt. If they get away, or a Helm patrol sees it, the attack is reported: Helm, the
+          Exchange and their clan will take it badly, and enough of that makes you an outlaw. Even a clean takedown has a small chance a distress call
+          gets out.
+        </div>
+        <div class="enc-choices">
+          <button class="btn enc-choice enc-fight" disabled={auto} onClick={() => answer("engage")}>
+            <strong>Attack</strong>
+            <span class="muted small">Come at them out of the dark. The battle opens at medium range, and they run.</span>
+          </button>
+          <button class="btn enc-choice" disabled={auto} onClick={() => answer("pass")}>
+            <strong>Let them pass</strong>
+            <span class="muted small">No harm done: they never knew you were there.</span>
+          </button>
+        </div>
+        <AutoRow session={session} />
+      </div>
+    </div>
+  );
+}
+
 // --- the hail ---------------------------------------------------------------------------------
 
 function Hail({ session }: { session: GameSession }) {
@@ -210,7 +259,7 @@ function Hail({ session }: { session: GameSession }) {
   return (
     <div class="overlay enc-overlay">
       <div class="enc-box" role="dialog" aria-label="Raider hail">
-        <div class="enc-kicker">Interdicted · {e.raiderName}</div>
+        <div class="enc-kicker">{e.kind === "enforcer" ? "Debt collection" : "Interdicted"} · {e.raiderName}</div>
         <div class="enc-log">
           {e.log.map((line, i) => (
             <p key={i} class={i === 0 ? "enc-hail" : "small muted"}>
@@ -219,7 +268,16 @@ function Hail({ session }: { session: GameSession }) {
           ))}
         </div>
         <div class="enc-demand">
-          They want <strong class="danger">~{percent}% of the hold</strong>, about <strong class="accent">{cr(worth)}</strong> at today's prices.
+          {e.kind === "enforcer" ? (
+            <>
+              They want <strong class="danger">{cr(e.demand)}</strong> toward your Exchange note
+              {state.credits < e.demand ? <>; you have {cr(state.credits)}, and the hold makes up the rest</> : null}.
+            </>
+          ) : (
+            <>
+              They want <strong class="danger">~{percent}% of the hold</strong>, about <strong class="accent">{cr(worth)}</strong> at today's prices.
+            </>
+          )}
         </div>
         <div class="enc-choices">
           <button class="btn enc-choice" disabled={auto} onClick={() => answer("pay")}>
@@ -520,9 +578,42 @@ function PrizeScreen({ session }: { session: GameSession }) {
   const recruitPay = base + (p.captives - keep) * HEAD_BOUNTY;
   const names = p.promising.map((r) => r.name);
   const nameList = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : (names[0] ?? "");
-  const choose = (choice: "turnIn" | "recruit") => {
+  const choose = (choice: "turnIn" | "recruit" | "plunder") => {
     if (settled()) session.act((s) => claimPrize(s, choice));
   };
+  if (e.kind === "merchant") {
+    return (
+      <div class="overlay enc-overlay">
+        <div class="enc-box enc-prize" role="dialog" aria-label="Plunder">
+          <div class="enc-kicker">
+            {cap(e.raiderName)} · Captain {e.captain}
+          </div>
+          <div class="enc-log">
+            {e.log.slice(-2).map((line, i) => (
+              <p key={i} class={i === 0 ? "small muted" : "enc-hail"}>
+                {line}
+              </p>
+            ))}
+          </div>
+          <div class="enc-demand">
+            Their hold: {lootEntries.map(([id, t]) => `${tonnes(t ?? 0)} of ${COMMODITIES[id as CommodityId].name.toLowerCase()}`).join(", ")} ({tonnes(lootT)}
+            ). You have room for {tonnes(room)}.
+          </div>
+          <p class="muted small">
+            {e.witnessed
+              ? "A Helm patrol saw it all: this will be reported."
+              : "Their transmitter goes first. With luck, nobody hears of it; now and then a distress call gets out."}
+          </p>
+          <div class="enc-choices">
+            <button class="btn enc-choice enc-fight" onClick={() => choose("plunder")}>
+              <strong>Strip the hold</strong>
+              <span class="muted small">Take what fits and set {e.captain}'s crew adrift to limp home.</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div class="overlay enc-overlay">
       <div class="enc-box enc-prize" role="dialog" aria-label="Prize">
@@ -618,6 +709,10 @@ const OUTCOME: Record<EncounterOutcome, { title: string; cls: string }> = {
   "driven off": { title: "They broke off", cls: "good" },
   surrendered: { title: "Colors struck", cls: "danger" },
   overwhelmed: { title: "Overwhelmed", cls: "danger" },
+  plundered: { title: "Plundered", cls: "accent" },
+  "got away": { title: "They got away", cls: "danger" },
+  "broke off": { title: "Broke off", cls: "danger" },
+  "let go": { title: "Let them pass", cls: "muted" },
 };
 
 /** What the encounter taught each station: who learned, how much, and who reached a new level. */

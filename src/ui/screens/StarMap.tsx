@@ -62,6 +62,7 @@ import { arrivalView, useSession, type GameSession } from "../session";
 import { DeepSweepPanel } from "../DeepSweep";
 import { AnomalyPanel, EdgePanel } from "../Ending";
 import { RescuePanel } from "../Rescue";
+import { OutlawRescue, StandOffPanel } from "../Piracy";
 import { useArchiveTopic } from "../ArchivePanel";
 import { drawOutpostIcon, OutpostIcon } from "../OutpostIcon";
 import { ActionRail } from "../ActionRail";
@@ -1213,7 +1214,9 @@ export function StarMap({ session }: { session: GameSession }) {
 
       <aside class="side">
         {/* docs/ui_design.md: broad to detailed. Where you are, every star, the one picked, then its worlds. */}
+        <StandOffPanel session={session} busy={session.busy} />
         <RescuePanel session={session} busy={session.busy} />
+        <OutlawRescue session={session} busy={session.busy} />
         {inDeep && (
           <>
             <Section id="sm-here" level={2} title="Between the stars" summary={`${dist(here, INTREPID_POS).toFixed(1)} ly from the Intrepid`}>

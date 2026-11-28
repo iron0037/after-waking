@@ -51,6 +51,7 @@ import {
 } from "../../sim";
 import { useSession, type GameSession } from "../session";
 import { RescuePanel } from "../Rescue";
+import { HuntPanel, OutlawRescue } from "../Piracy";
 import { DeepSweepPanel } from "../DeepSweep";
 import { Canvas } from "../Canvas";
 import { drawOrrery, type FlightOverlay, type HitTarget, type Route } from "./system/draw";
@@ -675,6 +676,7 @@ function SystemScreen({ session, systemId }: { session: GameSession; systemId: s
 
       <aside class="side sys-side">
         <RescuePanel session={session} busy={busy} />
+        <OutlawRescue session={session} busy={busy} />
         <Section
           id="sys-system"
           level={2}
@@ -705,6 +707,7 @@ function SystemScreen({ session, systemId }: { session: GameSession; systemId: s
         </Section>
 
         <DeepSweepPanel session={session} busy={busy} />
+        <HuntPanel session={session} busy={busy} />
 
         {errand && (
           <section class="panel covenant-card">

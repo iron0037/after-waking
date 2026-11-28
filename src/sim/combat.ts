@@ -20,6 +20,7 @@ import {
   type ShipSystem,
 } from "../data/combat";
 import type { CommodityId } from "../data/commodities";
+import type { ClanId } from "../data/ship";
 import { awardXp, officerAt, raiderRecruit, stationLevel, type Recruit } from "./crew";
 import { STATIONS, type Station } from "../data/crew";
 import { addCargo } from "./ship";
@@ -34,6 +35,7 @@ import { DAY, dist } from "./units";
 import type { World } from "./world";
 import type { FlightTarget } from "./actions";
 import { rngFor } from "./rng";
+import { enforcerBeaten, loadPlunder, maybeEnforcer, merchantPrize, payEnforcers, quietLanes, settlePiracy } from "./piracy";
 import { injureCrew, INJURY_NAMES } from "./injuries";
 
 const SYSTEMS: readonly ShipSystem[] = ["drives", "weapons", "sensors"];
@@ -56,7 +58,20 @@ export interface CombatSide {
   damage: Record<ShipSystem, number>;
 }
 
-export type EncounterOutcome = "paid" | "talked off" | "escaped" | "slipped past" | "won" | "driven off" | "surrendered" | "overwhelmed";
+export type EncounterOutcome =
+  | "paid"
+  | "talked off"
+  | "escaped"
+  | "slipped past"
+  | "won"
+  | "driven off"
+  | "surrendered"
+  | "overwhelmed"
+  // Hunting merchants (AW-297): you took the hold, they got away, you broke it off, or you let them pass.
+  | "plundered"
+  | "got away"
+  | "broke off"
+  | "let go";
 
 /** What you take when a raider strikes to you: salvage, their captain, their hold, their crew. */
 export interface Prize {
@@ -69,6 +84,14 @@ export interface Prize {
 }
 
 export interface Encounter {
+  /** Who's across from you (AW-297): a raider (absent), a merchant you're hunting, or the Exchange's enforcers. */
+  kind?: "merchant" | "enforcer";
+  /** A merchant's clan, who takes it badly if the attack is reported. */
+  victimClan?: ClanId;
+  /** What a merchant's hold is worth at the Intrepid's prices. */
+  cargoValue?: number;
+  /** A merchant hunted under Helm's eye (a home star, a patrol station): whatever happens is reported. */
+  witnessed?: boolean;
   /** contact: met in flight, nobody has slowed yet (AW-20). hail: they've made their demand. */
   stage: "contact" | "hail" | "battle" | "prize";
   /** In-system contacts: where you were headed, and whether your sensors saw them first. */
@@ -284,6 +307,9 @@ function pickRaider(rng: { weighted<T>(items: readonly (readonly [T, number])[])
 export function maybeInterdict(state: GameState, world: World, fromId: string): string | null {
   if (state.encounter || state.interdictionClear === fromId) return null;
   state.interdictionClear = fromId;
+  // An outlaw with the note unpaid: the Exchange's enforcers get the first look (AW-297).
+  const enforcer = maybeEnforcer(state, world, fromId);
+  if (enforcer) return enforcer;
   // Wake Masking (navigation): a fainter fold wake, so fewer raiders are waiting for it.
   const chance = interdictionChance(state, world, fromId) * (hasPerk(state, "wake-masking") ? 0.65 : 1);
   if (chance <= 0) return null;
@@ -406,7 +432,7 @@ export function startContact(state: GameState, world: World, systemId: string, c
   return rolled.spotted ? `Contact: a ${r.name} ahead on your course.` : `A ${r.name} has matched your course.`;
 }
 
-export type ContactChoice = "slip" | "run" | "hail" | "engage";
+export type ContactChoice = "slip" | "run" | "hail" | "engage" | "pass";
 
 /** Odds for each answer to a contact, for the UI. Slipping past needs you to have seen them first. */
 export function contactOdds(state: GameState): { slip: number | null; run: number } {
@@ -437,6 +463,16 @@ export function answerContact(state: GameState, choice: ContactChoice): Result<E
     e.stage = "hail";
     e.log.push(text);
   };
+  // Hunting a merchant (AW-297): take it, or let it go by. They haven't seen you yet.
+  if (e.kind === "merchant") {
+    if (choice === "pass") return ok(finish(state, "let go", `You let the ${e.raiderName} go by.`, 0, 0));
+    if (choice !== "engage") return fail("Take the ship, or let it pass.");
+    advanceTime(state, 10);
+    quietLanes(state, e.systemId);
+    startBattle(e, 0, `You come at the ${e.raiderName} out of the dark and are alongside before they see you. Captain ${e.captain} cuts and runs for open space.`);
+    return ok(null);
+  }
+  if (choice === "pass") return fail("They're not here to be let go by.");
   switch (choice) {
     case "slip": {
       if (odds.slip === null) return fail("They've already seen you.");
@@ -499,6 +535,15 @@ export function autoOrders(state: GameState, mode: AutoMode): Orders {
     };
   }
   const beaten = them.hull / them.hullMax < e.nerve || them.damage.weapons >= 70;
+  // Hunting a merchant (AW-297): stay on them, shoot out the drives so they can't run, then demand they strike.
+  if (e.kind === "merchant") {
+    return {
+      helm: drivesDead ? "hold" : "close",
+      guns: noGuns ? "hold" : them.damage.drives < 100 ? "drives" : "hull",
+      engineering: noGuns || me.damage[worst] >= 40 ? "repair" : "guns",
+      comms: beaten || them.damage.drives >= 60 ? "demand" : "quiet",
+    };
+  }
   const losing = me.hull / me.hullMax < 0.25 && them.hull / them.hullMax > 0.5;
   // Laser-armed ships stay out of a kinetic battery's reach; kinetic ships close in.
   const helm: Orders["helm"] = drivesDead
@@ -528,6 +573,7 @@ export function autoStep(state: GameState, mode: AutoMode): Result<EncounterResu
   if (!e) return fail("There's no encounter.");
   switch (e.stage) {
     case "contact": {
+      if (e.kind === "merchant") return answerContact(state, mode === "fight" ? "engage" : "pass");
       if (mode === "fight") return answerContact(state, "engage");
       const odds = contactOdds(state);
       return answerContact(state, odds.slip !== null && odds.slip >= odds.run ? "slip" : "run");
@@ -569,6 +615,11 @@ export function answerHail(state: GameState, choice: HailChoice): Result<Encount
   const odds = hailOdds(state);
   switch (choice) {
     case "pay": {
+      if (e.kind === "enforcer") {
+        const paid = payEnforcers(state, (id) => sellPrice(state.market, id));
+        const how = paid.tonnes > 0 ? `${paid.cr.toLocaleString()} cr and ${paid.tonnes} t from the hold` : `${paid.cr.toLocaleString()} cr`;
+        return ok(finish(state, "paid", `You pay the ${e.raiderName} ${how} toward the note. Collector ${e.captain} logs it and lets you go: "Until next time, Captain."`, paid.tonnes, 0));
+      }
       const lost = takeShare(state, e.demand);
       return ok(finish(state, "paid", `You paid ${Math.round(e.demand * 100)}% of the hold (${lost.toFixed(1)} t). The ${e.raiderName} peels away.`, lost, 0));
     }
@@ -579,6 +630,11 @@ export function answerHail(state: GameState, choice: HailChoice): Result<Encount
       const r = withRng(state, (rng) => rng.next());
       if (r < odds.talk / 3) return ok(finish(state, "talked off", `Your comms officer convinces ${e.captain} that you're not worth the trouble. They leave.`, 0, 0));
       if (r < odds.talk) {
+        if (e.kind === "enforcer") {
+          e.demand = Math.round(e.demand / 2);
+          e.log.push(`Some fast talking: ${e.captain} will take ${e.demand.toLocaleString()} cr for now.`);
+          return ok(null);
+        }
         e.demand = Math.round((e.demand / 2) * 100) / 100;
         e.log.push(`Some fast talking: ${e.captain} settles for ${Math.round(e.demand * 100)}%.`);
         return ok(null);
@@ -626,6 +682,10 @@ export function combatTurn(state: GameState, orders: Orders): Result<TurnReport>
     e.log.push(t);
   };
 
+  if (orders.comms === "strike" && e.kind === "merchant") {
+    const text = settlePiracy(state, e, "broke off");
+    return ok({ lines, result: finish(state, "broke off", `You break off the attack. ${text}`, 0, 0) });
+  }
   if (orders.comms === "strike") {
     const lost = takeShare(state, 0.7);
     return ok({ lines, result: finish(state, "surrendered", `You strike your colors. The ${e.raiderName}'s crew strip ${lost.toFixed(1)} t from the hold and let you go.`, lost, 0) });
@@ -672,9 +732,11 @@ export function combatTurn(state: GameState, orders: Orders): Result<TurnReport>
   if (move > 0 && before === 2) {
     if ((winner === "me" || winner === "both") && mine > 0 && me.damage.drives < 100) {
       awardXp(state, "navigation", 10);
+      if (e.kind === "merchant") return ok({ lines, result: finish(state, "broke off", `You open the range and let the ${e.raiderName} go. ${settlePiracy(state, e, "broke off")}`, 0, 0) });
       return ok({ lines, result: finish(state, "escaped", `You open the range past their guns and lose the ${e.raiderName} in the glare. ${clearText(e)}`, 0, 0) });
     }
     if ((winner === "them" || winner === "both") && theirs > 0) {
+      if (e.kind === "merchant") return ok({ lines, result: finish(state, "got away", `The ${e.raiderName} outruns you into open space. ${settlePiracy(state, e, "fled")}`, 0, 0) });
       return ok({ lines, result: finish(state, "driven off", `Badly hurt, the ${e.raiderName} breaks off and runs. No bounty, but the hold is yours.`, 0, 0) });
     }
   }
@@ -729,12 +791,17 @@ export function combatTurn(state: GameState, orders: Orders): Result<TurnReport>
 
   // 5. Endings.
   if (them.hull <= 0) return ok({ lines, result: won(state, `The ${e.raiderName}'s reactor scrams. ${e.captain} strikes their colors.`) });
+  if (me.hull <= 0 && e.kind === "merchant") {
+    // Merchants don't board: they run while they can.
+    return ok({ lines, result: finish(state, "got away", `Your hull won't take more, and the ${e.raiderName} slips away. ${settlePiracy(state, e, "fled")}`, 0, 0) });
+  }
   if (me.hull <= 0) {
     injureCrew(state, { cause: `hurt when the ${e.raiderName} boarded`, weights: OVERWHELMED_SEVERITY, lighten: hasPerk(state, "combat-medic") ? 1 : 0 });
     const lost = takeShare(state, 0.7);
     return ok({ lines, result: finish(state, "overwhelmed", `Your hull won't take more. You strike, and the ${e.raiderName} strips ${lost.toFixed(1)} t from the hold.`, lost, 0) });
   }
-  const beaten = them.hull / them.hullMax < e.nerve || them.damage.weapons >= 70;
+  // A merchant that can't run any more gives up (AW-297).
+  const beaten = them.hull / them.hullMax < e.nerve || them.damage.weapons >= 70 || (e.kind === "merchant" && them.damage.drives >= 60);
   if (orders.comms === "demand") {
     awardXp(state, "comms", 2);
     if (beaten && withRng(state, (rng) => rng.next()) < 0.5 + 0.04 * comms) return ok({ lines, result: won(state, `"Enough!" ${e.captain} strikes their colors.`) });
@@ -742,6 +809,7 @@ export function combatTurn(state: GameState, orders: Orders): Result<TurnReport>
   } else if (them.hull / them.hullMax < e.nerve / 2 && withRng(state, (rng) => rng.next()) < 0.5) {
     return ok({ lines, result: won(state, `Holed and burning, the ${e.raiderName} strikes its colors.`) });
   }
+  if (e.turn >= 20 && e.kind === "merchant") return ok({ lines, result: finish(state, "got away", `After a long chase the ${e.raiderName} loses you in the glare. ${settlePiracy(state, e, "fled")}`, 0, 0) });
   if (e.turn >= 20) return ok({ lines, result: finish(state, "driven off", `After a long fight the ${e.raiderName} gives up and fades into the glare.`, 0, 0) });
   return ok({ lines, result: null });
 }
@@ -801,6 +869,13 @@ function applyHits(side: CombatSide, hits: number[], target: FireTarget, shields
 function won(state: GameState, text: string): EncounterResult | null {
   const e = state.encounter as Encounter;
   awardXp(state, "captain", 40);
+  if (e.kind === "enforcer") return finish(state, "won", `${text} ${enforcerBeaten(state, e)}`, 0, 0);
+  if (e.kind === "merchant") {
+    e.stage = "prize";
+    e.prize = merchantPrize(state, e);
+    e.log.push(`${text} You board her: ${e.captain} and ${e.prize.captives} crew, and a full hold.`);
+    return null;
+  }
   state.stats.raidersBeaten = (state.stats.raidersBeaten ?? 0) + 1;
   const template = raiderById(e.raider);
   const prize = withRng(state, (rng) => {
@@ -825,7 +900,7 @@ function won(state: GameState, text: string): EncounterResult | null {
   return null;
 }
 
-export type PrizeChoice = "turnIn" | "recruit";
+export type PrizeChoice = "turnIn" | "recruit" | "plunder";
 
 /**
  * Settle a taken raider. Salvage, the captain's bounty and their hold are yours either way; the crew
@@ -836,6 +911,15 @@ export function claimPrize(state: GameState, choice: PrizeChoice): Result<Encoun
   const e = state.encounter;
   if (!e || e.stage !== "prize" || !e.prize) return fail("There's no prize to settle.");
   const p = e.prize;
+  if (e.kind === "merchant") {
+    // A merchant's hold into yours; the crew are set adrift in their stripped ship, transmitter smashed.
+    const loaded = loadPlunder(state, p);
+    const goods = Object.entries(loaded).map(([id, t]) => `${t} t of ${COMMODITIES[id as CommodityId].name.toLowerCase()}`).join(", ");
+    const law = settlePiracy(state, e, "won");
+    const result = finish(state, "plundered", `You strip the ${e.raiderName}${goods ? `: ${goods}` : ", but your hold had no room"}. Captain ${e.captain}'s crew are left adrift to limp home. ${law}`, 0, 0);
+    result.loot = loaded;
+    return ok(result);
+  }
   const capacity = effectiveStats(state).cargoCapacityT;
   const loot: Partial<Record<CommodityId, number>> = {};
   for (const [id, t] of Object.entries(p.loot) as [CommodityId, number][]) {
@@ -874,7 +958,7 @@ export function sidePower(side: CombatSide): number {
   return Math.max(0.1, (side.laser * 0.7 + side.kinetic * 0.6 + side.shields * 0.8) * Math.sqrt(Math.max(1, side.hull) / 100));
 }
 
-function xpSnapshot(state: GameState): Partial<Record<Station, number>> {
+export function xpSnapshot(state: GameState): Partial<Record<Station, number>> {
   const out: Partial<Record<Station, number>> = { captain: state.captain.xp ?? 0 };
   for (const s of STATIONS) if (s !== "captain") out[s] = officerAt(state, s)?.xp ?? 0;
   return out;
@@ -884,7 +968,7 @@ function finish(state: GameState, outcome: EncounterOutcome, text: string, cargo
   const e = state.encounter;
   if (e) e.log.push(text);
   // Shooting at raiders sours the Freebooters on you (AW-23), whoever started it.
-  if (e && e.turn > 0) changeRep(state, "freebooters", FREEBOOTER_FIGHT_REP, `Fought the ${e.raiderName}`);
+  if (e && e.turn > 0 && !e.kind) changeRep(state, "freebooters", FREEBOOTER_FIGHT_REP, `Fought the ${e.raiderName}`);
   state.encounter = undefined;
   awardXp(state, "captain", 10);
   // What the encounter taught each of them.
@@ -1048,6 +1132,7 @@ export function enemyIntent(state: GameState, playerHelm: Orders["helm"]): { hel
   const me = playerSide(state);
   const them = e.enemy;
   const frac = them.hull / them.hullMax;
+  if (e.kind === "merchant") return { helm: them.damage.drives >= 100 ? "hold" : "open", guns: me.damage.drives < 60 ? "drives" : "hull" };
   const helm: Orders["helm"] =
     them.damage.drives >= 100 ? "hold" : frac < e.nerve && them.damage.drives < 80 ? "open" : them.kinetic > 0 && e.range > 0 ? "close" : "hold";
   const guns: FireTarget =

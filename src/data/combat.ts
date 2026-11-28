@@ -52,3 +52,39 @@ export const HEAD_BOUNTY = 400;
 
 /** The stock freighter's fighting numbers, before upgrades. */
 export const BASE_COMBAT = { hull: 100, laser: 6, kinetic: 0, shields: 0 } as const;
+
+// --- the pirate's side (AW-297) -------------------------------------------------------------------
+
+/** A merchant ship a captain can hunt: laden and slow, it runs rather than fights, and strikes once it's hurt or can't run. */
+export interface MerchantTemplate {
+  id: string;
+  name: string;
+  hull: number;
+  laser: number;
+  kinetic: number;
+  shields: number;
+  speed: number;
+  /** Below this share of hull, they strike their colors. */
+  nerve: number;
+  crew: [number, number];
+  /** What the hold is worth at the Intrepid's prices, in credits. */
+  cargoValue: [number, number];
+  /** Whose ship it is: their clan takes it badly when the attack is reported. */
+  clans: readonly ("diggers" | "midshipmen" | "lyceum" | "exchange")[];
+  /** How often it turns up in the lanes, relative to the others. */
+  weight: number;
+}
+
+export const MERCHANTS: readonly MerchantTemplate[] = [
+  { id: "ore-hauler", name: "ore hauler", hull: 90, laser: 4, kinetic: 0, shields: 2, speed: 0.7, nerve: 0.6, crew: [3, 5], cargoValue: [2_000, 4_000], clans: ["diggers", "midshipmen"], weight: 5 },
+  { id: "free-trader", name: "free trader", hull: 110, laser: 8, kinetic: 6, shields: 6, speed: 0.8, nerve: 0.5, crew: [4, 6], cargoValue: [3_500, 7_000], clans: ["diggers", "lyceum", "midshipmen"], weight: 4 },
+  { id: "exchange-freighter", name: "Exchange freighter", hull: 140, laser: 10, kinetic: 10, shields: 7, speed: 0.75, nerve: 0.45, crew: [5, 8], cargoValue: [7_000, 12_000], clans: ["exchange"], weight: 2 },
+];
+
+/** The Exchange's debt collectors: fast, well armed, and in no hurry to quit. They pay no bounty. */
+export const ENFORCER: RaiderTemplate = {
+  id: "enforcer", name: "Exchange enforcer", hull: 170, laser: 14, kinetic: 16, shields: 12, speed: 1.1, bounty: 0, nerve: 0.25, captainBounty: 0, crew: [5, 7], lootT: [0, 0],
+};
+
+export const ENFORCER_CAPTAINS = ["Haas", "Imre", "Dunmore", "Ashby", "Wren"] as const;
+export const MERCHANT_CAPTAINS = ["Lund", "Okafor", "Reyna", "Szabo", "Hale", "Mori"] as const;
