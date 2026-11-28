@@ -13,6 +13,7 @@ import { denClearanceChance, outpostAt, outpostOnHex, outpostTitle } from "./out
 import { currentOutpost } from "./outpostservices";
 import { refreshOutpostBoard } from "./outpostjobs";
 import { guardJob, homeReserve, strandingBlocker } from "./saferange";
+import { nearestHaven } from "./haven";
 import { diggersLeadOnDocked } from "./leads";
 import { injureCrew } from "./injuries";
 import { creatureWatch } from "./creatures";
@@ -1768,25 +1769,12 @@ function chargeToNote(state: GameState, amount: number): void {
 // --- stranded ----------------------------------------------------------------------------
 
 /**
- * Fuel to get from here back to the Intrepid: lift off (if landed), fly out to the system edge,
- * and fold home. 0 when docked.
+ * Fuel to reach the nearest place to refuel (AW-295): the Intrepid, or a friendly outpost in reach where the
+ * captain can buy enough to go on home. 0 when docked. See haven.ts.
  */
 export function fuelToGetHome(state: GameState, world: World): number {
-  const loc = state.location;
-  if (loc.kind === "intrepid") return 0;
-  const stats = effectiveStats(state);
-  const crew = crewBonuses(state);
-  const mass = shipMassT(state.ship, stats);
-  if (loc.kind === "deep") {
-    return Math.round(FOLD_FUEL_PER_T_LY * mass * dist(loc.pos, INTREPID_POS) * crew.foldFuel * 10) / 10;
-  }
-  const detail = world.system(loc.systemId);
-  const pos = shipPosition(state, world) as Vec2;
-  const toEdge = Math.max(0, detail.edgeAU - Math.hypot(pos.x, pos.y));
-  const flight = IN_SYSTEM_FUEL_PER_AU_PER_KT * (mass / 1000) * toEdge * crew.flightFuel;
-  const ascent = loc.kind === "surface" ? surfaceBurnFuel(state, world.body(loc.bodyId).body) : 0;
-  const fold = FOLD_FUEL_PER_T_LY * mass * distanceLy(world.galaxy, loc.systemId, "intrepid") * crew.foldFuel;
-  return Math.round((ascent + flight + fold) * 10) / 10;
+  // The nearest place to refuel, not always the Intrepid: a friendly outpost in reach counts (AW-295).
+  return nearestHaven(state, world).fuel;
 }
 
 /** Fixed charge for sending a tender out, plus this much per light-year to reach you. */

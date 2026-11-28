@@ -1,6 +1,7 @@
 export * from "./actions";
 export * from "./fleet";
 export * from "./saferange";
+export * from "./haven";
 export * from "./landing";
 export * from "./sitereach";
 export * from "./racks";

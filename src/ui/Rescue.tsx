@@ -1,5 +1,5 @@
 /** Shown when the tanks can't get the ship home: the way out is a (costly) distress call. */
-import { callForRescue, fuelToGetHome, rescueQuote } from "../sim";
+import { callForRescue, havenLabel, nearestHaven, rescueQuote } from "../sim";
 import { cr } from "./format";
 import type { GameSession } from "./session";
 
@@ -7,12 +7,13 @@ export function RescuePanel({ session, busy = false }: { session: GameSession; b
   const { state, world } = session;
   const quote = rescueQuote(state, world);
   if (!quote) return null;
-  const need = fuelToGetHome(state, world);
+  const haven = nearestHaven(state, world);
   return (
     <section class="panel rescue-panel">
-      <h3 class="danger">Not enough fuel to get home</h3>
+      <h3 class="danger">Not enough fuel to reach a refuel</h3>
       <p class="small">
-        Getting back to the Intrepid takes about {need.toFixed(1)} units of plicite; the tanks hold {state.ship.fuel.toFixed(1)}.
+        The nearest place to refuel is {havenLabel(haven)}, about {haven.fuel.toFixed(1)} units of plicite away; the tanks hold{" "}
+        {state.ship.fuel.toFixed(1)}.
       </p>
       <button class="btn primary" disabled={busy} onClick={() => session.act((s, w) => callForRescue(s, w))}>
         Send a distress call

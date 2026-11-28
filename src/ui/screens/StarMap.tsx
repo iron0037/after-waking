@@ -14,6 +14,8 @@ import {
   emergenceKnown,
   emergenceZone,
   fuelToGetHome,
+  havenLabel,
+  nearestHaven,
   knownDeepSites,
   SITE_REACH_LY,
   type DeepSite,
@@ -1222,8 +1224,8 @@ export function StarMap({ session }: { session: GameSession }) {
                 </dd>
                 <dt>From the Intrepid</dt>
                 <dd>{dist(here, INTREPID_POS).toFixed(1)} ly</dd>
-                <dt>Fuel to get home</dt>
-                <dd class={fuelToGetHome(state, world) > state.ship.fuel ? "danger" : ""}>
+                <dt>Fuel to nearest fuel</dt>
+                <dd class={fuelToGetHome(state, world) > state.ship.fuel ? "danger" : ""} title={`To ${havenLabel(nearestHaven(state, world))}, the nearest place to refuel`}>
                   {fuelToGetHome(state, world)} of {state.ship.fuel.toFixed(1)}
                 </dd>
               </dl>
