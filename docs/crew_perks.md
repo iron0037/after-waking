@@ -33,8 +33,8 @@ Legend: ✅ works with today's systems · ⏳ needs a later system (named)
 | Tier | Interstellar | Interplanetary | Planetary |
 |---|---|---|---|
 | 1 | **Fold Plotter** ✅: preview the fuel and recharge for every star on the map at a glance | **Efficient Burns** ✅: +2 effective Navigation levels for flight fuel | **Pathfinder** ✅: rover routes use 10% less energy |
-| 2 | **Fold Calibration** ✅: a precise target lock needs less clear space, so folds can start from 80% of the way to the system edge | **Gravity Assist** ✅: in-system flights take 20% less time | **Pinpoint Landing** ✅: after each landing, the first ship hop within that region is free (AW-198) |
-| 3 | **Long Fold** ✅: +1 ly fold range | **Close Orbit** ✅: detailed surveys take half the time | **Hop Master** ✅: ship hops cost half the fuel |
+| 2 | **Fold Calibration** ✅: a precise target lock needs less clear space, so folds can start from 80% of the way to the system edge | **Gravity Assist** ✅: in-system flights take 20% less time | **Hop Master** ✅: ship hops cost half the fuel (moved up from tier 3 when Pinpoint Landing was retired, AW-182) |
+| 3 | **Long Fold** ✅: +1 ly fold range | **Close Orbit** ✅: detailed surveys take half the time | **Survey Pattern** ✅: auto-explore follows a planned sweep, with lanes spaced to the sensors' full width (+1 hex of sweep while it runs), and goes where it uncovers the most fog for the energy: about a quarter fewer days and a fifth fewer recharge trips (AW-182) |
 | 4 | **Shoal Reader** ⏳ (fold shoals): finds cheap, unstable shortcuts | **Evasive Pilot** ✅: in battle, wins more maneuvers and evading dodges more fire (AW-198) | **Storm Pilot** ✅: landing ratings +20% for weather and gravity |
 | 5 | **Wake Masking** ✅: a third fewer raiders waiting as you fold out (AW-198) | **Pursuit Course** ✅: raiders met in flight: +15% to outrun, +10% to slip past (AW-198) | **Ground Navigator** ✅: the rover crosses rough ground as if it were plain |
 

@@ -70,8 +70,8 @@ const TREES: Record<Station, readonly (readonly Row[])[]> = {
     ],
     [
       ["pathfinder", "Pathfinder", "Rover routes use 10% less energy."],
-      ["pinpoint-landing", "Pinpoint Landing", "After each landing, the first ship hop within that region costs no fuel: set down exactly where you want."],
       ["hop-master", "Hop Master", "Ship hops cost half the fuel."],
+      ["survey-pattern", "Survey Pattern", "Auto-explore follows a planned sweep: it goes where it uncovers the most fog for the energy, not just to the nearest."],
       ["storm-pilot", "Storm Pilot", "Landing ratings for gravity and pressure +20%."],
       ["ground-navigator", "Ground Navigator", "The rover crosses rough ground as if it were plain."],
     ],

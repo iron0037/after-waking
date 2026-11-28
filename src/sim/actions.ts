@@ -606,7 +606,9 @@ export function marketForecast(state: GameState, days = 7): Partial<Record<Commo
 
 /** How far (in hexes) the rover's or ship's sensors sweep on this body: array tier, survey, and the science officer. */
 export function sensorRadius(state: GameState, bodyId: string): number {
-  return Math.max(1, 2 + sensorTierFor(state, bodyId) + crewBonuses(state).sensorRadius);
+  // Survey Pattern (AW-182): on a planned auto-explore sweep, lanes run out to the sensors' full edge.
+  const lanes = state.location.kind === "surface" && state.location.surveyPattern ? 1 : 0;
+  return Math.max(1, 2 + sensorTierFor(state, bodyId) + crewBonuses(state).sensorRadius + lanes);
 }
 
 /** Tonnes per hour from a deposit: the drill, the grade, and the engineer. */
@@ -763,7 +765,6 @@ export function land(state: GameState, world: World, region: number): Result {
   knowledge(state, body.id, region).visits++;
   state.stats.landings++;
   revealAt(state, world, body.id, state.location.ship as Vec2);
-  if (hasPerk(state, "pinpoint-landing") && state.location.kind === "surface") state.location.freeHop = true;
   log(state, "travel", `Set down on ${body.name}, region ${region + 1} of ${body.regions}.`);
   // An outpost here puts its work on the board (AW-23).
   const outpost = outpostAt(world, body.id, region);
@@ -840,11 +841,6 @@ export function hopFuel(state: GameState, world: World): number {
 /** Fuel to hop to (x, y): the base hop, plus more the farther it goes (a region's width doubles it). */
 export function hopFuelTo(state: GameState, world: World, x: number, y: number): number {
   const here = shipTile(state, world);
-  // Pinpoint Landing (navigation): the first hop after setting down, within the landing region, is on the house.
-  if (state.location.kind === "surface" && state.location.freeHop) {
-    const surface = world.surface(state.location.bodyId);
-    if (surface.regionAt(x, y) === surface.regionAt(here.x, here.y)) return 0;
-  }
   const d = hexDistance(here, { x, y });
   return Math.round(hopFuel(state, world) * (1 + d / REGION_SIZE) * (hasPerk(state, "hop-master") ? 0.5 : 1) * 10) / 10;
 }
@@ -874,10 +870,6 @@ export function relocateShip(state: GameState, world: World, x: number, y: numbe
   }
   state.ship.fuel -= fuel;
   advanceTime(state, HOP_MINUTES);
-  if (loc.freeHop) {
-    loc.freeHop = false;
-    log(state, "travel", "Pinpoint landing: the navigator walks the ship to just the right spot.");
-  }
   loc.ship = { x, y };
   visitRegion(state, world, loc.bodyId, x, y);
   revealAt(state, world, loc.bodyId, loc.ship);

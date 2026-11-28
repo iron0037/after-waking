@@ -5,11 +5,12 @@
  * reach. They only drive: no drilling, no samples, no chasing "?" readings. People drive the rover,
  * as ever; the captain just stops giving turn-by-turn directions.
  */
-import { hexDistance, neighbors } from "./hex";
+import { disk, hexDistance, neighbors } from "./hex";
+import { hasPerk } from "./perks";
 import { canEnter, stepCost } from "./pathfinding";
 import { fail, ok, type Result } from "./result";
 import { exploredFraction, isExplored, REGION_SIZE } from "./surface";
-import { knowledge, moveRoverTo, rechargeRover, routeEnergyMult, shipTile, spareCellEnergy, vehicleMobility } from "./actions";
+import { knowledge, moveRoverTo, rechargeRover, routeEnergyMult, sensorSweep, shipTile, spareCellEnergy, vehicleMobility } from "./actions";
 import { vehicleOf } from "./vehicles";
 import { log, type GameState } from "./state";
 import { DAY, type Vec2 } from "./units";
@@ -19,6 +20,12 @@ import type { World } from "./world";
 export const AUTO_EXPLORE_RESERVE = 0.08;
 /** Give up after this long, whatever is left. */
 export const AUTO_EXPLORE_MAX_DAYS = 20;
+/**
+ * Survey Pattern (AW-182): the navigator plans the sweep. The lanes are spaced to the sensors' full width (+1 hex of
+ * sweep for the run), and each leg goes where it uncovers the most fog for the energy it costs (fog in sensor reach of
+ * the stop, over the drive's energy plus this much), rather than to the nearest fog.
+ */
+export const SURVEY_PATTERN_STEP_ENERGY = 6;
 
 export interface AutoExploreReport {
   legs: number;
@@ -135,6 +142,16 @@ export function autoExplore(state: GameState, world: World): Result<AutoExploreR
   const homeCost = energyMap(state, world, bodyId, ship, box);
   const before = exploredFraction(know);
   const start = state.time;
+  const pattern = hasPerk(state, "survey-pattern");
+  // A planned sweep: lanes spaced to the sensors' full width (+1 hex, for this run only).
+  if (pattern) loc.surveyPattern = true;
+  const reach = sensorSweep(state, bodyId).radius;
+  /** Unswept tiles of the region a stop at (x, y) would sweep. */
+  const gainAt = (x: number, y: number): number => {
+    let n = 0;
+    for (const p of disk({ x, y }, reach)) if (inRegion(p.x, p.y) && !isExplored(know, p.x - o.x, p.y - o.y)) n++;
+    return n;
+  };
   let legs = 0;
   let recharges = 0;
   let reason = "";
@@ -149,7 +166,7 @@ export function autoExplore(state: GameState, world: World): Result<AutoExploreR
     const reserve = AUTO_EXPLORE_RESERVE * Math.max(rover.energy, 1);
     const fromRover = energyMap(state, world, bodyId, rover, box);
     let target: Vec2 | null = null;
-    let bestCost = Infinity;
+    let bestScore = -Infinity;
     for (const [k, c] of fromRover) {
       const x = k % w;
       const y = (k - x) / w;
@@ -158,8 +175,10 @@ export function autoExplore(state: GameState, world: World): Result<AutoExploreR
       if (back === undefined) continue;
       // Long Shifts: the spare pack counts as charge in hand.
       if (c + back * 1.1 + reserve > rover.energy + spareCellEnergy(state, rover)) continue;
-      if (c < bestCost) {
-        bestCost = c;
+      // Plain: the nearest fog. Survey Pattern: the most fog for the energy.
+      const score = pattern ? gainAt(x, y) / (c + SURVEY_PATTERN_STEP_ENERGY) : -c;
+      if (score > bestScore) {
+        bestScore = score;
         target = { x, y };
       }
     }
@@ -188,6 +207,7 @@ export function autoExplore(state: GameState, world: World): Result<AutoExploreR
     recharges++;
   }
   driveHome(state, world);
+  delete loc.surveyPattern;
   const after = exploredFraction(know);
   if (!reason) reason = after >= 0.999 ? "The region is swept." : "Nothing more the rover can reach from here.";
   const days = (state.time - start) / DAY;

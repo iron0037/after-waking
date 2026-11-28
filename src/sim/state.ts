@@ -71,7 +71,9 @@ export type Location =
       ship?: Vec2;
       /** Set once positions are planet-wide; older saves stored region-local coordinates. */
       globalCoords?: boolean;
-      /** Pinpoint Landing: the first hop after setting down is free. */
+      /** Pinpoint Landing (retired in AW-182): old saves may still carry it; nothing reads it. */
+      /** Set only while a Survey Pattern auto-explore runs (AW-182): the sweep reaches one hex farther. Never saved. */
+      surveyPattern?: boolean;
       freeHop?: boolean;
       /** Jury-Rig already used on this landing. */
       juryRigUsed?: boolean;

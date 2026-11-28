@@ -64,6 +64,13 @@ export function deserialize(json: string): GameState {
   ensureCrew(data);
   // Field Refinery left with the refinery (AW-213): its point goes to Long Shifts, the perk in its place.
   for (const m of [...(data.crew ?? []), ...(data.recruits ?? [])]) m.perks = m.perks?.map((p) => (p === "field-refinery" ? "long-shifts" : p));
+  // Pinpoint Landing was retired (AW-182): Hop Master moved up into its slot and Survey Pattern took Hop Master's. Its
+  // point goes to Hop Master, or to Survey Pattern for a navigator who already has Hop Master, so the branch stays in order.
+  for (const m of [data.captain, ...(data.crew ?? []), ...(data.recruits ?? [])]) {
+    if (!m?.perks?.includes("pinpoint-landing")) continue;
+    const to = m.perks.includes("hop-master") ? "survey-pattern" : "hop-master";
+    m.perks = m.perks.map((p) => (p === "pinpoint-landing" ? to : p));
+  }
   // Careers that ended before the specimen counter caught up (AW-204).
   if (data.ending) data.ending.report.specimens = Math.max(data.ending.report.specimens ?? 0, specimensCollected(data));
   // The Exchange's galleon is the Merchantman now (AW-232).

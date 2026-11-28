@@ -4,6 +4,10 @@ import { PERKS, PERKS_BY_ID } from "../src/data/perks";
 import { BASE_STATS } from "../src/data/ship";
 import {
   answerHail,
+  autoExplore,
+  deployRover,
+  deserialize,
+  serialize,
   changeRep,
   combatTurn,
   contactOdds,
@@ -12,7 +16,6 @@ import {
   fold,
   hailOdds,
   hasPerk,
-  hopFuelTo,
   interdictionChance,
   land,
   landingAccess,
@@ -20,7 +23,6 @@ import {
   newGame,
   officerAt,
   readTheEnemy,
-  relocateShip,
   repairQuote,
   reputation,
   specimenResearchUses,
@@ -36,7 +38,7 @@ import {
 import type { Station } from "../src/data/crew";
 
 const ACTIVATED = [
-  "field-theory", "evasive-pilot", "pursuit-course", "pinpoint-landing", "wake-masking", "drive-repair", "overdrive",
+  "field-theory", "evasive-pilot", "pursuit-course", "survey-pattern", "wake-masking", "drive-repair", "overdrive",
   "fire-control", "shield-tuning", "favors-owed", "early-warning", "clan-dialects", "bio-assay",
   "living-archive", "silver-tongue", "read-the-enemy",
 ];
@@ -183,31 +185,34 @@ describe("activated perks (AW-198)", () => {
     expect(repairQuote(state)!.days).toBe(Math.ceil(days / 2));
   });
 
-  it("Pinpoint Landing: the first hop within the landing region is free", () => {
+  it("Survey Pattern: auto-explore plans its sweep, and covers the region in fewer days", () => {
     const state = newGame({ seed: 42 });
     expect(fold(state, world, "s0").ok).toBe(true);
     const body = world.system("s0").bodies.find((b) => b.easy && landingAccess(b, BASE_STATS.ratings).ok)!;
     expect(flyTo(state, world, { bodyId: body.id }).ok).toBe(true);
-    grant(state, "pinpoint-landing");
     expect(land(state, world, 0).ok).toBe(true);
-    const loc = state.location as { bodyId: string; ship: { x: number; y: number } };
-    const surface = world.surface(loc.bodyId);
-    const start = { ...loc.ship };
-    const region = surface.regionAt(start.x, start.y);
-    let target: { x: number; y: number } | null = null;
-    for (let d = 3; d < 12 && !target; d++) {
-      for (const [x, y] of [[start.x + d, start.y], [start.x - d, start.y], [start.x, start.y + d], [start.x, start.y - d]] as const) {
-        if (surface.regionAt(x, y) === region && relocateShip(structuredClone(state), world, x, y).ok) {
-          target = { x, y };
-          break;
-        }
-      }
-    }
-    expect(target).not.toBeNull();
-    expect(hopFuelTo(state, world, target!.x, target!.y)).toBe(0);
-    const fuel = state.ship.fuel;
-    expect(relocateShip(state, world, target!.x, target!.y).ok).toBe(true);
-    expect(state.ship.fuel).toBe(fuel);
-    expect(hopFuelTo(state, world, start.x, start.y)).toBeGreaterThan(0);
+    expect(deployRover(state, world).ok).toBe(true);
+    const plain = structuredClone(state);
+    const planned = structuredClone(state);
+    grant(planned, "survey-pattern");
+    const a = autoExplore(plain, world);
+    const b = autoExplore(planned, world);
+    if (!a.ok || !b.ok) throw new Error("auto-explore failed");
+    // As much ground or more, in less time.
+    expect(b.value.after).toBeGreaterThanOrEqual(a.value.after - 0.01);
+    expect(b.value.days).toBeLessThan(a.value.days);
+  });
+});
+
+describe("Pinpoint Landing retired (AW-182)", () => {
+  it("an old save's Pinpoint Landing becomes Hop Master, or Survey Pattern beside Hop Master", () => {
+    const state = newGame({ seed: 42 });
+    const nav = officerAt(state, "navigation")!;
+    nav.perks = ["pathfinder", "pinpoint-landing"];
+    const two = deserialize(serialize(state));
+    expect(officerAt(two, "navigation")!.perks).toEqual(["pathfinder", "hop-master"]);
+    nav.perks = ["pathfinder", "pinpoint-landing", "hop-master"];
+    const three = deserialize(serialize(state));
+    expect(officerAt(three, "navigation")!.perks).toEqual(["pathfinder", "survey-pattern", "hop-master"]);
   });
 });
