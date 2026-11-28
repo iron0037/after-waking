@@ -550,6 +550,14 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
     if (r === null) return undefined;
     return knownFlora(state, surface, loc.bodyId, [r]).find(({ f }) => f.x === t.x && f.y === t.y);
   };
+  // A bare hex picked in the fog can turn out to hold ore or a plant once the sensors sweep it (the rover driving
+  // there, say): the selection becomes that site, so its panel shows what's there (AW-296).
+  const revealedDep = hexSel ? depositAt(hexSel) : undefined;
+  const revealedFlora = hexSel && !revealedDep ? floraAt(hexSel) : undefined;
+  useEffect(() => {
+    if (revealedDep) setSelectedKey(revealedDep.d.key);
+    else if (revealedFlora) setFloraKey(revealedFlora.f.key);
+  }, [revealedDep?.d.key, revealedFlora?.f.key]);
 
   // Where the vehicle heads to go home: the boat to the water beside the ship, a rover to its moored boat's shore.
   const homeSpot = vehicleHome(state, world);
