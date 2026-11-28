@@ -51,7 +51,8 @@ import {
 } from "../../sim";
 import { useSession, type GameSession } from "../session";
 import { RescuePanel } from "../Rescue";
-import { HuntPanel, OutlawRescue } from "../Piracy";
+import { HuntDialog, huntWarned, OutlawRescue } from "../Piracy";
+import { hasRealGuns, huntBlockers, huntMerchants, weekOdds } from "../../sim";
 import { DeepSweepPanel } from "../DeepSweep";
 import { Canvas } from "../Canvas";
 import { drawOrrery, type FlightOverlay, type HitTarget, type Route } from "./system/draw";
@@ -121,6 +122,8 @@ function SystemScreen({ session, systemId }: { session: GameSession; systemId: s
   const [selectedId, setSelectedId] = useState<string | null>(orbitingId);
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [hoverEdge, setHoverEdge] = useState(false);
+  // The hunt's warning (AW-297), until the captain has taken up piracy.
+  const [huntOpen, setHuntOpen] = useState(false);
   const [camera, setCameraState] = useState<Camera>(HOME_CAMERA);
   const [flying, setFlying] = useState(false);
   // The burn's rumble while the ship is under way, and the settle into orbit when it arrives (AW-31).
@@ -578,6 +581,19 @@ function SystemScreen({ session, systemId }: { session: GameSession; systemId: s
                     ]
                   : []),
                 { id: "starmap", icon: "starmap" as const, label: "Star map", hotkey: "M", detail: "Plot a fold to another star.", onClick: () => session.go("starmap") },
+                // Piracy (AW-297): only for a ship with real guns, and quiet about it.
+                ...(hasRealGuns(state)
+                  ? [
+                      {
+                        id: "hunt",
+                        icon: "hunt" as const,
+                        label: "Hunt for a merchant",
+                        detail: `Lie in wait in the lanes for up to a week (about ${Math.round(weekOdds(world, systemId) * 100)}% to find a ship worth taking). Piracy: there's no easy way back.`,
+                        blocked: huntBlockers(state, world)[0] ?? null,
+                        onClick: () => (huntWarned(session) ? session.act((s, w) => huntMerchants(s, w)) : setHuntOpen(true)),
+                      },
+                    ]
+                  : []),
               ],
             },
             {
@@ -674,6 +690,7 @@ function SystemScreen({ session, systemId }: { session: GameSession; systemId: s
         </div>
       </div>
 
+      {huntOpen && <HuntDialog session={session} onClose={() => setHuntOpen(false)} />}
       <aside class="side sys-side">
         <RescuePanel session={session} busy={busy} />
         <OutlawRescue session={session} busy={busy} />
@@ -707,7 +724,6 @@ function SystemScreen({ session, systemId }: { session: GameSession; systemId: s
         </Section>
 
         <DeepSweepPanel session={session} busy={busy} />
-        <HuntPanel session={session} busy={busy} />
 
         {errand && (
           <section class="panel covenant-card">

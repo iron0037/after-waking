@@ -1,0 +1,12 @@
+/* The hunt's warning (AW-297): a small, sober dialog, not a full window. */
+.contracts.hunt-window {
+  width: min(620px, 94vw);
+  height: auto;
+}
+.hunt-warning {
+  border-color: var(--danger, #c4462a);
+}
+.hunt-warning ul {
+  margin: 6px 0;
+  padding-left: 18px;
+}

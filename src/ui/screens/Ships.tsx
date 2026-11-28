@@ -5,6 +5,8 @@
 import { Fragment } from "preact";
 import { BASE_STATS, CLAN_NAMES, type ShipStats } from "../../data/ship";
 import {
+  berthedHere,
+  berthName,
   buyHull,
   commandBlockers,
   commandShip,
@@ -83,9 +85,10 @@ export function ShipsPanel({ session }: { session: GameSession }) {
   return (
     <Section id="yard-ships" title="Ships" level={2} class="yard-full" summary={`Flying the ${state.ship.name} (${current.name.toLowerCase()})${berthed.length ? ` · ${berthed.length} berthed` : ""}`}>
       <p class="muted small">
-        Each clan builds one hull, and sells it only to captains it counts as friends. Ships you're not flying stay berthed at the Intrepid for
-        free, with their own fittings, fuel and probes. The rover, the boat and their gear, the hold and the specimen racks go with you. A berthed
-        ship sells back for half of what its hull and fittings cost.
+        Each clan builds one hull, and sells it only to captains it counts as friends. Ships you're not flying stay berthed for free where
+        you left them, with their own fittings, fuel and probes: at the Intrepid, or at the den that sold or keeps them (an outlaw finds them
+        all waiting at any den). The rover, the boat and their gear, the hold and the specimen racks go with you. A berthed ship sells back for
+        half of what its hull and fittings cost, where she's berthed.
       </p>
       <div class="hub-cards">
         <ShipCard session={session} ship={state.ship} index={null} />
@@ -117,7 +120,13 @@ function ShipCard({ session, ship, index }: { session: GameSession; ship: ShipSt
       <Sprite hull={hull} />
       <div class="hub-card-head">
         <strong>{ship.name}</strong>
-        {index === null ? <span class="tag good">In use</span> : <span class="tag">Berthed</span>}
+        {index === null ? (
+          <span class="tag good">In use</span>
+        ) : (
+          <span class="tag" title={berthedHere(state, ship) ? "Berthed here" : `Berthed at ${berthName(state, ship)}`}>
+            {berthedHere(state, ship) ? "Berthed here" : `At ${berthName(state, ship)}`}
+          </span>
+        )}
       </div>
       <div class="hub-card-tags">
         <span class="tag">{hull.name}</span>
@@ -145,7 +154,8 @@ function ShipCard({ session, ship, index }: { session: GameSession; ship: ShipSt
           </button>
           <button
             class="btn"
-            title={`The yards pay ${cr(value)}: half the hull and its fittings.`}
+            disabled={!berthedHere(state, ship)}
+            title={berthedHere(state, ship) ? `The yards pay ${cr(value)}: half the hull and its fittings.` : `She's berthed at ${berthName(state, ship)}: sell her there.`}
             onClick={() => {
               if (confirm(`Sell the ${ship.name} for ${cr(value)}? Her fittings, fuel and probes go with her.`)) session.act((s) => sellShip(s, index));
             }}

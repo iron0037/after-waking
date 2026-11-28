@@ -466,16 +466,22 @@ Avoid: **Homeworld** (a major franchise), **ADR1FT** (an existing game, too clos
 - **Career report:** competent captains about −5% per trip late on. Novices about −15% per trip but end with the same credits (204k vs 207k), 0/6 broke.
 
 ### A pirate's life, phase 1 (AW-297) **[DECIDED 2026-11-28, built]**
-- **Hunting:** in a system's lanes, an 8-hour watch finds a merchant to take: 55% at the home stars, 45% at the charted ones, thinning past 11 ly. You can attack or let it pass. Attacking out of the dark starts the fight at close range. The merchant runs, shoots at your drives, and strikes once it's hurt or can't run (drives at 60%+, on a demand).
+- **Hunting (revised 2026-11-28):**
+  - **Real guns:** it takes more than the freighter's cutting beam: a laser or kinetic battery, or a warship's batteries. The weapon upgrades say so in the yard.
+  - **A quiet option:** a "Hunt for a merchant" button on the system view's rail, shown only to armed ships. Until your first attack, it opens a warning first, setting out what piracy costs.
+  - **Never under Helm's eye:** not at the home stars, nor in a system with a Helm patrol station.
+  - **A week's watch:** you lie in wait for up to 7 days, ending when a merchant comes within reach. The daily chance is 30% at the charted stars and 20% in uncharted space, thinning past 11 ly and gone by 22 ly. That's about 92% within a week at a charted star.
+  - **The fight:** you can attack or let it pass. Attacking out of the dark starts the fight at close range. The merchant runs, shoots at your drives, and strikes once it's hurt or can't run (drives at 60%+, on a demand).
+- **Ships at a den:** a ship keeps a berth (ShipState.berth). A Corsair bought at a den waits there, and so does the ship you swap out of it. Ships left at the Intrepid stay there until you're an outlaw; then every ship of yours can be commanded at any den. You sell a ship where she's berthed. A den's Shipyard tab carries its fittings and the same ship cards as the Intrepid's.
 - **Merchants (data/combat.ts):**
 
   | Merchant | Hold value |
   |---|---|
-  | Ore hauler | 3–6k |
-  | Free trader | 5–10k |
-  | Exchange freighter | 10–18k |
+  | Ore hauler | 4–8k |
+  | Free trader | 7–14k |
+  | Exchange freighter | 14–25k |
 
-  The stock freighter can take a hauler (about 74%) but not the others. A Corsair takes all three (85–96%). After any attack, merchants avoid that system for 60 days. Piracy should pay better than mining, as the upside of closing other doors (2026-11-28): a Corsair rotating through the charted stars grosses about 50–90k per 100 days, against mining's ~43k, before repairs and an outlaw's costs.
+  The stock freighter can take a hauler (about 74%) but not the others. A Corsair takes all three (85–96%). After any attack, merchants avoid that system for 60 days. Piracy should pay better than mining, as the upside of closing other doors (2026-11-28): a Corsair rotating through the unpatrolled charted stars on week-long watches grosses about 56–78k per 100 days, against mining's ~43k, before repairs and an outlaw's costs.
 - **Witnesses:** an attack is reported if the merchant gets away, if you break off, or if it happens where Helm watches (home stars, Helm patrol stations). A clean takedown still gets out 15% of the time (a distress call). A report costs Helm −15, the Exchange −10 and the victim's clan −10, and gives the Freebooters +3. A quiet takedown gives the Freebooters +2.
 - **Outlaw:** Helm hostile (−40).
   - The Intrepid won't dock you. Folding there holds station 0.7 ly off, where you can hail it: pay down the note, or pay Helm's fine (5,000 + 3,000 per reported attack) to drop to cool standing and dock.

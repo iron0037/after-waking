@@ -27,17 +27,27 @@ import {
   DAY,
   REPORT_REP,
   LANE_QUIET_DAYS,
+  berthedHere,
+  buyHull,
+  commandShip,
+  hasRealGuns,
+  helmWatches,
+  HUNT_MAX_DAYS,
+  land,
+  pirateScenario,
   type GameState,
 } from "../src/sim";
 
 const SEED = 42;
 const world = new World(SEED);
-const charted = world.galaxy.systems.find((s) => s.charted && !s.home)!;
+const charted = world.galaxy.systems.find((s) => s.charted && !s.home && !helmWatches(world, s.id))!;
+const patrolled = world.galaxy.systems.find((s) => s.home)!;
 const FIGHT = { helm: "close", guns: "hull", engineering: "guns", comms: "quiet" } as const;
 
-/** In a charted system's lanes, well armed. */
+/** In a charted system's lanes, in a Corsair (real guns). */
 function hunter(): GameState {
   const s = newGame({ seed: SEED });
+  s.ship.hull = "corsair";
   s.location = { kind: "space", systemId: charted.id, pos: { x: 3, y: 0 }, orbiting: null };
   return s;
 }
@@ -56,10 +66,27 @@ function outlaw(): GameState {
 }
 
 describe("hunting merchants (AW-297)", () => {
-  it("needs guns and a system with traffic", () => {
-    const s = newGame({ seed: SEED });
-    expect(huntBlockers(s, world)[0]).toMatch(/Fold into a system/);
+  it("needs real guns (not the freighter's cutting beam), and lanes Helm doesn't patrol", () => {
+    const stock = newGame({ seed: SEED });
+    stock.location = { kind: "space", systemId: charted.id, pos: { x: 3, y: 0 }, orbiting: null };
+    expect(hasRealGuns(stock)).toBe(false);
+    expect(huntBlockers(stock, world)[0]).toMatch(/real guns/);
+    stock.ship.upgrades.push("laserBattery");
+    expect(huntBlockers(stock, world)).toEqual([]);
+    const home = hunter();
+    home.location = { kind: "space", systemId: patrolled.id, pos: { x: 3, y: 0 }, orbiting: null };
+    expect(huntBlockers(home, world)[0]).toMatch(/Helm patrols/);
     expect(huntBlockers(hunter(), world)).toEqual([]);
+  });
+
+  it("a watch takes days, up to a week", () => {
+    const s = hunter();
+    const t = s.time;
+    expect(huntMerchants(s, world).ok).toBe(true);
+    const days = (s.time - t) / DAY;
+    expect(days).toBeGreaterThanOrEqual(1);
+    expect(days).toBeLessThanOrEqual(HUNT_MAX_DAYS);
+    if (!s.encounter) expect(days).toBe(HUNT_MAX_DAYS);
   });
 
   it("a clean takedown fills the hold; under Helm's eye it's reported", () => {
@@ -174,5 +201,30 @@ describe("outlaws (AW-297)", () => {
     expect(t.location.kind).toBe("intrepid");
     expect(isOutlaw(t)).toBe(false);
     expect(t.loan.balance).toBeGreaterThanOrEqual(note + r.value.fine);
+  });
+});
+
+describe("ships berthed at a den (AW-297)", () => {
+  it("a Corsair bought at a den waits there; the old ship stays in her place; an outlaw finds every ship at a den", () => {
+    const s = pirateScenario()!;
+    const w = new World(s.seed, s.worldGen);
+    const region = Number(/region (\d+)/.exec(s.journal.at(-1)!.text)![1]) - 1;
+    expect(land(s, w, region).ok).toBe(true);
+    const bought = buyHull(s, "corsair");
+    if (!bought.ok) throw new Error(bought.reason);
+    expect(s.berthed![0]!.berth).toBeDefined();
+    expect(berthedHere(s, s.berthed![0]!)).toBe(true);
+    const freighter = s.ship.name;
+    const swapped = commandShip(s, 0);
+    if (!swapped.ok) throw new Error(swapped.reason);
+    expect(s.ship.hull).toBe("corsair");
+    expect(s.berthed![0]!.name).toBe(freighter);
+    expect(s.berthed![0]!.berth).toBeDefined(); // the freighter waits at the den
+    // A ship left at the Intrepid isn't here, unless you're an outlaw.
+    s.berthed!.push({ name: "Spare", hull: "scout", upgrades: [], fuel: 10, cargo: {} });
+    const spare = s.berthed!.at(-1)!;
+    expect(berthedHere(s, spare)).toBe(false);
+    s.reputation = { ...(s.reputation ?? {}), helm: -60 };
+    expect(berthedHere(s, spare)).toBe(true);
   });
 });

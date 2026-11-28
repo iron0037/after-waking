@@ -15,6 +15,7 @@ import { advanceTime, log, withRng, type GameState } from "./state";
 import { worldFor } from "./contracts";
 import { outposts } from "./outposts";
 import { currentOutpost } from "./outpostservices";
+import { isOutlaw } from "./piracy";
 
 const TIER_ORDER: RepTier[] = ["hostile", "cool", "neutral", "friendly", "trusted"];
 
@@ -74,7 +75,32 @@ function defaultName(state: GameState, hull: Hull): string {
   return `${hull.names[0]} ${n}`;
 }
 
-/** Buy a new ship from its clan's yard. It's berthed at the Intrepid, fueled, ready to take command of. */
+/** Where the captain could take command of a berthed ship right now: the Intrepid, or the outpost they're at. */
+function hereBerth(state: GameState): { id: string; den: boolean } | null {
+  if (state.location.kind === "intrepid") return { id: "intrepid", den: false };
+  const o = currentOutpost(state, worldFor(state.seed, state.worldGen ?? 1));
+  return o ? { id: o.id, den: o.clan === "freebooters" } : null;
+}
+
+/** "the Intrepid", or the outpost's name, for where a berthed ship waits. */
+export function berthName(state: GameState, ship: ShipState): string {
+  if (!ship.berth) return "the Intrepid";
+  return outposts(worldFor(state.seed, state.worldGen ?? 1)).find((o) => o.id === ship.berth)?.name ?? "a pirate's den";
+}
+
+/**
+ * Is this berthed ship here to take command of (AW-297)? Ships wait where they were left: the Intrepid, or the den
+ * that sold or keeps them. An outlaw, barred from the Intrepid, finds every ship of theirs waiting at any den: how they
+ * got there is the Freebooters' business.
+ */
+export function berthedHere(state: GameState, ship: ShipState): boolean {
+  const here = hereBerth(state);
+  if (!here) return false;
+  if (here.den && isOutlaw(state)) return true;
+  return (ship.berth ?? "intrepid") === here.id;
+}
+
+/** Buy a new ship from its clan's yard. She's berthed where she was bought (the Intrepid, or the den), fueled. */
 export function buyHull(state: GameState, id: HullId, name?: string): Result<ShipState> {
   const blockers = hullBlockers(state, id);
   if (blockers.length > 0) return fail(blockers[0]!);
@@ -85,6 +111,9 @@ export function buyHull(state: GameState, id: HullId, name?: string): Result<Shi
   // The Freebooters' ships come secondhand, with something left over from the last owner.
   if (id === "corsair") ship.quirk = withRng(state, (rng) => rng.pick(QUIRKS)).id;
   ship.fuel = effectiveFuelCap(state, ship);
+  // A den's Corsair waits at the den (AW-297).
+  const at = hereBerth(state);
+  if (at && at.id !== "intrepid") ship.berth = at.id;
   state.credits -= price;
   state.berthed = [...(state.berthed ?? []), ship];
   state.shipsBought = (state.shipsBought ?? 0) + 1;
@@ -95,7 +124,7 @@ export function buyHull(state: GameState, id: HullId, name?: string): Result<Shi
     "trade",
     state.location.kind === "intrepid"
       ? `Bought the ${ship.name}, a ${CLAN_NAMES[vendor]} ${hull.name.toLowerCase()}, for ${price.toLocaleString()} cr. She's berthed at the Intrepid with full tanks.`
-      : `Bought the ${ship.name}, a ${CLAN_NAMES[vendor]} ${hull.name.toLowerCase()}, for ${price.toLocaleString()} cr. A Freebooter crew will fly her to the Intrepid; she'll be berthed there, tanks full, when you next dock.`,
+      : `Bought the ${ship.name}, a ${CLAN_NAMES[vendor]} ${hull.name.toLowerCase()}, for ${price.toLocaleString()} cr. She's waiting at ${berthName(state, ship)}, tanks full: take command of her here.`,
   );
   return ok(ship);
 }
@@ -121,7 +150,7 @@ export function commandBlockers(state: GameState, index: number): string[] {
   const target = state.berthed?.[index];
   if (!target) return ["No such ship."];
   const out: string[] = [];
-  if (state.location.kind !== "intrepid") out.push("Ships are changed at the Intrepid.");
+  if (!berthedHere(state, target)) out.push(`The ${target.name} is berthed at ${berthName(state, target)}.`);
   if ((state.yard ?? []).some((j) => j.kind === "install" || j.kind === "repair")) out.push("Wait for the yard to finish its work on this ship.");
   const moved = withShip(state, target, () => ({ hold: effectiveStats(state).cargoCapacityT, racks: shipSpecimenSlots(state) }));
   const hold = cargoTonnes(state.ship.cargo);
@@ -164,11 +193,16 @@ export function commandShip(state: GameState, index: number): Result<ShipState> 
   else delete prev.foldReadyAt;
   state.foldReadyAt = next.foldReadyAt ?? 0;
   delete next.foldReadyAt;
+  // The old ship waits where the swap happened: the Intrepid, or this den.
+  const at = hereBerth(state);
+  if (at && at.id !== "intrepid") prev.berth = at.id;
+  else delete prev.berth;
+  delete next.berth;
   berthed.splice(index, 1, prev);
   state.berthed = berthed;
   state.ship = next;
   advanceTime(state, SWAP_MINUTES);
-  log(state, "trade", `Moved the crew, the rover${vehicles.includes("boat") ? " and the boat" : ""} across to the ${next.name}. The ${prev.name} is berthed at the Intrepid.`);
+  log(state, "trade", `Moved the crew, the rover${vehicles.includes("boat") ? " and the boat" : ""} across to the ${next.name}. The ${prev.name} is berthed at ${berthName(state, prev)}.`);
   for (const id of leftBehind) {
     log(state, "trade", `The ${UPGRADES_BY_ID.get(id)?.name ?? id} stays aboard the ${prev.name}: ${fitBlocker(nextHull, id) ?? "it won't fit"}`);
   }
@@ -185,7 +219,7 @@ export function resaleValue(ship: ShipState): number {
 export function sellShip(state: GameState, index: number): Result<number> {
   const ship = state.berthed?.[index];
   if (!ship) return fail("No such ship.");
-  if (state.location.kind !== "intrepid") return fail("Ships are sold at the Intrepid.");
+  if (!berthedHere(state, ship)) return fail(`The ${ship.name} is berthed at ${berthName(state, ship)}: sell her there.`);
   const value = resaleValue(ship);
   state.credits += value;
   state.berthed = (state.berthed ?? []).filter((_, i) => i !== index);

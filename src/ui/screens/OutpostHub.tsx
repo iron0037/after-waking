@@ -7,22 +7,25 @@ import { useEffect, useState } from "preact/hooks";
 import { CLAN_NAMES } from "../../data/ship";
 import { currentOutpost, OUTPOST_TYPES, outpostTitle, type Outpost } from "../../sim";
 import { useSession, type GameSession } from "../session";
-import { OutpostFuel, OutpostJobs, OutpostShop, OutpostTrade, OutpostYard } from "./surface/OutpostPanel";
+import { OutpostFuel, OutpostJobs, OutpostShop, OutpostTrade } from "./surface/OutpostPanel";
+import { ShipsPanel } from "./Ships";
 import "./hub.css";
 
-type OutpostTab = "jobs" | "fuel" | "shop" | "trade" | "yard";
+type OutpostTab = "jobs" | "fuel" | "shipyard" | "trade";
 
 const TAB_LABEL: Record<OutpostTab, string> = {
   jobs: "Jobs",
   fuel: "Fuel",
-  shop: "Shop",
+  shipyard: "Shipyard",
   trade: "Trading post",
-  yard: "The den's yard",
 };
 
-/** The tabs this outpost has: everyone has jobs, fuel and a shop; the Exchange buys cargo; a den sells Corsairs. */
+/**
+ * The tabs this outpost has: everyone has jobs, fuel and a shipyard (fittings; at a den, ships too, as on the
+ * Intrepid); the Exchange buys cargo.
+ */
 function tabsFor(o: Outpost): OutpostTab[] {
-  return ["jobs", "fuel", "shop", ...(o.clan === "exchange" ? (["trade"] as const) : []), ...(o.clan === "freebooters" ? (["yard"] as const) : [])];
+  return ["jobs", "fuel", "shipyard", ...(o.clan === "exchange" ? (["trade"] as const) : [])];
 }
 
 export function OutpostHub({ session }: { session: GameSession }) {
@@ -81,10 +84,11 @@ export function OutpostHub({ session }: { session: GameSession }) {
           <h2>{TAB_LABEL[tab]}</h2>
           {tab === "jobs" && <OutpostJobs session={session} outpostId={o.id} />}
           {tab === "fuel" && <OutpostFuel session={session} />}
-          {tab === "shop" && <OutpostShop session={session} outpost={o} />}
+          {tab === "shipyard" && <OutpostShop session={session} outpost={o} />}
           {tab === "trade" && <OutpostTrade session={session} />}
-          {tab === "yard" && <OutpostYard session={session} />}
         </section>
+        {/* A den keeps ships (AW-297): the Corsair for sale, and any of yours berthed here, as on the Intrepid. */}
+        {tab === "shipyard" && o.clan === "freebooters" && <ShipsPanel session={session} />}
       </div>
     </div>
   );

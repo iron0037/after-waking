@@ -10,7 +10,7 @@
  * A stranded outlaw gets a Freebooter tow to a den; with no den to take them, a Helm patrol hauls them in (fined).
  */
 import { COMMODITIES, GAS_IDS, ORE_IDS, type CommodityId } from "../data/commodities";
-import { ENFORCER, ENFORCER_CAPTAINS, MERCHANT_CAPTAINS, MERCHANTS, type MerchantTemplate } from "../data/combat";
+import { BASE_COMBAT, ENFORCER, ENFORCER_CAPTAINS, MERCHANT_CAPTAINS, MERCHANTS, type MerchantTemplate } from "../data/combat";
 import { CLAN_NAMES, type ClanId } from "../data/ship";
 import { addCargo } from "./ship";
 import { playerSide, RAID_FADE_END_LY, RAID_FADE_START_LY, xpSnapshot, type CombatSide, type Encounter, type Prize } from "./combat";
@@ -21,7 +21,7 @@ import { effectiveStats } from "./perks";
 import { changeRep, clanRefuses, reputation, tierOf } from "./reputation";
 import { fail, ok, type Result } from "./result";
 import { advanceTime, log, withRng, type GameState } from "./state";
-import { DAY, dist, HOUR, type Vec2 } from "./units";
+import { DAY, dist, type Vec2 } from "./units";
 import type { World } from "./world";
 
 // --- outlaws ------------------------------------------------------------------------------------
@@ -72,8 +72,11 @@ export function settlePiracy(state: GameState, e: Encounter, how: "won" | "fled"
 
 // --- hunting merchants -----------------------------------------------------------------------------
 
-/** Hours a hunt spends watching the lanes. */
-export const HUNT_HOURS = 8;
+/**
+ * A hunt (AW-297): lie in wait in the lanes for up to a week. Systems are vast and traffic is thin, so each day there's
+ * only a chance a merchant worth taking comes within reach; the watch ends when one does, or the week is out.
+ */
+export const HUNT_MAX_DAYS = 7;
 /** After an attack, word spreads and merchants keep out of that system's lanes this long. */
 export const LANE_QUIET_DAYS = 60;
 
@@ -88,27 +91,42 @@ export function quietLanes(state: GameState, systemId: string): void {
   const p = (state.piracy ??= { reported: 0, quiet: 0 });
   p.lanesQuiet = { ...(p.lanesQuiet ?? {}), [systemId]: state.time + LANE_QUIET_DAYS * DAY };
 }
-const HUNT_TRAFFIC = { home: 0.55, charted: 0.45, uncharted: 0.3 } as const;
+/** A day's chance of a merchant in the lanes: busiest at the charted stars, thinning out with distance from the Intrepid. */
+const HUNT_TRAFFIC = { charted: 0.3, uncharted: 0.2 } as const;
 
-/** Chance one hunt finds a merchant worth taking in this system: busy at the home and charted stars, thinning far out. */
+/** Chance a day's watch finds a merchant worth taking in this system (none at the home stars: Helm patrols them). */
 export function laneTraffic(world: World, systemId: string): number {
   const sys = world.galaxy.systems.find((s) => s.id === systemId);
-  if (!sys) return 0;
-  if (sys.home) return HUNT_TRAFFIC.home;
+  if (!sys || sys.home) return 0;
   if (sys.charted) return HUNT_TRAFFIC.charted;
   const ly = dist(sys.pos, INTREPID_POS);
   const fade = Math.max(0, Math.min(1, (RAID_FADE_END_LY - ly) / (RAID_FADE_END_LY - RAID_FADE_START_LY)));
   return HUNT_TRAFFIC.uncharted * fade;
 }
 
+/** The chance a week's watch turns up a merchant. */
+export function weekOdds(world: World, systemId: string): number {
+  return 1 - Math.pow(1 - laneTraffic(world, systemId), HUNT_MAX_DAYS);
+}
+
+/**
+ * Real guns: more than the cargo-loader's cutting beam every freighter carries. A weapon fitted at a yard, or a
+ * warship's own batteries. Hunting merchants needs them (AW-297), so a new captain doesn't stumble into it.
+ */
+export function hasRealGuns(state: GameState): boolean {
+  const me = playerSide(state);
+  return me.laser + me.kinetic > BASE_COMBAT.laser;
+}
+
 /** Why the captain can't go hunting here (empty if they can). */
 export function huntBlockers(state: GameState, world: World): string[] {
   const loc = state.location;
   if (state.ending) return ["This career is over."];
+  if (!hasRealGuns(state)) return ["Taking a ship needs real guns: a laser or kinetic battery, or a warship's own."];
   if (loc.kind !== "space") return [loc.kind === "surface" ? "Lift off first." : "Fold into a system first: merchants keep to the lanes."];
   if (state.encounter) return ["You have company already."];
-  const me = playerSide(state);
-  if (me.laser + me.kinetic <= 0 || me.damage.weapons >= 100) return ["You need working guns to take a ship."];
+  if (playerSide(state).damage.weapons >= 100) return ["Your guns are wrecked: get them repaired first."];
+  if (helmWatches(world, loc.systemId)) return ["Helm patrols these lanes: no merchant here would let a strange ship near, and the patrol would be on you in hours."];
   if (laneTraffic(world, loc.systemId) <= 0) return ["Nobody trades out here: the lanes are empty."];
   if (lanesQuietUntil(state, loc.systemId) > 0) return ["Word of your last attack got around: merchants are steering clear of this system for now."];
   return [];
@@ -119,23 +137,29 @@ function merchantSide(m: MerchantTemplate): CombatSide {
 }
 
 /**
- * Watch the lanes for a merchant (HUNT_HOURS). Found: the encounter opens at contact, theirs to take or let pass.
- * The Exchange's big freighters turn up nearer home; far out it's mostly haulers.
+ * Watch the lanes for a merchant, a day at a time for up to HUNT_MAX_DAYS. Found: the encounter opens at contact, to
+ * take or let pass. Not found: the week is gone.
  */
 export function huntMerchants(state: GameState, world: World): Result<{ found: boolean; text: string }> {
   const why = huntBlockers(state, world);
   if (why.length > 0) return fail(why[0] as string);
   const loc = state.location as Extract<GameState["location"], { kind: "space" }>;
-  advanceTime(state, HUNT_HOURS * HOUR);
-  awardXp(state, "science", 4);
   const chance = laneTraffic(world, loc.systemId);
+  let days = 0;
+  let seen = false;
+  while (!seen && days < HUNT_MAX_DAYS) {
+    advanceTime(state, DAY);
+    days++;
+    seen = withRng(state, (rng) => rng.next() < chance);
+  }
+  awardXp(state, "science", 4 * days);
   const found = withRng(state, (rng) => {
-    if (rng.next() >= chance) return null;
+    if (!seen) return null;
     const m = rng.weighted(MERCHANTS.map((x) => [x, x.weight] as const));
     return { m, cap: rng.pick(MERCHANT_CAPTAINS), clan: rng.pick(m.clans) as ClanId, value: Math.round(rng.range(m.cargoValue[0], m.cargoValue[1])) };
   });
   if (!found) {
-    const text = `${HUNT_HOURS} hours watching the lanes: nothing worth taking came by.`;
+    const text = `A week watching the lanes: nothing worth taking came by.`;
     log(state, "info", text);
     return ok({ found: false, text });
   }
@@ -167,7 +191,7 @@ export function huntMerchants(state: GameState, world: World): Result<{ found: b
     ],
   };
   const text = `A ${m.name} on the scope.`;
-  log(state, "info", `Hunting in ${sysName}: a ${CLAN_NAMES[clan]} ${m.name} came within reach.`);
+  log(state, "info", `Hunting in ${sysName}: after ${days} day${days === 1 ? "" : "s"} in the lanes, a ${CLAN_NAMES[clan]} ${m.name} came within reach.`);
   return ok({ found: true, text });
 }
 

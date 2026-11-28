@@ -7,51 +7,78 @@ import {
   denTowTerms,
   dockFromStandOff,
   helmArrestTerms,
-  helmWatches,
-  HUNT_HOURS,
+  HUNT_MAX_DAYS,
   huntBlockers,
   huntMerchants,
   isOutlaw,
-  laneTraffic,
   lanesQuietUntil,
-  formatDuration,
+  weekOdds,
   offIntrepid,
   pardonFine,
   payLoan,
   payPardon,
-  playerSide,
   rescueQuote,
   turnYourselfIn,
 } from "../sim";
 import { cr } from "./format";
 import type { GameSession } from "./session";
+import "./piracy.css";
 
-/** Watch a system's lanes for a merchant to take. Shown to captains with guns, in a system with traffic. */
-export function HuntPanel({ session, busy = false }: { session: GameSession; busy?: boolean }) {
+/**
+ * The hunt, confirmed (AW-297). Taking ships is a path with no easy way back, so the first hunts come with a plain
+ * warning of what it costs; once a captain has attacked a ship, the rail's button goes straight to the lanes.
+ */
+export function HuntDialog({ session, onClose }: { session: GameSession; onClose: () => void }) {
   const { state, world } = session;
   const loc = state.location;
   if (loc.kind !== "space") return null;
-  const me = playerSide(state);
-  if (me.laser + me.kinetic <= 0) return null;
-  const traffic = laneTraffic(world, loc.systemId);
-  if (traffic <= 0) return null;
-  const why = huntBlockers(state, world)[0];
+  const odds = weekOdds(world, loc.systemId);
   const quietUntil = lanesQuietUntil(state, loc.systemId);
-  const watched = helmWatches(world, loc.systemId);
+  const why = huntBlockers(state, world)[0];
+  const go = () => {
+    onClose();
+    session.act((s, w) => huntMerchants(s, w));
+  };
   return (
-    <section class="panel hunt-panel">
-      <h3>The lanes</h3>
-      <p class="small">
-        Merchant traffic: a <strong>{Math.round(traffic * 100)}%</strong> chance of a ship worth taking in one {HUNT_HOURS}-hour watch.
-        {watched ? <span class="danger"> Helm patrols this system: anything you do here will be reported.</span> : null}
-      </p>
-      {quietUntil > 0 && <p class="muted small">Merchants are steering clear after your last attack here, for about {formatDuration(quietUntil - state.time)}.</p>}
-      <button class="btn" disabled={busy || !!why} title={why ?? "Lie in wait for a merchant ship"} onClick={() => session.act((s, w) => huntMerchants(s, w))}>
-        Hunt for a merchant
-      </button>
-      {isOutlaw(state) ? <p class="danger small">You're an outlaw: the Intrepid won't let you dock, and the Exchange's enforcers are looking for you.</p> : null}
-    </section>
+    <div class="overlay" onClick={onClose}>
+      <div class="contracts hunt-window" onClick={(e) => e.stopPropagation()}>
+        <div class="journal-head">
+          <h2>Hunt for a merchant</h2>
+          <button class="btn" onClick={onClose}>
+            Not now
+          </button>
+        </div>
+        <div class="con-body">
+          <p class="small">
+            Lie in wait in the lanes for up to <strong>{HUNT_MAX_DAYS} days</strong>. Ships are few and the system is vast: about a{" "}
+            <strong>{Math.round(odds * 100)}%</strong> chance a merchant worth taking comes within reach this week. If one does, you can still let it
+            pass.
+          </p>
+          <div class="panel hunt-warning">
+            <h3 class="danger">This is piracy</h3>
+            <ul class="small">
+              <li>If they get away, or a distress call gets out, Helm, the Exchange and the ship's clan will all hear of it.</li>
+              <li>Enough of that makes you an outlaw: the Intrepid won't let you dock, the Exchange stops taking payments and sends enforcers after its money, and Helm won't tow or rescue you.</li>
+              <li>The way back is a heavy fine, paid to Helm from outside the Intrepid.</li>
+            </ul>
+            <p class="muted small">The Freebooters will think better of you. Few others will.</p>
+          </div>
+          {quietUntil > 0 && <p class="muted small">Merchants have kept clear of this system since your last attack here.</p>}
+          {why && <p class="danger small">{why}</p>}
+          <div class="btn-row">
+            <button class="btn primary" disabled={!!why} onClick={go}>
+              Lie in wait (up to {HUNT_MAX_DAYS} days)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   );
+}
+
+/** Has this captain already taken up piracy? Then the hunt needs no warning. */
+export function huntWarned(session: GameSession): boolean {
+  return (session.state.piracy?.reported ?? 0) + (session.state.piracy?.quiet ?? 0) > 0;
 }
 
 /** Holding station off the Intrepid as an outlaw: hail the Exchange to pay the note, or Helm to pay the fine. */

@@ -11,6 +11,8 @@ export interface ShipState {
   name: string;
   /** Ship class (AW-103); older saves fly the starter freighter. */
   hull?: HullId;
+  /** Where a berthed ship waits (AW-297): an outpost's id (a pirate's den), or the Intrepid when absent. */
+  berth?: string;
   /** A secondhand ship's quirk from its last owner (QUIRKS). */
   quirk?: string;
   upgrades: string[];

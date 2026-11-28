@@ -31,6 +31,7 @@ export type IconName =
   | "fold"
   | "capture"
   | "tow"
+  | "hunt"
   | "outpost";
 
 const PATHS: Record<IconName, JSX.Element> = {
@@ -207,6 +208,14 @@ const PATHS: Record<IconName, JSX.Element> = {
       <path d="M8.5 12c3 0 4-3 7-3" stroke-dasharray="2 2" />
       <path d="M15 6.5l6 2.5-6 2.5z" />
       <path d="M15.5 13.5l5 3.5" />
+    </>
+  ),
+  // A hunt (AW-297): crosshairs.
+  hunt: (
+    <>
+      <circle cx="12" cy="12" r="6.5" />
+      <circle cx="12" cy="12" r="1.5" />
+      <path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4" />
     </>
   ),
   // A fold: space pinched between two stars.

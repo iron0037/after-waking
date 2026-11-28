@@ -427,7 +427,7 @@ export const UPGRADES: readonly Upgrade[] = [
     name: "Laser battery",
     vendor: "midshipmen",
     price: 18_000,
-    description: "A proper laser turret in place of the cargo-loader's cutting beam: +10 damage, steady at any range.",
+    description: "A proper laser turret in place of the cargo-loader's cutting beam: +10 damage, steady at any range. Real guns: enough to take a merchant ship, if you choose that life.",
     apply: (s) => {
       s.laserDmg += 10;
     },
@@ -438,7 +438,7 @@ export const UPGRADES: readonly Upgrade[] = [
     name: "Kinetic battery",
     vendor: "midshipmen",
     price: 24_000,
-    description: "A rail battery: 20 damage a hit, deadly up close, poor at long range.",
+    description: "A rail battery: 20 damage a hit, deadly up close, poor at long range. Real guns: enough to take a merchant ship, if you choose that life.",
     apply: (s) => {
       s.kineticDmg += 20;
     },

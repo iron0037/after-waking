@@ -12,15 +12,11 @@ import {
   completeContract,
   contractPayout,
   contractProgress,
-  buyHull,
   buyOutpostFuel,
   buyOutpostGear,
   currentOutpost,
   effectiveStats,
   fuelPriceFor,
-  hullBlockers,
-  hullPrice,
-  HULLS_BY_ID,
   OUTPOST_TYPES,
   outpostFuelPrice,
   outpostGear,
@@ -168,25 +164,6 @@ export function OutpostShop({ session, outpost }: { session: GameSession; outpos
           );
         })}
       </ul>
-    </>
-  );
-}
-
-/** The den's yard: the Corsair, sold nowhere else. */
-export function OutpostYard({ session }: { session: GameSession }) {
-  const { state } = session;
-  const corsair = HULLS_BY_ID.get("corsair");
-  if (!corsair) return null;
-  const why = hullBlockers(state, "corsair");
-  return (
-    <>
-      <p class="muted small">{corsair.blurb}</p>
-      <div class="dep-actions">
-        <button class="btn" disabled={why.length > 0} title={why[0] ?? "She'll be flown to the Intrepid and berthed there."} onClick={() => session.act((s) => buyHull(s, "corsair"))}>
-          Buy a Corsair ({cr(hullPrice(state, corsair))})
-        </button>
-        {why.length > 0 && <div class="muted small">{why[0]}</div>}
-      </div>
     </>
   );
 }
