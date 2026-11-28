@@ -503,7 +503,7 @@ export function Roster({ session, onHall }: { session: GameSession; onHall?: () 
   );
 }
 
-function RecruitCard({ session, r }: { session: GameSession; r: Recruit }) {
+export function RecruitCard({ session, r }: { session: GameSession; r: Recruit }) {
   const { state } = session;
   const info = STATION_INFO[r.station];
   const level = levelForXp(r.xp);
@@ -609,7 +609,7 @@ function RecruitCard({ session, r }: { session: GameSession; r: Recruit }) {
               ? `You need ${cr(short)} more.`
               : `Sign ${r.name} for ${cr(fee)}${current ? `; ${current.name} goes ashore` : ""}`
         }
-        onClick={() => session.act((s) => hireRecruit(s, r.id))}
+        onClick={() => session.act((s, w) => hireRecruit(s, r.id, w))}
       >
         Sign for {cr(fee)}
       </button>

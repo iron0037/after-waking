@@ -35,6 +35,15 @@ import {
   HUNT_MAX_DAYS,
   land,
   pirateScenario,
+  buyOutpostGear,
+  currentOutpost,
+  denRecruits,
+  hireRecruit,
+  outpostGear,
+  outpostGearBlockers,
+  repairAtDen,
+  sellAtOutpost,
+  yardUpgrades,
   type GameState,
 } from "../src/sim";
 
@@ -226,5 +235,51 @@ describe("ships berthed at a den (AW-297)", () => {
     expect(berthedHere(s, spare)).toBe(false);
     s.reputation = { ...(s.reputation ?? {}), helm: -60 };
     expect(berthedHere(s, spare)).toBe(true);
+  });
+});
+
+describe("a den as an outlaw's home port (AW-297)", () => {
+  function atDen(): { s: GameState; w: World } {
+    const s = pirateScenario()!;
+    const w = new World(s.seed, s.worldGen);
+    const region = Number(/region (\d+)/.exec(s.journal.at(-1)!.text)![1]) - 1;
+    expect(land(s, w, region).ok).toBe(true);
+    s.reputation = { ...(s.reputation ?? {}), helm: -60, midshipmen: -60 };
+    return { s, w };
+  }
+
+  it("the fence buys the hold, for less than the Intrepid", () => {
+    const { s, w } = atDen();
+    s.ship.cargo = { copper: 10 };
+    const credits = s.credits;
+    const r = sellAtOutpost(s, w, "copper");
+    if (!r.ok) throw new Error(r.reason);
+    expect(s.credits).toBeGreaterThan(credits);
+    expect(s.ship.cargo.copper ?? 0).toBe(0);
+  });
+
+  it("the black market sells gear whose makers won't deal with you, and the dens' own heavy guns", () => {
+    const { s, w } = atDen();
+    const o = currentOutpost(s, w)!;
+    const stock = outpostGear(s, o).map((u) => u.id);
+    expect(stock).toContain("laserBattery"); // a Midshipmen battery, though they're hostile
+    expect(stock).toContain("ripperBattery");
+    expect(stock).not.toContain("probeBay");
+    expect(outpostGearBlockers(s, w, "laserBattery")).toEqual([]);
+    expect(buyOutpostGear(s, w, "laserBattery").ok).toBe(true);
+    expect(yardUpgrades(s).some((u) => u.id === "ripperBattery")).toBe(false); // never at the Intrepid
+  });
+
+  it("patches battle damage, and signs on crew", () => {
+    const { s, w } = atDen();
+    s.ship.damage = { hull: 30, drives: 20, weapons: 0, sensors: 0 };
+    expect(repairAtDen(s, w).ok).toBe(true);
+    expect(s.ship.damage).toBeUndefined();
+    const o = currentOutpost(s, w)!;
+    const r = denRecruits(s, o)[0]!;
+    s.credits = 1_000_000;
+    const hired = hireRecruit(s, r.id, w);
+    if (!hired.ok) throw new Error(hired.reason);
+    expect(denRecruits(s, o).some((x) => x.id === r.id)).toBe(false);
   });
 });

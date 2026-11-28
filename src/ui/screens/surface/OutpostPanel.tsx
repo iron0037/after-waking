@@ -25,11 +25,17 @@ import {
   outpostTitle,
   sellAtOutpost,
   sellPrice,
-  TRADING_POST_RATE,
+  denPoolTurnsAt,
+  denRecruits,
+  denRepairQuote,
+  formatDuration,
+  outpostBuyRate,
+  repairAtDen,
   type Outpost,
 } from "../../../sim";
 import { cr, tonnes } from "../../format";
 import { Section } from "../../Section";
+import { RecruitCard } from "../../Crew";
 import type { GameSession } from "../../session";
 
 /** The outpost's own board, and the work to hand in here (AW-23). */
@@ -111,12 +117,15 @@ export function OutpostFuel({ session }: { session: GameSession }) {
 }
 
 /** The Exchange's trading post: buys the hold at a discount to the Intrepid. */
-export function OutpostTrade({ session }: { session: GameSession }) {
+export function OutpostTrade({ session, outpost }: { session: GameSession; outpost: Outpost }) {
   const { state } = session;
+  const rate = outpostBuyRate(outpost);
   const cargo = (Object.entries(state.ship.cargo) as [CommodityId, number][]).filter(([, t]) => t > 0.05);
   return (
     <>
-      <p class="muted small">Buys cargo at {Math.round(TRADING_POST_RATE * 100)}% of the Intrepid's price.</p>
+      <p class="muted small">
+        {outpost.clan === "freebooters" ? "The fence takes anything and asks nothing" : "Buys cargo"}, at {Math.round(rate * 100)}% of the Intrepid's price.
+      </p>
       {cargo.length === 0 ? (
         <p class="muted small">The hold is empty.</p>
       ) : (
@@ -124,7 +133,7 @@ export function OutpostTrade({ session }: { session: GameSession }) {
           {cargo.map(([id, t]) => (
             <li key={id}>
               <span>
-                {COMMODITIES[id].name} <span class="muted">{tonnes(t)}, about {cr(Math.round(t * sellPrice(state.market, id) * TRADING_POST_RATE))}</span>
+                {COMMODITIES[id].name} <span class="muted">{tonnes(t)}, about {cr(Math.round(t * sellPrice(state.market, id) * rate))}</span>
               </span>
               <button class="btn small" onClick={() => session.act((s, w) => sellAtOutpost(s, w, id))}>
                 Sell
@@ -143,7 +152,11 @@ export function OutpostShop({ session, outpost }: { session: GameSession; outpos
   const stock = outpostGear(state, outpost);
   return (
     <>
-      <p class="muted small">A few of the {CLAN_NAMES[outpost.clan]}'s own fittings, fitted on the spot (2 days).</p>
+      <p class="muted small">
+        {outpost.clan === "freebooters"
+          ? "The black market: rover gear and ship weapons and armor from every clan's yards (at a markup, and no questions about whose), and the dens' own heavy gear. Fitted on the spot (2 days)."
+          : `A few of the ${CLAN_NAMES[outpost.clan]}'s own fittings, fitted on the spot (2 days).`}
+      </p>
       <ul class="outpost-list">
         {stock.map((u) => {
           const why = outpostGearBlockers(state, world, u.id);
@@ -164,6 +177,46 @@ export function OutpostShop({ session, outpost }: { session: GameSession; outpos
           );
         })}
       </ul>
+    </>
+  );
+}
+
+/** The den's yard patches battle damage while you wait, at a markup (AW-297). */
+export function DenRepairs({ session }: { session: GameSession }) {
+  const { state } = session;
+  const q = denRepairQuote(state);
+  if (!q) return null;
+  return (
+    <div class="den-repairs">
+      <p class="small">
+        Battle damage: the den's yard will patch it for <strong>{cr(q.cost)}</strong>, in {q.days} day{q.days === 1 ? "" : "s"}.
+      </p>
+      <button class="btn" disabled={state.credits < q.cost} onClick={() => session.act((s, w) => repairAtDen(s, w))}>
+        Patch the ship ({cr(q.cost)})
+      </button>
+    </div>
+  );
+}
+
+/** A den's hiring hall (AW-297): Freebooters looking for a berth, no questions asked. */
+export function DenHall({ session, outpost }: { session: GameSession; outpost: Outpost }) {
+  const { state } = session;
+  const recruits = denRecruits(state, outpost);
+  return (
+    <>
+      <p class="muted small crew-note">
+        Hands who've flown with the Freebooters, looking for a berth. The pool turns over in{" "}
+        <span class="accent">{formatDuration(denPoolTurnsAt(state) - state.time)}</span>. Signing someone replaces the officer at that station.
+      </p>
+      {recruits.length > 0 ? (
+        <div class="crew-cards">
+          {recruits.map((r) => (
+            <RecruitCard key={r.id} session={session} r={r} />
+          ))}
+        </div>
+      ) : (
+        <p class="muted">Nobody's looking for a berth right now.</p>
+      )}
     </>
   );
 }

@@ -163,6 +163,8 @@ export interface Upgrade {
   category: UpgradeCategory;
   /** An upgrade that must be installed first. */
   requires?: string;
+  /** Sold only at a pirate's den's black market, never at the Intrepid (AW-297). */
+  denOnly?: boolean;
   vendor: ClanId;
   price: number;
   description: string;
@@ -418,6 +420,32 @@ export const UPGRADES: readonly Upgrade[] = [
       s.specimenPriceMult *= 1.6;
       s.specimenSlotBonus += 4;
       s.rareLifeSense = true;
+    },
+  },
+  // --- the dens' own (AW-297): heavy gear the Intrepid's yards won't fit ------------------------
+  {
+    id: "ripperBattery",
+    category: "combat",
+    name: "Ripper battery",
+    vendor: "freebooters",
+    price: 46_000,
+    denOnly: true,
+    description: "A warship's rail battery, pulled from a wreck and bolted on in a den: 30 damage a hit, brutal up close. Real guns. Sold only at a pirate's den.",
+    apply: (s) => {
+      s.kineticDmg += 30;
+    },
+  },
+  {
+    id: "salvagedPlating",
+    category: "combat",
+    name: "Salvaged armor plating",
+    vendor: "freebooters",
+    price: 28_000,
+    denOnly: true,
+    description: "Prize hulls cut into armor and welded over yours: +60 hull in a fight, and 120 t heavier. Sold only at a pirate's den.",
+    apply: (s) => {
+      s.combatHull += 60;
+      s.hullMassT += 120;
     },
   },
   // --- weapons & defenses (combat v1) -----------------------------------------------------

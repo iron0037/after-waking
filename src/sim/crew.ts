@@ -6,6 +6,8 @@
  * Officers can be replaced from the hiring hall aboard the Intrepid; the pool turns over monthly.
  * (Perk trees, aging and retirement come later.)
  */
+import { denHere, denRecruits } from "./den";
+import type { World } from "./world";
 import { TALENTS, type TalentId } from "../data/talents";
 import { crewXpMult, peopleOf } from "./settings";
 import { clanRefuses } from "./reputation";
@@ -491,9 +493,11 @@ export function signingFee(state: GameState, r: Recruit): number {
   return hasPerk(state, "recruiter") ? Math.round(r.fee / 2) : r.fee;
 }
 
-export function hireRecruit(state: GameState, recruitId: string): Result<{ hired: CrewMember; replaced: CrewMember | null }> {
-  if (state.location.kind !== "intrepid") return fail("Hiring happens aboard the Intrepid.");
-  const recruits = state.recruits ?? [];
+export function hireRecruit(state: GameState, recruitId: string, world?: World): Result<{ hired: CrewMember; replaced: CrewMember | null }> {
+  // A den's hiring hall (AW-297): Freebooters looking for a berth, for the captain who can't dock at the Intrepid.
+  const den = state.location.kind !== "intrepid" && world ? denHere(state, world) : null;
+  if (state.location.kind !== "intrepid" && !den) return fail("Hiring happens aboard the Intrepid, or in a pirate's den.");
+  const recruits = den ? denRecruits(state, den) : (state.recruits ?? []);
   const r = recruits.find((x) => x.id === recruitId);
   if (!r) return fail("That recruit has signed elsewhere.");
   if (clanRefuses(state, r.clan)) return fail(`${r.name} won't sign with a captain ${CLAN_NAMES[r.clan]} won't deal with.`);
@@ -504,7 +508,8 @@ export function hireRecruit(state: GameState, recruitId: string): Result<{ hired
   ensureSentiment(hired, true);
   const replaced = officerAt(state, r.station);
   state.crew = [...(state.crew ?? []).filter((m) => m.station !== r.station), hired];
-  state.recruits = recruits.filter((x) => x.id !== recruitId);
+  if (den) state.denHired = [...(state.denHired ?? []), recruitId];
+  else state.recruits = recruits.filter((x) => x.id !== recruitId);
   ensureVolunteers(state);
   const title = STATION_INFO[r.station].title.toLowerCase();
   state.journal.push({

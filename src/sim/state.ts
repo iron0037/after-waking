@@ -161,6 +161,8 @@ export interface GameState {
    * outlaw has let go unpaid (what the enforcers come to collect).
    */
   piracy?: { reported: number; quiet: number; unpaid?: number; lanesQuiet?: Record<string, number> };
+  /** Recruits signed out of a den's hiring hall (AW-297): they're gone from its pool. */
+  denHired?: string[];
   /** Intrepid prices as of the last docking, and when (playtest 13): what the captain knows out in the field. */
   knownPrices?: { t: number; prices: Partial<Record<CommodityId, number>> };
   /** When the ship last folded into a star system: raiders notice a ship that lingers (playtest 12). */

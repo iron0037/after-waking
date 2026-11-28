@@ -6,6 +6,8 @@
 import { COMMODITIES, type CommodityId } from "../data/commodities";
 import { CLAN_NAMES, UPGRADES, type Upgrade } from "../data/ship";
 import { fuelPriceFor, sellCargo, yardStatus } from "./actions";
+import { blackMarketGear, blackMarketPrice, FENCE_RATE } from "./den";
+import { upgradeUnlocked } from "./research";
 import { upgradePriceFor } from "./clan";
 import { worldFor } from "./contracts";
 import { outpostAt, type Outpost } from "./outposts";
@@ -57,6 +59,7 @@ export function buyOutpostFuel(state: GameState, world: World, units: number): R
 
 /** The fittings in stock: a fixed handful of the clan's own, picked by the seed. */
 export function outpostGear(state: GameState, o: Outpost): Upgrade[] {
+  if (o.clan === "freebooters") return blackMarketGear();
   const own = UPGRADES.filter((u) => u.vendor === o.clan && !u.retired);
   const rng = rngFor(state.seed, "outpost-stock", o.id);
   const deck = [...own];
@@ -68,6 +71,7 @@ export function outpostGear(state: GameState, o: Outpost): Upgrade[] {
 }
 
 export function outpostGearPrice(state: GameState, o: Outpost, u: Upgrade): number {
+  if (o.clan === "freebooters") return blackMarketPrice(u);
   return Math.round((upgradePriceFor(state, u.vendor, u.price) * OUTPOST_GEAR_MARKUP) / 100) * 100;
 }
 
@@ -80,7 +84,9 @@ export function outpostGearBlockers(state: GameState, world: World, upgradeId: s
   const status = yardStatus(state, upgradeId);
   if (status === "equipped") return ["Already fitted."];
   if (status === "incompatible") return ["This hull can't take it."];
-  if (status === "locked") return ["Not yet: it needs research, an earlier fitting, or better standing."];
+  // The black market doesn't care what the gear's makers think of you; research and prerequisites still count.
+  const den = o.clan === "freebooters";
+  if (status === "locked" && !(den && blackMarketOpen(state, u))) return ["Not yet: it needs research, an earlier fitting, or better standing."];
   const price = outpostGearPrice(state, o, u);
   if (state.credits < price) return [`Costs ${price.toLocaleString()} cr.`];
   return [];
@@ -102,15 +108,28 @@ export function buyOutpostGear(state: GameState, world: World, upgradeId: string
   return ok(undefined);
 }
 
-/** A trading post buys cargo, a little under the Intrepid's price. */
+/** A trading post buys cargo, a little under the Intrepid's price; a den's fence buys it hot, for less (AW-297). */
 export function tradingPostHere(state: GameState, world: World): boolean {
-  return currentOutpost(state, world)?.clan === "exchange";
+  const clan = currentOutpost(state, world)?.clan;
+  return clan === "exchange" || clan === "freebooters";
+}
+
+/** What this outpost pays for cargo, as a share of the Intrepid's price. */
+export function outpostBuyRate(o: Outpost): number {
+  return o.clan === "freebooters" ? FENCE_RATE : TRADING_POST_RATE;
 }
 
 export function sellAtOutpost(state: GameState, world: World, id: CommodityId, tonnes?: number): Result<number> {
   const o = currentOutpost(state, world);
-  if (!o || o.clan !== "exchange") return fail("Only a trading post buys cargo out here.");
-  if (clanRefuses(state, o.clan)) return fail("The Exchange won't trade with you.");
+  if (!o || (o.clan !== "exchange" && o.clan !== "freebooters")) return fail("Only a trading post or a den's fence buys cargo out here.");
+  if (clanRefuses(state, o.clan)) return fail(`The ${CLAN_NAMES[o.clan]} won't trade with you.`);
   if (!(state.ship.cargo[id] ?? 0)) return fail(`No ${COMMODITIES[id].name.toLowerCase()} aboard.`);
-  return sellCargo(state, id, tonnes, TRADING_POST_RATE);
+  return sellCargo(state, id, tonnes, outpostBuyRate(o));
+}
+
+/** Is this gear's only obstacle its makers' opinion of you? The black market sells it anyway. */
+function blackMarketOpen(state: GameState, u: Upgrade): boolean {
+  if (u.retired || !upgradeUnlocked(state, u.id)) return false;
+  if (u.requires && !state.ship.upgrades.includes(u.requires)) return false;
+  return true;
 }

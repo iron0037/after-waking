@@ -7,7 +7,7 @@ import type { Body } from "../../sim";
 import type { View } from "../session";
 
 export type SurfaceCue = "music-surface-calm" | "music-surface-wild" | "music-surface-dire" | "music-surface-strange";
-export type MusicCue = "music-title" | "music-intrepid" | "music-space" | SurfaceCue | "music-combat";
+export type MusicCue = "music-title" | "music-intrepid" | "music-den" | "music-space" | SurfaceCue | "music-combat";
 
 export const MUSIC_CUES: readonly MusicCue[] = [
   "music-title",
@@ -39,12 +39,14 @@ export const musicUrl = (cue: MusicCue): string => `./assets/music/${cue}.ogg`;
  * The cue for what's on screen: a raider on the scope (hailing or fighting) overrides everything until it's
  * settled; otherwise the Intrepid and the outposts are home, the maps are space, and a landing suits its world.
  */
-export function musicFor(view: View, encounterStage: string | null, landedOn: Pick<Body, "kind" | "sea"> | null = null): MusicCue {
+export function musicFor(view: View, encounterStage: string | null, landedOn: Pick<Body, "kind" | "sea"> | null = null, atDen = false): MusicCue {
   if (encounterStage && encounterStage !== "prize") return "music-combat";
   switch (view) {
     case "hub":
-    case "outpost":
       return "music-intrepid";
+    case "outpost":
+      // A pirate's den has its own tune (AW-297); every other outpost sounds like home.
+      return atDen ? "music-den" : "music-intrepid";
     case "surface":
       return landedOn ? surfaceCue(landedOn) : "music-surface-calm";
     default:

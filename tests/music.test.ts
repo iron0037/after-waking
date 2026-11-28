@@ -8,6 +8,7 @@ describe("soundtrack cues (AW-274)", () => {
   it("plays home on the Intrepid and at outposts, space on the maps, and the world's own music on a landing", () => {
     expect(musicFor("hub", null)).toBe("music-intrepid");
     expect(musicFor("outpost", null)).toBe("music-intrepid");
+    expect(musicFor("outpost", null, null, true)).toBe("music-den");
     expect(musicFor("starmap", null)).toBe("music-space");
     expect(musicFor("system", null)).toBe("music-space");
     expect(musicFor("surface", null, { kind: "ocean" })).toBe("music-surface-wild");

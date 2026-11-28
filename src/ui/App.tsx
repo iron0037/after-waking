@@ -23,6 +23,7 @@ import { SystemView } from "./screens/SystemView";
 import { warmTerrain } from "./screens/surface/terrainImage";
 import { audio, installAudioGestures } from "./audio/engine";
 import { musicFor, musicUrl } from "./audio/music";
+import { currentOutpost } from "../sim";
 
 const SIDE_KEY = "after-waking/ui/side-hidden";
 
@@ -112,7 +113,8 @@ function Game({ session, onQuit }: { session: GameSession; onQuit: () => void })
   const stage = session.state.encounter?.stage ?? null;
   const over = !!session.state.ending;
   const landedOn = loc.kind === "surface" ? session.world.body(loc.bodyId).body : null;
-  const cue = musicFor(session.view, stage, landedOn);
+  const atDen = session.view === "outpost" && currentOutpost(session.state, session.world)?.clan === "freebooters";
+  const cue = musicFor(session.view, stage, landedOn, atDen);
   useEffect(() => {
     if (!over) audio.music(musicUrl(cue));
   }, [cue, over]);

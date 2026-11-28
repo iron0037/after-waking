@@ -109,6 +109,17 @@
         3
       ],
       "picked": 2
+    },
+    {
+      "id": "music-den",
+      "prompt": "laid-back piratey ambient music for a smoky bar in an outlaw space port, slow swaying sea-shanty rhythm, muted squeezebox-like synth and plucked strings, low and unhurried, retro science fiction, 80 BPM",
+      "negative": "low quality, distorted, clipping, speech, voices, vocals, singing, loud drums",
+      "seconds": 45,
+      "seeds": [
+        1,
+        2,
+        3
+      ]
     }
   ]
 }

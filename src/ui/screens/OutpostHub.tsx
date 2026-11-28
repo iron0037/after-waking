@@ -7,25 +7,32 @@ import { useEffect, useState } from "preact/hooks";
 import { CLAN_NAMES } from "../../data/ship";
 import { currentOutpost, OUTPOST_TYPES, outpostTitle, type Outpost } from "../../sim";
 import { useSession, type GameSession } from "../session";
-import { OutpostFuel, OutpostJobs, OutpostShop, OutpostTrade } from "./surface/OutpostPanel";
+import { DenHall, DenRepairs, OutpostFuel, OutpostJobs, OutpostShop, OutpostTrade } from "./surface/OutpostPanel";
 import { ShipsPanel } from "./Ships";
 import "./hub.css";
 
-type OutpostTab = "jobs" | "fuel" | "shipyard" | "trade";
+type OutpostTab = "jobs" | "fuel" | "shipyard" | "trade" | "crew";
 
 const TAB_LABEL: Record<OutpostTab, string> = {
   jobs: "Jobs",
   fuel: "Fuel",
   shipyard: "Shipyard",
   trade: "Trading post",
+  crew: "Hiring hall",
 };
+
+/** A den calls its trading post the fence (AW-297). */
+function tabLabel(o: Outpost, t: OutpostTab): string {
+  return t === "trade" && o.clan === "freebooters" ? "The fence" : TAB_LABEL[t];
+}
 
 /**
  * The tabs this outpost has: everyone has jobs, fuel and a shipyard (fittings; at a den, ships too, as on the
  * Intrepid); the Exchange buys cargo.
  */
 function tabsFor(o: Outpost): OutpostTab[] {
-  return ["jobs", "fuel", "shipyard", ...(o.clan === "exchange" ? (["trade"] as const) : [])];
+  const den = o.clan === "freebooters";
+  return ["jobs", "fuel", "shipyard", ...(o.clan === "exchange" || den ? (["trade"] as const) : []), ...(den ? (["crew"] as const) : [])];
 }
 
 export function OutpostHub({ session }: { session: GameSession }) {
@@ -72,8 +79,8 @@ export function OutpostHub({ session }: { session: GameSession }) {
         </div>
         <nav class="hub-tabs" role="tablist">
           {tabs.map((t, i) => (
-            <button key={t} role="tab" aria-selected={tab === t} class={`hub-tab ${tab === t ? "active" : ""}`} onClick={() => setTab(t)} title={`${TAB_LABEL[t]} (${i + 1})`}>
-              <span class="hub-tab-key">{i + 1}</span> {TAB_LABEL[t]}
+            <button key={t} role="tab" aria-selected={tab === t} class={`hub-tab ${tab === t ? "active" : ""}`} onClick={() => setTab(t)} title={`${tabLabel(o, t)} (${i + 1})`}>
+              <span class="hub-tab-key">{i + 1}</span> {tabLabel(o, t)}
               {t === "jobs" && jobsHere > 0 && <span class="hub-badge">{jobsHere}</span>}
             </button>
           ))}
@@ -81,11 +88,13 @@ export function OutpostHub({ session }: { session: GameSession }) {
       </header>
       <div class="hub-body">
         <section class="panel outpost-hub-pane">
-          <h2>{TAB_LABEL[tab]}</h2>
+          <h2>{tabLabel(o, tab)}</h2>
           {tab === "jobs" && <OutpostJobs session={session} outpostId={o.id} />}
           {tab === "fuel" && <OutpostFuel session={session} />}
+          {tab === "shipyard" && o.clan === "freebooters" && <DenRepairs session={session} />}
           {tab === "shipyard" && <OutpostShop session={session} outpost={o} />}
-          {tab === "trade" && <OutpostTrade session={session} />}
+          {tab === "trade" && <OutpostTrade session={session} outpost={o} />}
+          {tab === "crew" && <DenHall session={session} outpost={o} />}
         </section>
         {/* A den keeps ships (AW-297): the Corsair for sale, and any of yours berthed here, as on the Intrepid. */}
         {tab === "shipyard" && o.clan === "freebooters" && <ShipsPanel session={session} />}

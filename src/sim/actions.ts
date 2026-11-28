@@ -1927,7 +1927,7 @@ export const UPGRADE_INSTALL_DAYS = 2;
 
 /** The gear the yard shows: everything still sold, plus retired gear this ship already carries. */
 export function yardUpgrades(state: GameState): readonly Upgrade[] {
-  return UPGRADES.filter((u) => !u.retired || state.ship.upgrades.includes(u.id));
+  return UPGRADES.filter((u) => (!u.retired && !u.denOnly) || state.ship.upgrades.includes(u.id));
 }
 
 /**
