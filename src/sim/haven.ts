@@ -1,17 +1,19 @@
 /**
  * The nearest safe haven (AW-295): where a ship low on plicite can still get fuel. The Intrepid always counts (the
  * Exchange advances fuel on the note); an outpost counts if the captain knows of it, its clan will deal with them,
- * and they can pay for enough fuel there to get home afterwards. The cost of each trip follows the real moves step
+ * and they can buy a working amount of fuel there (credits, plus what it pays for the hold). The cost of each trip follows the real moves step
  * by step (ascent, flight to the edge, fold, flight in, descent), with a damaged drive's thirst on every burn and fold.
  */
 import { CLAN_NAMES } from "../data/ship";
 import { crewBonuses } from "./crew";
 import { driveFuelMult } from "./combat";
 import { bodyPosition } from "./bodies";
-import { distanceLy, positionOf } from "./galaxy";
+import { positionOf } from "./galaxy";
 import { FOLD_FUEL_PER_T_LY, IN_SYSTEM_FUEL_PER_AU_PER_KT, shipPosition, surfaceBurnFuel } from "./actions";
 import { denClearanceChance, knownOutposts, type Outpost } from "./outposts";
-import { outpostFuelPrice } from "./outpostservices";
+import { outpostBuyRate, outpostFuelPrice } from "./outpostservices";
+import { sellPrice } from "./economy";
+import type { CommodityId } from "../data/commodities";
 import { effectiveStats } from "./perks";
 import { clanRefuses } from "./reputation";
 import { shipMassT } from "./ship";
@@ -86,17 +88,18 @@ export function fuelToOutpost(state: GameState, world: World, o: Outpost): numbe
   return round1(fuelToFoldOut(state, world) + r.perLy * ly + r.perAU * inbound + descent);
 }
 
-/** Fuel to get home to the Intrepid from an outpost's pad (to know whether its fuel is a way out, or a dead end). */
-function homeFromOutpost(state: GameState, world: World, o: Outpost): number {
-  const { detail, body } = world.body(o.bodyId);
-  const r = rates(state);
-  const out = Math.max(0, detail.edgeAU - radius(bodyPosition(detail, body, state.time)));
-  return surfaceBurnFuel(state, body) + r.perAU * out + r.perLy * distanceLy(world.galaxy, o.systemId, "intrepid");
+/** Fuel an outpost has to be able to sell the captain to count as a haven. */
+export const HAVEN_FUEL_UNITS = 10;
+
+/** What this outpost would pay for the hold. */
+function holdValueAt(state: GameState, o: Outpost): number {
+  const rate = outpostBuyRate(o);
+  return (Object.entries(state.ship.cargo) as [CommodityId, number][]).reduce((sum, [id, t]) => sum + t * sellPrice(state.market, id) * rate, 0);
 }
 
 /**
  * Where this ship can still refuel, cheapest first: the Intrepid, and every known outpost that will deal with the
- * captain, where they can afford the fuel to go on home. Outposts beyond one fold are left out.
+ * captain, where they can buy at least HAVEN_FUEL_UNITS of fuel. Outposts beyond one fold are left out.
  */
 export function havens(state: GameState, world: World): Haven[] {
   const out: Haven[] = [{ kind: "intrepid", name: "the Intrepid", fuel: fuelToIntrepid(state, world) }];
@@ -106,8 +109,10 @@ export function havens(state: GameState, world: World): Haven[] {
     if (o.clan === "freebooters" && denClearanceChance(state) < 0.8) continue;
     const fuel = fuelToOutpost(state, world, o);
     if (fuel === null) continue;
-    // A haven only if its fuel gets the ship home afterwards, and the captain can pay for that much.
-    if (state.credits < outpostFuelPrice(state) * Math.min(effectiveStats(state).fuelCapacity, homeFromOutpost(state, world, o))) continue;
+    // A haven if the captain can buy a working amount of fuel there (AW-305): with credits, plus what the outpost pays
+    // for the hold if it buys cargo (a trading post, or a den's fence). Stranded at one, there's work and a fence.
+    const hold = o.clan === "exchange" || o.clan === "freebooters" ? holdValueAt(state, o) : 0;
+    if (state.credits + hold < outpostFuelPrice(state) * HAVEN_FUEL_UNITS) continue;
     out.push({ kind: "outpost", name: o.name, fuel, outpost: o });
   }
   return out.sort((a, b) => a.fuel - b.fuel);

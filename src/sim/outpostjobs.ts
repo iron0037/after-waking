@@ -217,7 +217,10 @@ export function refreshOutpostBoard(state: GameState, world: World, o: Outpost):
   state.contracts = state.contracts.filter((c) => !(c.postedAt === o.id && c.status === "offered"));
   if (clanRefuses(state, o.clan)) return;
   const rng = rngFor(state.seed, "outpost-board", o.id, Math.floor(state.time / DAY));
-  const posted = new Set<string>();
+  // Kinds of the den's work already held (AW-305): a raid, a convoy or a breakout isn't posted again while one's on.
+  const posted = new Set<string>(
+    o.clan === "freebooters" ? state.contracts.filter((c) => c.status === "active" && c.postedAt === o.id && c.kind !== "deliver").map((c) => c.kind) : [],
+  );
   for (let i = 0; i < BOARD_SIZE; i++) {
     // A den varies its board (AW-297): a few tries for a kind of job it hasn't posted this visit.
     let job = outpostJob(state, world, o, rng, state.contracts.length + 1);

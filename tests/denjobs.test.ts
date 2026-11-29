@@ -147,3 +147,18 @@ describe("breakouts (AW-297)", () => {
     expect(denRecruits(s, den).some((r) => r.id.startsWith(`freed-${c.id}`))).toBe(true);
   });
 });
+
+describe("a den's board (AW-305)", () => {
+  it("doesn't post a raid while you hold one from it", async () => {
+    const { refreshOutpostBoard } = await import("../src/sim");
+    const { s, w } = atDen();
+    const den = currentOutpost(s, w)!;
+    post(s, raidJob(den, new Rng(1), 777));
+    for (let k = 0; k < 6; k++) {
+      s.outpostBoardAt = {};
+      s.time += 70 * DAY;
+      refreshOutpostBoard(s, w, den);
+      expect(s.contracts!.filter((c) => c.status === "offered" && c.postedAt === den.id && c.kind === "raid")).toEqual([]);
+    }
+  });
+});

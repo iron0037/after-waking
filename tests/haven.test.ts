@@ -48,3 +48,23 @@ describe("the nearest haven (AW-295)", () => {
     expect(damaged).toBeGreaterThanOrEqual(fold);
   });
 });
+
+describe("a den as a haven (AW-305)", () => {
+  it("a friendly den in your system counts, if your credits and hold buy some fuel there", async () => {
+    const { pirateScenario, land, currentOutpost } = await import("../src/sim");
+    const s = pirateScenario()!;
+    const w = new World(s.seed, s.worldGen);
+    const region = Number(/region (\d+)/.exec(s.journal.at(-1)!.text)![1]) - 1;
+    expect(land(s, w, region).ok).toBe(true);
+    const den = currentOutpost(s, w)!;
+    s.location = { kind: "space", systemId: den.systemId, pos: { x: 0, y: 0 }, orbiting: den.bodyId };
+    s.ship.fuel = 2;
+    s.credits = 5_000;
+    expect(nearestHaven(s, w).outpost?.id).toBe(den.id);
+    expect(rescueQuote(s, w)).toBeNull();
+    // Broke, but with a hold the fence will buy: still a way out.
+    s.credits = 0;
+    s.ship.cargo = { platinum: 20 };
+    expect(nearestHaven(s, w).outpost?.id).toBe(den.id);
+  });
+});
