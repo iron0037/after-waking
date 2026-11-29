@@ -9,6 +9,7 @@ import { changeRep, clanRefuses, contractRepGain, REP_LAPSE, repPayMult, TIER_IN
 import { fuelPriceFor, NEW_SPECIES_BONUS } from "./actions";
 import { specimenJob } from "./specimenjobs";
 import { contractSignedHere, contractTurnInHere, PASSENGER_T, passengerJob } from "./outpostjobs";
+import { CRATE_T, cratesAboardT } from "./denjobs";
 import { currentOutpost } from "./outpostservices";
 import { COMMODITIES, GAS_IDS, type CommodityId, type GasId } from "../data/commodities";
 import { CLAN_NAMES, type ClanId } from "../data/ship";
@@ -25,7 +26,7 @@ import { fuelPrice } from "./economy";
 import { distanceLy } from "./galaxy";
 import { World } from "./world";
 
-export type ContractKind = "deliver" | "specimens" | "survey" | "probe" | "passengers" | "hunt";
+export type ContractKind = "deliver" | "specimens" | "survey" | "probe" | "passengers" | "hunt" | "raid" | "prize" | "smuggle";
 export type ContractStatus = "offered" | "active" | "done" | "failed";
 
 export interface Contract {
@@ -67,6 +68,18 @@ export interface Contract {
   passengers?: number;
   /** hunt: raiders beaten before it was signed (count holds how many more it needs) */
   beatenAtStart?: number;
+  // A den's work (AW-297, denjobs.ts)
+  /** raid: merchants taken before it was signed (count holds how many more it needs) */
+  takenAtStart?: number;
+  /** prize: the convoy's system, and its window (days after signing, and how long it lasts) */
+  prizeSystemId?: string;
+  windowFromDays?: number;
+  windowDays?: number;
+  /** prize: the convoy was taken */
+  prizeTaken?: boolean;
+  /** smuggle: crates aboard (CRATE_T each), and whether they got past the inspectors where they were going */
+  crates?: number;
+  smuggledIn?: boolean;
   /** What was actually paid on completion (reward plus the comms officer's bonus). */
   paid?: number;
 }
@@ -456,6 +469,19 @@ export function contractProgress(state: GameState, c: Contract): ContractProgres
       const n = c.passengers ?? 0;
       return { have: there ? 1 : 0, need: 1, ready: there, label: there ? `${n} passengers ready to set down` : `${n} passengers aboard` };
     }
+    case "raid": {
+      const have = Math.max(0, (state.stats.merchantsTaken ?? 0) - (c.takenAtStart ?? 0));
+      const need = c.count ?? 1;
+      return { have: Math.min(have, need), need, ready: have >= need, label: `${Math.min(have, need)} / ${need} merchant ships taken` };
+    }
+    case "prize": {
+      const taken = !!c.prizeTaken;
+      return { have: taken ? 1 : 0, need: 1, ready: taken, label: taken ? "convoy taken" : "the convoy hasn't been taken" };
+    }
+    case "smuggle": {
+      const there = c.smuggledIn === true && (c.turnInAt ? currentOutpost(state)?.id === c.turnInAt : state.location.kind === "intrepid");
+      return { have: there ? 1 : 0, need: 1, ready: there, label: c.smuggledIn ? "past the inspectors: hand it in here" : `${c.crates ?? 0} crates aboard` };
+    }
     case "hunt": {
       const have = Math.max(0, (state.stats.raidersBeaten ?? 0) - (c.beatenAtStart ?? 0));
       const need = c.count ?? 1;
@@ -485,6 +511,13 @@ export function acceptContract(state: GameState, id: string): Result<Contract> {
     if (free < need) return fail(`They need ${need} t of hold; you have ${Math.floor(Math.max(0, free))} t free.`);
   }
   if (c.kind === "hunt") c.beatenAtStart = state.stats.raidersBeaten ?? 0;
+  if (c.kind === "raid") c.takenAtStart = state.stats.merchantsTaken ?? 0;
+  // Smuggled crates take hold space while they're aboard (AW-297).
+  if (c.kind === "smuggle") {
+    const free = effectiveStats(state).cargoCapacityT - cargoTonnes(state.ship.cargo) - cratesAboardT(state);
+    const need = (c.crates ?? 0) * CRATE_T;
+    if (free < need) return fail(`The crates need ${need} t of hold; you have ${Math.floor(Math.max(0, free))} t free.`);
+  }
   if ((state.contracts ?? []).filter((x) => x.status === "active").length >= 4) return fail("You can hold at most 4 active contracts.");
   c.status = "active";
   c.acceptedAt = state.time;

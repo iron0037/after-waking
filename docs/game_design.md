@@ -489,6 +489,22 @@ Avoid: **Homeworld** (a major franchise), **ADR1FT** (an existing game, too clos
   - Exchange enforcers (hull 170, fast, no bounty) hail outlaws folding out, 15% + 5% per unpaid installment, up to 35%. Pay the unpaid installments (credits, then the hold), talk them down to half, run, or fight. Beating one costs Exchange −12 and Helm −5.
   - Stranded: the Exchange and Helm won't come. A Freebooter tug hauls you to the nearest known den for 3,000 + 400/ly, leaving 20 fuel. Or turn yourself in: Helm hauls you home, and 1.5× the fine goes on the note. There's always a way back.
 
+### A pirate's life, phase 2 (AW-297) **[DECIDED 2026-11-29, built]**
+- **The den as home port:**
+  - **The fence:** buys at 80% of the Intrepid's price.
+  - **The black market:** every clan's rover and combat gear at 1.4×, whatever they think of you, plus the den-only Ripper battery and salvaged plating. No probes.
+  - **The den's yard:** patches battle damage at 1.5× while you wait.
+  - **A hiring hall:** Freebooter hands, turning over monthly.
+  - **Tab order:** a den's tabs follow the Intrepid's: fence, fuel, shipyard, hiring hall, then jobs.
+- **A den's board (src/sim/denjobs.ts), alongside its supply runs:**
+  - **Raid:** take 2–3 merchant ships anywhere after signing, 3,000 cr each from the den. The holds are yours too.
+  - **The convoy:** an escorted Exchange convoy (hull 260, 16+18 guns, shields 12, a 30–45k hold) passes a named system within 15 ly, never one Helm patrols, in a window of days after signing. Each day's watch there in the window finds it half the time. Taking it completes the job (9–12k).
+  - **Smuggling:** 4–10 crates (2 t of hold each) for a known outpost of another clan within 15 ly, or the Intrepid (never offered to an outlaw).
+    - **Inspection on arrival:** 35% at the Intrepid, 50% at a Helm station, 20% elsewhere. A Corsair raises it ×1.4; the comms officer lowers it 5% a level; a Freebooter captain ×0.75.
+    - **Through:** you're paid where you delivered.
+    - **Caught:** the crates are seized, Helm fines 800 cr a crate and takes −8, and the job fails.
+- **Barred outposts:** a clan that's turned hostile won't clear you to land at its outpost at all, by descent or by hop.
+
 ## Clan Relations (AW-22) **[DECIDED 2026-10-31]**
 - **Standing.** Every clan rates you from −100 to +100 (`src/sim/reputation.ts`). The tiers:
 

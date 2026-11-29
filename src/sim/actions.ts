@@ -14,6 +14,7 @@ import { currentOutpost } from "./outpostservices";
 import { refreshOutpostBoard } from "./outpostjobs";
 import { guardJob, homeReserve, strandingBlocker } from "./saferange";
 import { nearestHaven } from "./haven";
+import { smugglersArrive } from "./denjobs";
 import { helmArrestTerms, isOutlaw, offIntrepid, PARDON_HELM_REP, standOffIntrepid } from "./piracy";
 import { diggersLeadOnDocked } from "./leads";
 import { injureCrew } from "./injuries";
@@ -260,6 +261,8 @@ function dockWithIntrepid(state: GameState, world: World, message: string): void
   fleetOnDocked(state);
   diggersLeadOnDocked(state, world);
   notePrices(state);
+  // Crates for a buyer aboard the Intrepid (AW-297): Helm may search the hold.
+  smugglersArrive(state, world, "intrepid");
 }
 
 /** Dock from the stand-off point once Helm has cleared your name (AW-297). */
@@ -755,6 +758,8 @@ export function landingBlockers(state: GameState, world: World, region: number):
   // A pirate's den that turned you away won't hear you again until you've left the system (AW-23).
   const den = outpostAt(world, body.id, region);
   if (den?.clan === "freebooters" && state.denBarred === currentSystemId(state)) blockers.push(`${den.name} won't clear you again this visit.`);
+  // A clan that's turned hostile won't let you set down at its outpost at all (AW-297).
+  if (den && den.clan !== "freebooters" && clanRefuses(state, den.clan)) blockers.push(`${den.name} won't clear you to land: ${CLAN_NAMES[den.clan]} want nothing to do with you.`);
   return blockers;
 }
 
@@ -805,6 +810,7 @@ export function land(state: GameState, world: World, region: number): Result {
   const outpost = outpostAt(world, body.id, region);
   if (outpost) {
     refreshOutpostBoard(state, world, outpost);
+    smugglersArrive(state, world, outpost.id);
     log(state, "info", `${outpost.name} is beside the pad. Enter it from the toolbar for its fuel, shop and jobs.`);
   }
   senseRegionDeposits(state, world, body.id, region);
@@ -896,6 +902,9 @@ export function relocateShip(state: GameState, world: World, x: number, y: numbe
   const from = surface.regionAt(here.x, here.y);
   const to = surface.regionAt(x, y);
   const arriving = to !== null && to !== from ? outpostAt(world, loc.bodyId, to) : undefined;
+  if (arriving && arriving.clan !== "freebooters" && clanRefuses(state, arriving.clan)) {
+    return fail(`${arriving.name} won't clear you to land: ${CLAN_NAMES[arriving.clan]} want nothing to do with you.`);
+  }
   if (arriving?.clan === "freebooters" && state.denCleared !== loc.systemId) {
     return fail(
       state.denBarred === loc.systemId
@@ -913,6 +922,7 @@ export function relocateShip(state: GameState, world: World, x: number, y: numbe
   if (landedIn !== null) senseRegionDeposits(state, world, loc.bodyId, landedIn);
   if (arriving) {
     refreshOutpostBoard(state, world, arriving);
+    smugglersArrive(state, world, arriving.id);
     log(state, "info", `${arriving.name} is nearby. Enter it from the toolbar for its fuel, shop and jobs.`);
   }
   return ok(undefined);

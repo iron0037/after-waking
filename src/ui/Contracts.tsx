@@ -1,7 +1,7 @@
 /** Contracts overlay: every active job with its targets, plus the postings on offer. Viewable from anywhere. */
 import { COMMODITIES } from "../data/commodities";
 import { CLAN_NAMES } from "../data/ship";
-import { completeContract, contractBenefits, contractPayout, contractProgress, DAY, formatDuration, type Contract, type GameState } from "../sim";
+import { completeContract, contractBenefits, contractPayout, contractProgress, DAY, formatDate, formatDuration, outposts, type Contract, type GameState } from "../sim";
 import { useArchiveTopic } from "./ArchivePanel";
 import { PayStandingTag } from "./Clans";
 import { bandPhrase, cr, pct } from "./format";
@@ -55,6 +55,25 @@ function targetsOf(session: GameSession, c: Contract): Target[] {
   if ((c.kind === "passengers" || c.kind === "deliver") && c.turnInAt && c.bodyId) {
     const p = contractProgress(state, c);
     return [{ key: c.bodyId, ...contractBodyNames(session, c.bodyId), done: p.ready, note: "hand in at the outpost" }];
+  }
+  // A den's convoy (AW-297): where it passes, and when.
+  const day = (t: number) => formatDate(t).replace(/ · \d\d:\d\d$/, "");
+  if (c.kind === "prize" && c.prizeSystemId) {
+    const p = contractProgress(state, c);
+    const from = c.windowFromDays ?? 0;
+    const to = from + (c.windowDays ?? 0);
+    const when = c.acceptedAt !== undefined ? `${day(c.acceptedAt + from * DAY)} to ${day(c.acceptedAt + to * DAY)}` : `days ${from}–${to} after signing`;
+    const name = session.world.galaxy.systems.find((x) => x.id === c.prizeSystemId)?.name ?? c.prizeSystemId;
+    return [{ key: c.prizeSystemId, system: "the lanes", body: name, done: p.ready, note: p.ready ? "taken" : `passing ${when}` }];
+  }
+  // Smuggled crates: an outpost's buyer, or one aboard the Intrepid.
+  if (c.kind === "smuggle") {
+    const o = c.turnInAt ? outposts(session.world).find((x) => x.id === c.turnInAt) : undefined;
+    const p = contractProgress(state, c);
+    const note = c.smuggledIn ? "past the inspectors" : "Helm may search the hold on arrival";
+    return o
+      ? [{ key: o.id, ...contractBodyNames(session, o.bodyId), body: o.name, done: p.ready, note }]
+      : [{ key: "intrepid", system: "the Intrepid's berths", body: "The Intrepid", done: p.ready, note }];
   }
   if (c.kind === "probe" && c.bodyId) {
     const p = contractProgress(state, c);

@@ -35,7 +35,7 @@ import { DAY, dist } from "./units";
 import type { World } from "./world";
 import type { FlightTarget } from "./actions";
 import { rngFor } from "./rng";
-import { enforcerBeaten, loadPlunder, maybeEnforcer, merchantPrize, payEnforcers, quietLanes, settlePiracy } from "./piracy";
+import { enforcerBeaten, loadPlunder, maybeEnforcer, merchantPrize, payEnforcers, prizeSettled, quietLanes, settlePiracy } from "./piracy";
 import { injureCrew, INJURY_NAMES } from "./injuries";
 
 const SYSTEMS: readonly ShipSystem[] = ["drives", "weapons", "sensors"];
@@ -92,6 +92,8 @@ export interface Encounter {
   cargoValue?: number;
   /** A merchant hunted under Helm's eye (a home star, a patrol station): whatever happens is reported. */
   witnessed?: boolean;
+  /** The den's convoy (AW-297): the prize contract it completes. */
+  prizeContractId?: string;
   /** contact: met in flight, nobody has slowed yet (AW-20). hail: they've made their demand. */
   stage: "contact" | "hail" | "battle" | "prize";
   /** In-system contacts: where you were headed, and whether your sensors saw them first. */
@@ -914,6 +916,7 @@ export function claimPrize(state: GameState, choice: PrizeChoice): Result<Encoun
   if (e.kind === "merchant") {
     // A merchant's hold into yours; the crew are set adrift in their stripped ship, transmitter smashed.
     const loaded = loadPlunder(state, p);
+    prizeSettled(state, e);
     const goods = Object.entries(loaded).map(([id, t]) => `${t} t of ${COMMODITIES[id as CommodityId].name.toLowerCase()}`).join(", ");
     const law = settlePiracy(state, e, "won");
     const result = finish(state, "plundered", `You strip the ${e.raiderName}${goods ? `: ${goods}` : ", but your hold had no room"}. Captain ${e.captain}'s crew are left adrift to limp home. ${law}`, 0, 0);

@@ -11,6 +11,7 @@
  */
 import { COMMODITIES, GAS_IDS, ORE_IDS, type CommodityId } from "../data/commodities";
 import { BASE_COMBAT, ENFORCER, ENFORCER_CAPTAINS, MERCHANT_CAPTAINS, MERCHANTS, type MerchantTemplate } from "../data/combat";
+import { CONVOY, CONVOY_DAILY, convoyHere, convoyTaken } from "./denjobs";
 import { CLAN_NAMES, type ClanId } from "../data/ship";
 import { addCargo } from "./ship";
 import { playerSide, RAID_FADE_END_LY, RAID_FADE_START_LY, xpSnapshot, type CombatSide, type Encounter, type Prize } from "./combat";
@@ -128,7 +129,9 @@ export function huntBlockers(state: GameState, world: World): string[] {
   if (playerSide(state).damage.weapons >= 100) return ["Your guns are wrecked: get them repaired first."];
   if (helmWatches(world, loc.systemId)) return ["Helm patrols these lanes: no merchant here would let a strange ship near, and the patrol would be on you in hours."];
   if (laneTraffic(world, loc.systemId) <= 0) return ["Nobody trades out here: the lanes are empty."];
-  if (lanesQuietUntil(state, loc.systemId) > 0) return ["Word of your last attack got around: merchants are steering clear of this system for now."];
+  // The convoy keeps its schedule, whatever the lanes have heard.
+  if (lanesQuietUntil(state, loc.systemId) > 0 && !convoyHere(state, loc.systemId))
+    return ["Word of your last attack got around: merchants are steering clear of this system for now."];
   return [];
 }
 
@@ -147,11 +150,19 @@ export function huntMerchants(state: GameState, world: World): Result<{ found: b
   const chance = laneTraffic(world, loc.systemId);
   let days = 0;
   let seen = false;
+  // A den's prize (AW-297): in its window, the convoy is the likelier find.
+  let convoy: string | undefined;
   while (!seen && days < HUNT_MAX_DAYS) {
     advanceTime(state, DAY);
     days++;
+    const job = convoyHere(state, loc.systemId);
+    if (job && withRng(state, (rng) => rng.next() < CONVOY_DAILY)) {
+      convoy = job.id;
+      break;
+    }
     seen = withRng(state, (rng) => rng.next() < chance);
   }
+  if (convoy) return ok(startConvoy(state, world, loc.systemId, convoy, days));
   awardXp(state, "science", 4 * days);
   const found = withRng(state, (rng) => {
     if (!seen) return null;
@@ -195,6 +206,39 @@ export function huntMerchants(state: GameState, world: World): Result<{ found: b
   return ok({ found: true, text });
 }
 
+/** The den's convoy turns up: the encounter opens at contact, like any merchant, but rich and escorted. */
+function startConvoy(state: GameState, world: World, systemId: string, contractId: string, days: number): { found: boolean; text: string } {
+  const m = CONVOY;
+  const rolled = withRng(state, (rng) => ({ cap: rng.pick(MERCHANT_CAPTAINS), value: Math.round(rng.range(m.cargoValue[0], m.cargoValue[1])) }));
+  const sysName = world.galaxy.systems.find((s) => s.id === systemId)?.name ?? "the system";
+  state.encounter = {
+    kind: "merchant",
+    stage: "contact",
+    spottedFirst: true,
+    raider: m.id,
+    raiderName: m.name,
+    captain: rolled.cap,
+    bounty: 0,
+    nerve: m.nerve,
+    enemy: merchantSide(m),
+    demand: 0,
+    range: 2,
+    turn: 0,
+    talked: false,
+    systemId,
+    victimClan: "exchange",
+    cargoValue: rolled.value,
+    witnessed: helmWatches(world, systemId),
+    prizeContractId: contractId,
+    xpStart: xpSnapshot(state),
+    log: [
+      `The convoy, right on the clerk's schedule: an Exchange freighter under Captain ${rolled.cap}, an escort riding close, holds worth about ${rolled.value.toLocaleString()} cr at the Intrepid.`,
+    ],
+  };
+  log(state, "info", `Hunting in ${sysName}: after ${days} day${days === 1 ? "" : "s"}, the den's convoy came through.`);
+  return { found: true, text: "The convoy is on the scope." };
+}
+
 /** A taken merchant's hold: goods worth about its cargo value at base prices, the valuable ones more often. */
 export function merchantPrize(state: GameState, e: Encounter): Prize {
   return withRng(state, (rng) => {
@@ -207,7 +251,7 @@ export function merchantPrize(state: GameState, e: Encounter): Prize {
       const t = Math.round((value / picks / COMMODITIES[id].basePrice) * 10) / 10;
       loot[id] = (loot[id] ?? 0) + t;
     }
-    const m = MERCHANTS.find((x) => x.id === e.raider);
+    const m = MERCHANTS.find((x) => x.id === e.raider) ?? (e.raider === CONVOY.id ? CONVOY : undefined);
     return { salvage: 0, captainBounty: 0, loot, captives: m ? rng.int(m.crew[0], m.crew[1]) : 4, promising: [] };
   });
 }
@@ -222,6 +266,11 @@ export function loadPlunder(state: GameState, p: Prize): Partial<Record<Commodit
   }
   state.stats.merchantsTaken = (state.stats.merchantsTaken ?? 0) + 1;
   return loaded;
+}
+
+/** A taken merchant that was a den's prize completes its job (AW-297). */
+export function prizeSettled(state: GameState, e: Encounter): void {
+  if (e.prizeContractId) convoyTaken(state, e.prizeContractId);
 }
 
 // --- the Exchange's enforcers ---------------------------------------------------------------------

@@ -12,6 +12,8 @@ import { type Contract, HAULAGE_PER_T, worldFor } from "./contracts";
 import { fail, ok, type Result } from "./result";
 import { landingAccess } from "./environment";
 import { distanceLy } from "./galaxy";
+import { prizeJob, raidJob, smuggleJob } from "./denjobs";
+import { isOutlaw } from "./piracy";
 import { knownOutposts, outpostById, type Outpost } from "./outposts";
 import { currentOutpost } from "./outpostservices";
 import { effectiveStats } from "./perks";
@@ -172,6 +174,12 @@ function huntJob(world: World, o: Outpost, rng: Rng, serial: number): Contract {
 /** One job for this outpost's board, in its clan's line of work. */
 function outpostJob(state: GameState, world: World, o: Outpost, rng: Rng, serial: number): Contract | null {
   const roll = rng.next();
+  // A pirate's den (AW-297): raids, a named convoy, smuggling; now and then a plain supply run.
+  if (o.clan === "freebooters") {
+    if (roll < 0.3) return raidJob(o, rng, serial);
+    if (roll < 0.55) return prizeJob(state, world, o, rng, serial) ?? raidJob(o, rng, serial);
+    if (roll < 0.85) return smuggleJob(state, world, o, rng, serial, isOutlaw(state)) ?? raidJob(o, rng, serial);
+  }
   if (o.clan === "helm" && roll < 0.6) return huntJob(world, o, rng, serial);
   if (o.clan === "midshipmen" && roll < 0.3) return huntJob(world, o, rng, serial);
   if (o.clan === "lyceum" && roll < 0.6) {
@@ -208,9 +216,15 @@ export function refreshOutpostBoard(state: GameState, world: World, o: Outpost):
   state.contracts = state.contracts.filter((c) => !(c.postedAt === o.id && c.status === "offered"));
   if (clanRefuses(state, o.clan)) return;
   const rng = rngFor(state.seed, "outpost-board", o.id, Math.floor(state.time / DAY));
+  const posted = new Set<string>();
   for (let i = 0; i < BOARD_SIZE; i++) {
-    const job = outpostJob(state, world, o, rng, state.contracts.length + 1);
-    if (job) state.contracts.push(job);
+    // A den varies its board (AW-297): a few tries for a kind of job it hasn't posted this visit.
+    let job = outpostJob(state, world, o, rng, state.contracts.length + 1);
+    for (let tries = 0; o.clan === "freebooters" && job && posted.has(job.kind) && tries < 4; tries++) job = outpostJob(state, world, o, rng, state.contracts.length + 1);
+    if (job) {
+      posted.add(job.kind);
+      state.contracts.push(job);
+    }
   }
 }
 
