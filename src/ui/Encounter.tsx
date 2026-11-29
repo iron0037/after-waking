@@ -10,6 +10,8 @@ import { STATION_INFO, STATIONS, type Station } from "../data/crew";
 import {
   ageAt,
   answerContact,
+  demandSurrender,
+  surrenderQuotes,
   answerHail,
   autoOrders,
   autoStep,
@@ -206,6 +208,8 @@ function MerchantContact({ session }: { session: GameSession }) {
   const answer = (c: ContactChoice) => {
     if (!auto) session.act((s) => answerContact(s, c));
   };
+  const quotes = surrenderQuotes(state);
+  const worth = e.cargoValue ?? 0;
   return (
     <div class="overlay enc-overlay">
       <div class="enc-box" role="dialog" aria-label="Merchant contact">
@@ -234,6 +238,20 @@ function MerchantContact({ session }: { session: GameSession }) {
             <strong>Attack</strong>
             <span class="muted small">Come at them out of the dark. The battle opens at medium range, and they run.</span>
           </button>
+          {quotes.map((q) => (
+            <button
+              key={q.terms}
+              class="btn enc-choice"
+              disabled={auto}
+              title={`If they refuse, they run and the fight opens at medium range. If they accept, they keep their transmitter: ${Math.round(q.report * 100)}% chance they report you.`}
+              onClick={() => !auto && session.act((s) => demandSurrender(s, q.terms))}
+            >
+              <strong>Demand surrender: {q.terms} terms</strong>
+              <span class="muted small">
+                {Math.round(q.share * 100)}% of the hold (about {cr(worth * q.share)}), {Math.round(q.accept * 100)}% they take it. {Math.round(q.report * 100)}% they report you.
+              </span>
+            </button>
+          ))}
           <button class="btn enc-choice" disabled={auto} onClick={() => answer("pass")}>
             <strong>Let them pass</strong>
             <span class="muted small">No harm done: they never knew you were there.</span>
@@ -611,7 +629,7 @@ function PrizeScreen({ session }: { session: GameSession }) {
             ))}
           </div>
           <div class="enc-demand">
-            Their hold: {lootEntries.map(([id, t]) => `${tonnes(t ?? 0)} of ${COMMODITIES[id as CommodityId].name.toLowerCase()}`).join(", ")} ({tonnes(lootT)}
+            {e.terms ? "Handed over" : "Their hold"}: {lootEntries.map(([id, t]) => `${tonnes(t ?? 0)} of ${COMMODITIES[id as CommodityId].name.toLowerCase()}`).join(", ")} ({tonnes(lootT)}
             ). You have room for {tonnes(room)}.
           </div>
           {tooMuch && (

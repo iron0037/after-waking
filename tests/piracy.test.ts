@@ -283,3 +283,51 @@ describe("a den as an outlaw's home port (AW-297)", () => {
     expect(denRecruits(s, o).some((x) => x.id === r.id)).toBe(false);
   });
 });
+
+describe("surrender on terms (AW-307)", () => {
+  it("harsher terms ask more and are taken less often; a stronger ship gets more of both", async () => {
+    const { surrenderQuotes } = await import("../src/sim");
+    const s = hunter();
+    findMerchant(s);
+    const [gen, typ, harsh] = surrenderQuotes(s);
+    expect(gen!.share).toBeLessThan(typ!.share);
+    expect(typ!.share).toBeLessThan(harsh!.share);
+    expect(gen!.accept).toBeGreaterThan(harsh!.accept);
+    const weak = structuredClone(s);
+    weak.ship.hull = "freighter";
+    const weakTyp = surrenderQuotes(weak)[1]!;
+    expect(weakTyp.share).toBeLessThan(typ!.share);
+    expect(weakTyp.accept).toBeLessThan(typ!.accept);
+  });
+
+  it("accepted terms hand over a share with no fight; refused terms start the battle at medium range", async () => {
+    const { demandSurrender, surrenderQuotes } = await import("../src/sim");
+    let accepted = 0;
+    let refused = 0;
+    for (let k = 0; k < 20; k++) {
+      const s = hunter();
+      s.rngState = 500 + k * 7919;
+      findMerchant(s);
+      const q = surrenderQuotes(s)[1]!;
+      expect(demandSurrender(s, "typical").ok).toBe(true);
+      if (s.encounter?.stage === "prize") {
+        accepted++;
+        expect(s.encounter.terms).toBe("typical");
+        const handed = Object.values(s.encounter.prize!.loot).reduce((a, b) => a + (b ?? 0), 0);
+        expect(handed).toBeGreaterThan(0);
+        const hull = s.ship.damage;
+        expect(claimPrize(s, "plunder").ok).toBe(true);
+        expect(s.encounter).toBeUndefined();
+        expect(s.ship.damage).toEqual(hull);
+        expect(s.stats.merchantsTaken).toBe(1);
+      } else {
+        refused++;
+        expect(s.encounter?.stage).toBe("battle");
+        expect(s.encounter?.range).toBe(1);
+      }
+      expect(q.share).toBeGreaterThan(0);
+    }
+    expect(accepted).toBeGreaterThan(0);
+    expect(refused).toBeGreaterThan(0);
+  });
+});

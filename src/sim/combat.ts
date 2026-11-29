@@ -36,7 +36,7 @@ import type { World } from "./world";
 import type { FlightTarget } from "./actions";
 import { rngFor } from "./rng";
 import { breakoutFailed, breakoutWon } from "./denjobs";
-import { enforcerBeaten, loadPlunder, maybeEnforcer, merchantPrize, payEnforcers, prizeSettled, quietLanes, settlePiracy } from "./piracy";
+import { enforcerBeaten, loadPlunder, maybeEnforcer, merchantPrize, payEnforcers, prizeSettled, quietLanes, settlePiracy, surrenderQuotes, type SurrenderTerms } from "./piracy";
 import { injureCrew, INJURY_NAMES } from "./injuries";
 
 const SYSTEMS: readonly ShipSystem[] = ["drives", "weapons", "sensors"];
@@ -95,6 +95,8 @@ export interface Encounter {
   cargoValue?: number;
   /** A merchant hunted under Helm's eye (a home star, a patrol station): whatever happens is reported. */
   witnessed?: boolean;
+  /** A merchant that struck to your terms (AW-307): which, and the share of its hold it gave up. */
+  terms?: SurrenderTerms;
   /** The den's convoy (AW-297): the prize contract it completes. */
   prizeContractId?: string;
   /** contact: met in flight, nobody has slowed yet (AW-20). hail: they've made their demand. */
@@ -660,6 +662,37 @@ export function answerHail(state: GameState, choice: HailChoice): Result<Encount
   }
 }
 
+/**
+ * Hail a merchant at contact and demand part of its hold (AW-307). If the captain takes the terms, the share is yours
+ * with no fight (and they keep their transmitter); if not, they run, and the fight opens at medium range.
+ */
+export function demandSurrender(state: GameState, terms: SurrenderTerms): Result<EncounterResult | null> {
+  const e = state.encounter;
+  if (!e || e.kind !== "merchant" || e.stage !== "contact") return fail("There's no merchant to hail.");
+  const q = surrenderQuotes(state).find((x) => x.terms === terms);
+  if (!q) return fail("Unknown terms.");
+  advanceTime(state, 10);
+  quietLanes(state, e.systemId);
+  const pct = Math.round(q.share * 100);
+  e.log.push(`You come up on the ${e.raiderName} with your guns run out and hail: ${pct}% of the hold, and nobody gets hurt.`);
+  awardXp(state, "comms", 6);
+  if (withRng(state, (rng) => rng.next()) < q.accept) {
+    const full = merchantPrize(state, e);
+    const loot: Partial<Record<CommodityId, number>> = {};
+    for (const [id, t] of Object.entries(full.loot) as [CommodityId, number][]) {
+      const share = Math.round(t * q.share * 10) / 10;
+      if (share > 0) loot[id] = share;
+    }
+    e.terms = terms;
+    e.stage = "prize";
+    e.prize = { ...full, loot };
+    e.log.push(`Captain ${e.captain} looks at your guns and takes the terms. The hatches open.`);
+    return ok(null);
+  }
+  startBattle(e, 1, `Captain ${e.captain} answers by lighting the drive. The ${e.raiderName} runs, and the fight opens at medium range.`);
+  return ok(null);
+}
+
 function startBattle(e: Encounter, range: RangeBand, text: string): void {
   e.stage = "battle";
   e.range = range;
@@ -929,7 +962,10 @@ export function claimPrize(state: GameState, choice: PrizeChoice, picks?: Partia
     prizeSettled(state, e);
     const goods = Object.entries(loaded).map(([id, t]) => `${t} t of ${COMMODITIES[id as CommodityId].name.toLowerCase()}`).join(", ");
     const law = settlePiracy(state, e, "won");
-    const result = finish(state, "plundered", `You strip the ${e.raiderName}${goods ? `: ${goods}` : ", but your hold had no room"}. Captain ${e.captain}'s crew are left adrift to limp home. ${law}`, 0, 0);
+    const text = e.terms
+      ? `Captain ${e.captain}'s crew hand over ${goods || "nothing: your hold had no room"}, and the ${e.raiderName} goes on her way. ${law}`
+      : `You strip the ${e.raiderName}${goods ? `: ${goods}` : ", but your hold had no room"}. Captain ${e.captain}'s crew are left adrift to limp home. ${law}`;
+    const result = finish(state, "plundered", text, 0, 0);
     result.loot = loaded;
     return ok(result);
   }

@@ -15,7 +15,7 @@ import { CONVOY, CONVOY_DAILY, convoyHere, convoyTaken } from "./denjobs";
 import { CLAN_NAMES, type ClanId } from "../data/ship";
 import { addCargo, cargoTonnes } from "./ship";
 import { sellPrice } from "./economy";
-import { playerSide, RAID_FADE_END_LY, RAID_FADE_START_LY, xpSnapshot, type CombatSide, type Encounter, type Prize } from "./combat";
+import { playerSide, RAID_FADE_END_LY, RAID_FADE_START_LY, sidePower, xpSnapshot, type CombatSide, type Encounter, type Prize } from "./combat";
 import { awardXp } from "./crew";
 import { INTREPID_POS } from "./galaxy";
 import { knownOutposts, outposts, type Outpost } from "./outposts";
@@ -66,10 +66,56 @@ export function settlePiracy(state: GameState, e: Encounter, how: "won" | "fled"
   const watched = !!e.witnessed;
   if (how !== "won") return reportAttack(state, e, how === "fled" ? `The ${e.raiderName} got away and called it in.` : `You broke off; the ${e.raiderName} limps away to tell the tale.`);
   if (watched) return reportAttack(state, e, "A Helm patrol saw the whole thing.");
+  // A merchant that struck to your terms (AW-307) keeps its transmitter: whether they call it in depends on how hard you squeezed.
+  if (e.terms) {
+    if (withRng(state, (rng) => rng.next()) < SURRENDER_REPORT[e.terms]) return reportAttack(state, e, `Captain ${e.captain} called it in the moment you were out of range.`);
+    changeRep(state, "freebooters", QUIET_FREEBOOTER_REP, `Took the ${e.raiderName} quietly`);
+    state.piracy = { ...(state.piracy ?? { reported: 0, quiet: 0 }), quiet: (state.piracy?.quiet ?? 0) + 1 };
+    return `Captain ${e.captain} keeps the terms and keeps quiet: better a light hold than a second visit.`;
+  }
   if (withRng(state, (rng) => rng.next()) < DISTRESS_CHANCE) return reportAttack(state, e, "Their distress call got out before you jammed it.");
   changeRep(state, "freebooters", QUIET_FREEBOOTER_REP, `Took the ${e.raiderName} quietly`);
   state.piracy = { ...(state.piracy ?? { reported: 0, quiet: 0 }), quiet: (state.piracy?.quiet ?? 0) + 1 };
   return "No witnesses, and their transmitter is slag: nobody will hear of it.";
+}
+
+// --- surrender on terms (AW-307) -------------------------------------------------------------------
+
+export type SurrenderTerms = "generous" | "typical" | "harsh";
+export const SURRENDER_TERMS: SurrenderTerms[] = ["generous", "typical", "harsh"];
+
+/** The share of their hold each set of terms asks for, against a ship as strong as theirs. */
+const TERMS_SHARE: Record<SurrenderTerms, number> = { generous: 0.35, typical: 0.5, harsh: 0.7 };
+/** How likely each is to be taken, against a ship as strong as theirs. */
+const TERMS_ACCEPT: Record<SurrenderTerms, number> = { generous: 0.75, typical: 0.55, harsh: 0.3 };
+/** They keep their transmitter: the chance they call it in afterwards. Harsh terms leave them angry. */
+export const SURRENDER_REPORT: Record<SurrenderTerms, number> = { generous: 0.2, typical: 0.3, harsh: 0.45 };
+
+export interface TermsQuote {
+  terms: SurrenderTerms;
+  /** Share of their hold handed over. */
+  share: number;
+  /** Chance they accept. */
+  accept: number;
+  /** Chance they report it afterwards (1 under Helm's eye). */
+  report: number;
+}
+
+/**
+ * What each set of terms would get from the merchant at contact: the stronger your ship against theirs, the bigger the
+ * share any terms ask for and the likelier they're taken. A nervy captain gives in more easily.
+ */
+export function surrenderQuotes(state: GameState): TermsQuote[] {
+  const e = state.encounter;
+  if (!e || e.kind !== "merchant") return [];
+  const edge = Math.log2(sidePower(playerSide(state)) / sidePower(e.enemy));
+  const shareMult = Math.min(1.3, Math.max(0.7, 0.85 + 0.15 * edge));
+  return SURRENDER_TERMS.map((terms) => ({
+    terms,
+    share: Math.min(0.85, Math.round(TERMS_SHARE[terms] * shareMult * 100) / 100),
+    accept: Math.min(0.95, Math.max(0.05, TERMS_ACCEPT[terms] + 0.15 * edge + (e.nerve - 0.5) * 0.4)),
+    report: e.witnessed ? 1 : SURRENDER_REPORT[terms],
+  }));
 }
 
 // --- hunting merchants -----------------------------------------------------------------------------
