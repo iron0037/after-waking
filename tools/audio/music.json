@@ -112,14 +112,16 @@
     },
     {
       "id": "music-den",
-      "prompt": "laid-back piratey ambient music for a smoky bar in an outlaw space port, slow swaying sea-shanty rhythm, muted squeezebox-like synth and plucked strings, low and unhurried, retro science fiction, 80 BPM",
-      "negative": "low quality, distorted, clipping, speech, voices, vocals, singing, loud drums",
+      "prompt": "rowdy fun pirate tavern music in a space outlaws' port, upbeat jaunty sea shanty, stomping rhythm, lively squeezebox and fiddle-like synths, adventurous and swashbuckling, raucous but instrumental, retro science fiction, 118 BPM",
+      "negative": "low quality, distorted, clipping, speech, voices, vocals, singing, sad, somber, slow",
       "seconds": 45,
       "seeds": [
-        1,
-        2,
-        3
-      ]
+        4,
+        5,
+        6,
+        7
+      ],
+      "note": "Round 1 (seeds 1-3, a calm prompt): take 2 liked best, but too serene. Round 2 asks for raucous and fun."
     }
   ]
 }
