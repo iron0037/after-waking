@@ -13,6 +13,12 @@ import { ContractCard, Trend, YARD_FILTERS, type YardFilter } from "../Hub";
 import { damageSummary } from "../../format";
 import {
   buyOutpostFuel,
+  FENCE_SPECIMEN_RATE,
+  fenceSpecimenQuote,
+  fenceSpecimens,
+  NEW_SPECIES_BONUS,
+  specimenHolds,
+  specimenUnitPrice,
   cargoTonnes,
   crewBonuses,
   reservedCargo,
@@ -84,6 +90,96 @@ export function OutpostJobs({ session, outpostId }: { session: GameSession; outp
         )}
       </section>
     </div>
+  );
+}
+
+/**
+ * The fence's specimen counter (AW-308): live specimens at a share of the Lyceum's price. They reach the Lyceum by a
+ * back door, so the species is cataloged, but nobody pays the first-specimen bonus.
+ */
+function FenceSpecimens({ session }: { session: GameSession }) {
+  const { state, world } = session;
+  const holds = specimenHolds(state);
+  const rows = Object.entries(state.ship.specimens ?? {})
+    .filter(([, n]) => n > 0)
+    .map(([key, count]) => {
+      const [bodyId = "", ...rest] = key.split("|");
+      let bodyName = bodyId;
+      try {
+        bodyName = world.body(bodyId).body.name;
+      } catch {
+        /* unknown body: show the raw id */
+      }
+      const species = rest.join("|");
+      return {
+        key,
+        species,
+        bodyName,
+        count,
+        reserved: !!holds.get(key)?.contract,
+        isNew: !state.catalogedSpecies.includes(species),
+        unit: Math.round(specimenUnitPrice(state, key) * FENCE_SPECIMEN_RATE),
+        rack: fenceSpecimenQuote(state, [key]).total,
+      };
+    })
+    .sort((a, b) => a.bodyName.localeCompare(b.bodyName) || a.species.localeCompare(b.species));
+  if (rows.length === 0) return null;
+  const quote = fenceSpecimenQuote(state);
+  return (
+    <section class="panel hub-wide">
+      <div class="hub-section-head">
+        <h2>Specimens</h2>
+        <span class="muted">{Math.round(FENCE_SPECIMEN_RATE * 100)}% of the Lyceum's price</span>
+      </div>
+      <p class="muted small">
+        The den's buyers sell them on to the Lyceum through people who don't ask, so each species still goes into the Lyceum's catalog and counts
+        toward research. Nobody pays the {cr(NEW_SPECIES_BONUS)} first-specimen bonus, though, here or later.
+      </p>
+      <table class="data">
+        <thead>
+          <tr>
+            <th>Species</th>
+            <th>Collected on</th>
+            <th class="num">Count</th>
+            <th class="num">Each</th>
+            <th />
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.key}>
+              <td>{r.species}</td>
+              <td>{r.bodyName}</td>
+              <td class="num">{r.count}</td>
+              <td class="num">{cr(r.unit)}</td>
+              <td>
+                {r.reserved ? (
+                  <span class="tag good">Kept for contract</span>
+                ) : r.isNew ? (
+                  <span class="tag danger" title={`The Lyceum would pay ${cr(NEW_SPECIES_BONUS)} extra for the first of this species. Selling it here forfeits that.`}>
+                    new species: no bonus here
+                  </span>
+                ) : null}
+              </td>
+              <td class="num">
+                {!r.reserved && (
+                  <button class="btn" onClick={() => session.act((s, w) => fenceSpecimens(s, w, [r.key]))}>
+                    Sell {cr(r.rack)}
+                  </button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div class="hub-actions">
+        <button class="btn primary" disabled={quote.count === 0} onClick={() => session.act((s, w) => fenceSpecimens(s, w))}>
+          Sell all{quote.count > 0 ? ` ${cr(quote.total)}` : ""}
+        </button>
+        <span class="muted small">Specimens kept for contracts and tracked research stay aboard.</span>
+      </div>
+    </section>
   );
 }
 
@@ -223,6 +319,7 @@ export function OutpostMarket({ session, outpost }: { session: GameSession; outp
           </div>
         </section>
       )}
+      {den && <FenceSpecimens session={session} />}
       <section class="panel">
         <h2>Plicite fuel</h2>
         <OutpostFuel session={session} />

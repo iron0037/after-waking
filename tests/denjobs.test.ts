@@ -179,3 +179,20 @@ describe("a den's black market (AW-306)", () => {
     expect(sellHoldAtOutpost(s, w).ok).toBe(false);
   });
 });
+
+describe("the fence's specimens (AW-308)", () => {
+  it("pays 60% of the Lyceum's price with no first-specimen bonus, and catalogs the species", async () => {
+    const { fenceSpecimens, specimenUnitPrice, FENCE_SPECIMEN_RATE } = await import("../src/sim");
+    const { s, w } = atDen();
+    const key = "s0.p1|Glassreed";
+    s.ship.specimens = { [key]: 3 };
+    const before = s.stats.earned;
+    const expected = Math.round(3 * specimenUnitPrice(s, key) * FENCE_SPECIMEN_RATE);
+    const r = fenceSpecimens(s, w);
+    expect(r.ok).toBe(true);
+    expect(s.stats.earned - before).toBe(expected);
+    expect(s.catalogedSpecies).toContain("Glassreed");
+    expect(s.ship.specimens[key]).toBeUndefined();
+    expect(fenceSpecimens(s, w).ok).toBe(false);
+  });
+});

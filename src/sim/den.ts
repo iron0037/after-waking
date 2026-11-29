@@ -5,13 +5,14 @@
  */
 import { CLAN_NAMES, UPGRADES, type Upgrade } from "../data/ship";
 import { repairQuote } from "./combat";
-import { raiderRecruit, type Recruit } from "./crew";
+import { awardXp, raiderRecruit, type Recruit } from "./crew";
+import { specimenHolds, specimenUnitPrice } from "./actions";
 import type { Outpost } from "./outposts";
 import { currentOutpost } from "./outpostservices";
 import { clanRefuses } from "./reputation";
 import { fail, ok, type Result } from "./result";
 import { rngFor } from "./rng";
-import { advanceTime, log, type GameState } from "./state";
+import { advanceTime, log, settlePayroll, type GameState } from "./state";
 import { DAY } from "./units";
 import type { World } from "./world";
 
@@ -41,6 +42,66 @@ export function blackMarketGear(): Upgrade[] {
 
 export function blackMarketPrice(u: Upgrade): number {
   return Math.round((u.price * (u.vendor === "freebooters" ? 1 : BLACK_MARKET_MARKUP)) / 100) * 100;
+}
+
+// --- specimens ------------------------------------------------------------------------------------
+
+/** The fence pays this share of the Lyceum's price for a live specimen (AW-308). */
+export const FENCE_SPECIMEN_RATE = 0.6;
+
+/**
+ * What the fence would pay for specimens, by the same rules as the Lyceum's desk: never a contract's samples, and
+ * tracked research holds stay aboard unless these racks are named. No first-specimen bonus.
+ */
+export function fenceSpecimenQuote(state: GameState, keys?: readonly string[]): { total: number; count: number } {
+  const holds = specimenHolds(state);
+  let total = 0;
+  let count = 0;
+  for (const [key, have] of Object.entries(state.ship.specimens ?? {})) {
+    if (keys && !keys.includes(key)) continue;
+    const hold = holds.get(key);
+    if (hold?.contract) continue;
+    const n = have - (keys ? 0 : (hold?.research ?? 0));
+    if (n <= 0) continue;
+    total += Math.round(n * specimenUnitPrice(state, key) * FENCE_SPECIMEN_RATE);
+    count += n;
+  }
+  return { total, count };
+}
+
+/**
+ * Sell specimens at a den's fence (AW-308). The den's buyers pass the specimens on to the Lyceum by routes nobody
+ * asks about, so each species is cataloged (it counts toward research), but the Lyceum's first-specimen bonus is
+ * never paid for it.
+ */
+export function fenceSpecimens(state: GameState, world: World, keys?: readonly string[]): Result<number> {
+  const o = denHere(state, world);
+  if (!o) return fail("Only a den's fence buys specimens out here.");
+  if (clanRefuses(state, o.clan)) return fail(`${CLAN_NAMES[o.clan]} won't deal with you.`);
+  const holds = specimenHolds(state);
+  const specimens = state.ship.specimens ?? {};
+  let total = 0;
+  let sold = 0;
+  for (const [key, have] of Object.entries(specimens)) {
+    if (keys && !keys.includes(key)) continue;
+    const hold = holds.get(key);
+    if (hold?.contract) continue;
+    const n = have - (keys ? 0 : (hold?.research ?? 0));
+    if (n <= 0) continue;
+    const species = key.split("|")[1] ?? key;
+    if (!state.catalogedSpecies.includes(species)) state.catalogedSpecies.push(species);
+    total += Math.round(n * specimenUnitPrice(state, key) * FENCE_SPECIMEN_RATE);
+    awardXp(state, "medical", n);
+    sold += n;
+    if (have - n <= 0) delete specimens[key];
+    else specimens[key] = have - n;
+  }
+  if (sold === 0) return fail("No specimens to sell (samples kept for contracts and tracked research stay aboard).");
+  state.credits += total;
+  state.stats.earned += total;
+  settlePayroll(state);
+  log(state, "trade", `${o.name}'s fence took ${sold} specimen${sold === 1 ? "" : "s"} for ${total.toLocaleString()} cr. They'll reach the Lyceum by some back door.`);
+  return ok(total);
 }
 
 // --- the hiring hall ------------------------------------------------------------------------------
