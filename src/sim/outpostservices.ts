@@ -108,6 +108,27 @@ export function buyOutpostGear(state: GameState, world: World, upgradeId: string
   return ok(undefined);
 }
 
+/**
+ * Rest ashore at an outpost (AW-301): the crew get shore leave as they would aboard the Intrepid, and the long-haul
+ * clock starts again. For an outlaw who can't dock at the Intrepid, a den is the only shore leave there is.
+ */
+export function restAtOutpost(state: GameState, world: World, days: number): Result<number> {
+  const o = currentOutpost(state, world);
+  if (!o) return fail("There's no outpost here.");
+  if (clanRefuses(state, o.clan)) return fail(`${CLAN_NAMES[o.clan]} won't have your crew ashore.`);
+  if (state.location.kind === "surface" && state.location.rover) return fail("Stow the rover before the crew go ashore.");
+  const minutes = Math.max(0, days) * DAY;
+  state.ashore = true;
+  try {
+    advanceTime(state, minutes);
+  } finally {
+    state.ashore = undefined;
+  }
+  state.lastDockedAt = state.time;
+  log(state, "info", `The crew spent ${days} day${days === 1 ? "" : "s"} ashore at ${o.name}.`);
+  return ok(days);
+}
+
 /** A trading post buys cargo, a little under the Intrepid's price; a den's fence buys it hot, for less (AW-297). */
 export function tradingPostHere(state: GameState, world: World): boolean {
   const clan = currentOutpost(state, world)?.clan;

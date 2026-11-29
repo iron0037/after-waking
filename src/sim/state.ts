@@ -161,6 +161,8 @@ export interface GameState {
    * outlaw has let go unpaid (what the enforcers come to collect).
    */
   piracy?: { reported: number; quiet: number; unpaid?: number; lanesQuiet?: Record<string, number> };
+  /** The crew are ashore at an outpost (AW-301): shore leave, as aboard the Intrepid. Set only while resting. */
+  ashore?: boolean;
   /** Recruits signed out of a den's hiring hall (AW-297): they're gone from its pool. */
   denHired?: string[];
   /** Intrepid prices as of the last docking, and when (playtest 13): what the captain knows out in the field. */

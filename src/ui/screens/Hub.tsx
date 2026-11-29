@@ -628,7 +628,7 @@ function SpecimenDesk({ session }: { session: GameSession }) {
 
 // --- jobs --------------------------------------------------------------------------------
 
-function ContractCard({ session, c }: { session: GameSession; c: Contract }) {
+export function ContractCard({ session, c }: { session: GameSession; c: Contract }) {
   const { state } = session;
   const active = c.status === "active";
   const progress = contractProgress(state, c);
@@ -931,9 +931,9 @@ function ProbeRack({ session, capacity }: { session: GameSession; capacity: numb
   );
 }
 
-type YardFilter = "all" | "purchasable" | "short" | "equipped" | "incompatible";
+export type YardFilter = "all" | "purchasable" | "short" | "equipped" | "incompatible";
 
-const YARD_FILTERS: Record<YardFilter, string> = {
+export const YARD_FILTERS: Record<YardFilter, string> = {
   all: "All",
   purchasable: "Purchasable",
   short: "Insufficient credits",

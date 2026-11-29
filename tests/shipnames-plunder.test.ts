@@ -32,3 +32,19 @@ describe("plunder (AW-303)", () => {
     expect(loaded[rich]).toBeUndefined();
   });
 });
+
+describe("resting ashore at an outpost (AW-301)", () => {
+  it("lifts the crew's spirits like shore leave, and starts the long haul over", async () => {
+    const { pirateScenario, land, restAtOutpost, World, DAY } = await import("../src/sim");
+    const s = pirateScenario()!;
+    const w = new World(s.seed, s.worldGen);
+    const region = Number(/region (\d+)/.exec(s.journal.at(-1)!.text)![1]) - 1;
+    expect(land(s, w, region).ok).toBe(true);
+    for (const m of s.crew ?? []) m.happiness = 30;
+    s.lastDockedAt = s.time - 200 * DAY;
+    expect(restAtOutpost(s, w, 7).ok).toBe(true);
+    for (const m of s.crew ?? []) expect(m.happiness!).toBeGreaterThan(30);
+    expect(s.lastDockedAt).toBe(s.time);
+    expect(s.ashore).toBeUndefined();
+  });
+});

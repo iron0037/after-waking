@@ -106,7 +106,8 @@ export function bondClan(state: GameState, clan: ClanId, amount: number): void {
 export function tickSentiment(state: GameState, minutes: number): void {
   if (!state.crew || state.crew.length === 0) return;
   const days = minutes / DAY;
-  const docked = state.location.kind === "intrepid";
+  // Shore leave: docked at the Intrepid, or resting ashore at an outpost (AW-301).
+  const docked = state.location.kind === "intrepid" || state.ashore === true;
   const away = (state.time - (state.lastDockedAt ?? state.time)) / DAY;
   const leave = SHORE_LEAVE_PER_DAY * (hasPerk(state, "morale") ? 2 : 1) * clanMods(state).shoreLeave;
   // Crew reliability (AW-205): how quickly officers sour on a long haul, and where their mood settles.
