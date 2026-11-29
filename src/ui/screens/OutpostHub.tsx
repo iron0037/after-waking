@@ -27,20 +27,22 @@ function tabLabel(o: Outpost, t: OutpostTab): string {
 }
 
 /**
- * The tabs this outpost has: everyone has jobs, fuel and a shipyard (fittings; at a den, ships too, as on the
- * Intrepid); the Exchange buys cargo.
+ * The tabs this outpost has, in the Intrepid's order (market, shipyard, crew, then jobs last: a contract's clock
+ * starts when it's accepted). Everyone has fuel, a shipyard (fittings; at a den, ships too) and jobs; the Exchange's
+ * trading post and a den's fence buy cargo; a den has a hiring hall.
  */
 function tabsFor(o: Outpost): OutpostTab[] {
   const den = o.clan === "freebooters";
-  return ["jobs", "fuel", "shipyard", ...(o.clan === "exchange" || den ? (["trade"] as const) : []), ...(den ? (["crew"] as const) : [])];
+  return [...(o.clan === "exchange" || den ? (["trade"] as const) : []), "fuel", "shipyard", ...(den ? (["crew"] as const) : []), "jobs"];
 }
 
 export function OutpostHub({ session }: { session: GameSession }) {
   useSession(session);
   const { state, world } = session;
   const o = currentOutpost(state, world);
-  const [tab, setTab] = useState<OutpostTab>("jobs");
   const tabs = o ? tabsFor(o) : [];
+  // Open on the first tab, as the Intrepid opens on its Market.
+  const [tab, setTab] = useState<OutpostTab>(tabs[0] ?? "jobs");
 
   // Number keys pick tabs, as on the Intrepid; Escape goes back out.
   useEffect(() => {
