@@ -35,6 +35,7 @@ import { DAY, dist } from "./units";
 import type { World } from "./world";
 import type { FlightTarget } from "./actions";
 import { rngFor } from "./rng";
+import { breakoutFailed, breakoutWon } from "./denjobs";
 import { enforcerBeaten, loadPlunder, maybeEnforcer, merchantPrize, payEnforcers, prizeSettled, quietLanes, settlePiracy } from "./piracy";
 import { injureCrew, INJURY_NAMES } from "./injuries";
 
@@ -84,8 +85,10 @@ export interface Prize {
 }
 
 export interface Encounter {
-  /** Who's across from you (AW-297): a raider (absent), a merchant you're hunting, or the Exchange's enforcers. */
-  kind?: "merchant" | "enforcer";
+  /** Who's across from you (AW-297): a raider (absent), a merchant you're hunting, the Exchange's enforcers, or a Helm patrol cutter (a breakout). */
+  kind?: "merchant" | "enforcer" | "patrol";
+  /** A breakout's contract (kind "patrol"). */
+  breakoutContractId?: string;
   /** A merchant's clan, who takes it badly if the attack is reported. */
   victimClan?: ClanId;
   /** What a merchant's hold is worth at the Intrepid's prices. */
@@ -734,6 +737,7 @@ export function combatTurn(state: GameState, orders: Orders): Result<TurnReport>
   if (move > 0 && before === 2) {
     if ((winner === "me" || winner === "both") && mine > 0 && me.damage.drives < 100) {
       awardXp(state, "navigation", 10);
+      if (e.kind === "patrol") return ok({ lines, result: finish(state, "escaped", `You break off and run from the ${e.raiderName}. ${breakoutFailed(state)}`, 0, 0) });
       if (e.kind === "merchant") return ok({ lines, result: finish(state, "broke off", `You open the range and let the ${e.raiderName} go. ${settlePiracy(state, e, "broke off")}`, 0, 0) });
       return ok({ lines, result: finish(state, "escaped", `You open the range past their guns and lose the ${e.raiderName} in the glare. ${clearText(e)}`, 0, 0) });
     }
@@ -796,6 +800,11 @@ export function combatTurn(state: GameState, orders: Orders): Result<TurnReport>
   if (me.hull <= 0 && e.kind === "merchant") {
     // Merchants don't board: they run while they can.
     return ok({ lines, result: finish(state, "got away", `Your hull won't take more, and the ${e.raiderName} slips away. ${settlePiracy(state, e, "fled")}`, 0, 0) });
+  }
+  if (me.hull <= 0 && e.kind === "patrol") {
+    // Helm doesn't board for plunder: it impounds what's aboard as evidence and lets you limp off.
+    const lost = takeShare(state, 0.7);
+    return ok({ lines, result: finish(state, "overwhelmed", `Your hull won't take more. You strike to the ${e.raiderName}; Helm impounds ${lost.toFixed(1)} t from the hold. ${breakoutFailed(state)}`, lost, 0) });
   }
   if (me.hull <= 0) {
     injureCrew(state, { cause: `hurt when the ${e.raiderName} boarded`, weights: OVERWHELMED_SEVERITY, lighten: hasPerk(state, "combat-medic") ? 1 : 0 });
@@ -872,6 +881,7 @@ function won(state: GameState, text: string): EncounterResult | null {
   const e = state.encounter as Encounter;
   awardXp(state, "captain", 40);
   if (e.kind === "enforcer") return finish(state, "won", `${text} ${enforcerBeaten(state, e)}`, 0, 0);
+  if (e.kind === "patrol") return finish(state, "won", `${text} ${e.breakoutContractId ? breakoutWon(state, e.breakoutContractId) : ""}`, 0, 0);
   if (e.kind === "merchant") {
     e.stage = "prize";
     e.prize = merchantPrize(state, e);

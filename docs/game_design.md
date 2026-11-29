@@ -504,6 +504,11 @@ Avoid: **Homeworld** (a major franchise), **ADR1FT** (an existing game, too clos
     - **Through:** you're paid where you delivered.
     - **Caught:** the crates are seized, Helm fines 800 cr a crate and takes −8, and the job fails.
 - **Barred outposts:** a clan that's turned hostile won't clear you to land at its outpost at all, by descent or by hop.
+- **Breakouts:** a den posts one when the captain knows of a Helm patrol station within 15 ly: 2–4 of its people are held there (10–18k).
+  - **The raid:** in orbit over the station's world with the job signed, "Break them out" (a confirm) opens a fight at medium range with the station's patrol cutter (hull 200, 16+14 guns, shields 14, speed 1.2, no bounty).
+  - **Winning:** frees them. Helm −35, which makes most captains outlaws, and the Freebooters +8. Up to 3 of the freed wait at any den's hiring hall for a year at half the fee.
+  - **Breaking off or striking:** Helm −15; striking also means Helm impounds 70% of the hold.
+- **Outposts are laid out as the Intrepid (AW-301):** gear cards with the Show filter, contract cards, and a Depart tab. Resting ashore there counts as shore leave and restarts the long haul, so it's an outlaw's only shore leave.
 
 ## Clan Relations (AW-22) **[DECIDED 2026-10-31]**
 - **Standing.** Every clan rates you from −100 to +100 (`src/sim/reputation.ts`). The tiers:

@@ -66,6 +66,12 @@ function targetsOf(session: GameSession, c: Contract): Target[] {
     const name = session.world.galaxy.systems.find((x) => x.id === c.prizeSystemId)?.name ?? c.prizeSystemId;
     return [{ key: c.prizeSystemId, system: "the lanes", body: name, done: p.ready, note: p.ready ? "taken" : `passing ${when}` }];
   }
+  // A breakout (AW-297): the Helm patrol station holding the den's people.
+  if (c.kind === "breakout" && c.stationId) {
+    const st = outposts(session.world).find((x) => x.id === c.stationId);
+    const p = contractProgress(state, c);
+    if (st) return [{ key: st.id, ...contractBodyNames(session, st.bodyId), body: st.name, done: p.ready, note: p.ready ? "sprung" : "orbit its world to break them out" }];
+  }
   // Smuggled crates: an outpost's buyer, or one aboard the Intrepid.
   if (c.kind === "smuggle") {
     const o = c.turnInAt ? outposts(session.world).find((x) => x.id === c.turnInAt) : undefined;

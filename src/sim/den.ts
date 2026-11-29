@@ -50,12 +50,14 @@ export function denRecruits(state: GameState, o: Outpost): Recruit[] {
   const pool = Math.floor(state.time / (DEN_POOL_DAYS * DAY));
   const rng = rngFor(state.seed, "den-hall", o.id, pool);
   const hired = new Set(state.denHired ?? []);
-  return Array.from({ length: DEN_RECRUITS }, (_, i) => {
+  // People sprung from a Helm station (AW-297) wait at any den for a year, grateful: half the usual fee.
+  const guests = (state.denGuests ?? []).filter((r) => !hired.has(r.id) && state.time < (r.keepUntil ?? Infinity));
+  return [...guests, ...Array.from({ length: DEN_RECRUITS }, (_, i) => {
     const r = raiderRecruit(rng, `den-${o.id}-${pool}-${i}`, state.time);
     // Not grateful captives: the usual signing fee, and nobody waits a year for you.
     const { formerRaider: _f, keepUntil: _k, ...rest } = r;
     return { ...rest, fee: r.fee * 2 };
-  }).filter((r) => !hired.has(r.id));
+  }).filter((r) => !hired.has(r.id))];
 }
 
 /** When a den's hall next turns over. */

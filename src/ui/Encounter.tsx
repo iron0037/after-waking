@@ -409,7 +409,7 @@ function Battle({ session }: { session: GameSession }) {
           </div>
         </div>
 
-        <RangeTrack range={e.range} />
+        <RangeTrack range={e.range} foe={FOE_LABEL[e.kind ?? "raider"]} />
 
         <div class="enc-sides">
           <SidePanel title={state.ship.name} side={me} you />
@@ -482,7 +482,10 @@ function cap(s: string): string {
 }
 
 /** Three range bands with you at one end and the raider in whichever band it holds. */
-function RangeTrack({ range }: { range: number }) {
+/** What the other ship is called on the range track (AW-297). */
+const FOE_LABEL: Record<"raider" | "merchant" | "enforcer" | "patrol", string> = { raider: "Raider", merchant: "Merchant", enforcer: "Enforcer", patrol: "Patrol" };
+
+function RangeTrack({ range, foe = "Raider" }: { range: number; foe?: string }) {
   const laser = Math.round((LASER_HIT[range] ?? 0) * 100);
   const kinetic = Math.round((KINETIC_HIT[range] ?? 0) * 100);
   return (
@@ -498,8 +501,8 @@ function RangeTrack({ range }: { range: number }) {
               <span class="small">{RANGE_NAMES[b]}</span>
             </div>
           ))}
-          <div class="enc-foe" style={{ left: `${((range * 2 + 1) / 6) * 100}%` }} title="The raider">
-            <span class="small">Raider</span>
+          <div class="enc-foe" style={{ left: `${((range * 2 + 1) / 6) * 100}%` }} title={`The ${foe.toLowerCase()}`}>
+            <span class="small">{foe}</span>
             <span class="enc-glyph foe">◀</span>
           </div>
         </div>

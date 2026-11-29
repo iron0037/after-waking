@@ -52,7 +52,7 @@ import {
 import { useSession, type GameSession } from "../session";
 import { RescuePanel } from "../Rescue";
 import { HuntDialog, HuntReport, huntWarned, OutlawRescue, runHunt } from "../Piracy";
-import { hasRealGuns, huntBlockers, weekOdds } from "../../sim";
+import { breakoutBlockers, breakoutHere, hasRealGuns, huntBlockers, startBreakout, weekOdds } from "../../sim";
 import { DeepSweepPanel } from "../DeepSweep";
 import { Canvas } from "../Canvas";
 import { drawOrrery, type FlightOverlay, type HitTarget, type Route } from "./system/draw";
@@ -582,6 +582,22 @@ function SystemScreen({ session, systemId }: { session: GameSession; systemId: s
                     ]
                   : []),
                 { id: "starmap", icon: "starmap" as const, label: "Star map", hotkey: "M", detail: "Plot a fold to another star.", onClick: () => session.go("starmap") },
+                // A den's breakout (AW-297): over the station's world, with the job signed.
+                ...(breakoutHere(state, world)
+                  ? [
+                      {
+                        id: "breakout",
+                        icon: "hunt" as const,
+                        tone: "danger" as const,
+                        label: "Break them out",
+                        detail: "Come in over the patrol station. Its cutter will fight; beat it and spring the den's people. Helm will know who did it.",
+                        blocked: breakoutBlockers(state, world)[0] ?? null,
+                        onClick: () => {
+                          if (confirm("Attack a Helm patrol station? Helm will treat you as an outlaw for this.")) session.act((s, w) => startBreakout(s, w));
+                        },
+                      },
+                    ]
+                  : []),
                 // Piracy (AW-297): only for a ship with real guns, and quiet about it.
                 ...(hasRealGuns(state)
                   ? [

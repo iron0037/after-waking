@@ -26,7 +26,7 @@ import { fuelPrice } from "./economy";
 import { distanceLy } from "./galaxy";
 import { World } from "./world";
 
-export type ContractKind = "deliver" | "specimens" | "survey" | "probe" | "passengers" | "hunt" | "raid" | "prize" | "smuggle";
+export type ContractKind = "deliver" | "specimens" | "survey" | "probe" | "passengers" | "hunt" | "raid" | "prize" | "smuggle" | "breakout";
 export type ContractStatus = "offered" | "active" | "done" | "failed";
 
 export interface Contract {
@@ -77,6 +77,9 @@ export interface Contract {
   windowDays?: number;
   /** prize: the convoy was taken */
   prizeTaken?: boolean;
+  /** breakout: the Helm patrol station holding the den's people, and whether they're free */
+  stationId?: string;
+  brokenOut?: boolean;
   /** smuggle: crates aboard (CRATE_T each), and whether they got past the inspectors where they were going */
   crates?: number;
   smuggledIn?: boolean;
@@ -481,6 +484,10 @@ export function contractProgress(state: GameState, c: Contract): ContractProgres
     case "smuggle": {
       const there = c.smuggledIn === true && (c.turnInAt ? currentOutpost(state)?.id === c.turnInAt : state.location.kind === "intrepid");
       return { have: there ? 1 : 0, need: 1, ready: there, label: c.smuggledIn ? "past the inspectors: hand it in here" : `${c.crates ?? 0} crates aboard` };
+    }
+    case "breakout": {
+      const done = !!c.brokenOut;
+      return { have: done ? 1 : 0, need: 1, ready: done, label: done ? "they're free" : "still held" };
     }
     case "hunt": {
       const have = Math.max(0, (state.stats.raidersBeaten ?? 0) - (c.beatenAtStart ?? 0));

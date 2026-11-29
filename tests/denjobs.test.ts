@@ -117,3 +117,33 @@ describe("barred outposts (AW-297)", () => {
     expect(landingBlockers(s, w, o.region).join(" ")).toMatch(/won't clear you to land/);
   });
 });
+
+describe("breakouts (AW-297)", () => {
+  it("over the station's world, beat its cutter to spring them; they wait at a den, and Helm knows", async () => {
+    const { breakoutJob, breakoutHere, startBreakout, combatTurn, denRecruits, reputation, newGame } = await import("../src/sim");
+    // Seed 16 has a den within 15 ly of a Helm patrol station.
+    const SEED = 16;
+    const w = new World(SEED);
+    const s = newGame({ seed: SEED });
+    const den = outposts(w).find((o) => o.clan === "freebooters")!;
+    s.location = { kind: "surface", systemId: den.systemId, bodyId: den.bodyId, region: den.region, rover: null, ship: { ...den.pad }, globalCoords: true };
+    s.reputation = { ...(s.reputation ?? {}), freebooters: 55 };
+    s.ship.hull = "corsair";
+    let job: Contract | null = null;
+    for (let i = 0; i < 20 && !job; i++) job = breakoutJob(s, w, den, new Rng(i), 300 + i);
+    if (!job) throw new Error("seed 16's den should know a Helm station within 15 ly");
+    const c = post(s, job);
+    const st = outposts(w).find((x) => x.id === c.stationId)!;
+    expect(breakoutHere(s, w)).toBeUndefined();
+    s.location = { kind: "space", systemId: st.systemId, pos: { x: 0, y: 0 }, orbiting: st.bodyId };
+    expect(breakoutHere(s, w)?.id).toBe(c.id);
+    expect(startBreakout(s, w).ok).toBe(true);
+    expect(s.encounter?.kind).toBe("patrol");
+    s.encounter!.enemy.hull = 1;
+    for (let t = 0; t < 20 && s.encounter; t++) combatTurn(s, { helm: "hold", guns: "hull", engineering: "guns", comms: "quiet" });
+    expect(s.encounter).toBeUndefined();
+    expect(contractProgress(s, c).ready).toBe(true);
+    expect(reputation(s, "helm")).toBeLessThanOrEqual(-30);
+    expect(denRecruits(s, den).some((r) => r.id.startsWith(`freed-${c.id}`))).toBe(true);
+  });
+});

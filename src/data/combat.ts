@@ -86,5 +86,11 @@ export const ENFORCER: RaiderTemplate = {
   id: "enforcer", name: "Exchange enforcer", hull: 170, laser: 14, kinetic: 16, shields: 12, speed: 1.1, bounty: 0, nerve: 0.25, captainBounty: 0, crew: [5, 7], lootT: [0, 0],
 };
 
+/** A Helm patrol station's cutter (AW-297): fast, well shielded, and it won't strike for long. No bounty: it's the law. */
+export const PATROL_CUTTER: RaiderTemplate = {
+  id: "patrol-cutter", name: "Helm patrol cutter", hull: 200, laser: 16, kinetic: 14, shields: 14, speed: 1.2, bounty: 0, nerve: 0.3, captainBounty: 0, crew: [6, 9], lootT: [0, 0],
+};
+export const PATROL_CAPTAINS = ["Achebe", "Varga", "Moss", "Quist", "Ferrante"] as const;
+
 export const ENFORCER_CAPTAINS = ["Haas", "Imre", "Dunmore", "Ashby", "Wren"] as const;
 export const MERCHANT_CAPTAINS = ["Lund", "Okafor", "Reyna", "Szabo", "Hale", "Mori"] as const;

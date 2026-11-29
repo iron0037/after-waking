@@ -8,7 +8,10 @@
  * - smuggle: crates for a named outpost or the Intrepid. On arrival Helm may inspect the ship: through, and the job
  *   is ready to hand in there; caught, the crates are seized, there's a fine, and the job fails.
  */
-import { MERCHANT_CAPTAINS, type MerchantTemplate } from "../data/combat";
+import { MERCHANT_CAPTAINS, PATROL_CAPTAINS, PATROL_CUTTER, type MerchantTemplate } from "../data/combat";
+import { raiderRecruit, type Recruit } from "./crew";
+import { xpSnapshot } from "./combat";
+import { fail, ok, type Result } from "./result";
 import type { Contract } from "./contracts";
 import { stationLevel } from "./crew";
 import { distanceLy } from "./galaxy";
@@ -193,4 +196,106 @@ export function cratesAboardT(state: GameState): number {
   return (state.contracts ?? []).filter((c) => c.kind === "smuggle" && c.status === "active" && !c.smuggledIn).reduce((t, c) => t + (c.crates ?? 0) * CRATE_T, 0);
 }
 
-export const DEN_JOB_NAMES = { raid: "Raid", prize: "Prize", smuggle: "Smuggling" } as const;
+export const DEN_JOB_NAMES = { raid: "Raid", prize: "Prize", smuggle: "Smuggling", breakout: "Breakout" } as const;
+
+// --- breakouts -----------------------------------------------------------------------------------
+
+/** Standing a breakout costs with Helm: enough to make most captains outlaws. */
+export const BREAKOUT_HELM_REP = -35;
+
+/** Freebooters held at a Helm patrol station the captain knows of, within 15 ly; null if there's none. */
+export function breakoutJob(state: GameState, world: World, o: Outpost, rng: Rng, serial: number): Contract | null {
+  const stations = knownOutposts(state, world).filter((x) => x.clan === "helm" && distanceLy(world.galaxy, o.systemId, x.systemId) <= 15);
+  if (stations.length === 0) return null;
+  const st = rng.pick(stations);
+  const n = rng.int(2, 4);
+  const { body, detail } = world.body(st.bodyId);
+  return {
+    id: `outpost-${serial}`,
+    clan: "freebooters",
+    kind: "breakout",
+    title: `${o.name}: break ${n} of ours out of ${st.name}`,
+    text:
+      `Helm took ${n} of the den's people and holds them at ${st.name}, the patrol station on ${body.name} in ${detail.system.name}. ` +
+      `Come in over the station, beat its cutter, and spring them. Helm will know who did it.`,
+    stationId: st.id,
+    count: n,
+    reward: Math.round((10_000 + 2_000 * n + rng.range(0, 2_000)) / 50) * 50,
+    durationDays: rng.int(90, 150),
+    deadline: null,
+    status: "offered",
+    postedAt: o.id,
+    turnInAt: o.id,
+  };
+}
+
+/** The signed breakout for the station whose world the ship is orbiting, if any. */
+export function breakoutHere(state: GameState, world: World): Contract | undefined {
+  const loc = state.location;
+  if (loc.kind !== "space" || !loc.orbiting) return undefined;
+  return (state.contracts ?? []).find((c) => {
+    if (c.kind !== "breakout" || c.status !== "active" || c.brokenOut) return false;
+    return outposts(world).find((x) => x.id === c.stationId)?.bodyId === loc.orbiting;
+  });
+}
+
+export function breakoutBlockers(state: GameState, world: World): string[] {
+  if (state.encounter) return ["You have company already."];
+  if (!breakoutHere(state, world)) return ["Orbit the world of the station holding them, with the job signed."];
+  return [];
+}
+
+/** Come in over the station: its cutter launches, and the fight is on at medium range. */
+export function startBreakout(state: GameState, world: World): Result<void> {
+  const why = breakoutBlockers(state, world);
+  if (why.length > 0) return fail(why[0] as string);
+  const c = breakoutHere(state, world) as Contract;
+  const st = outposts(world).find((x) => x.id === c.stationId) as Outpost;
+  const loc = state.location as Extract<GameState["location"], { kind: "space" }>;
+  const r = PATROL_CUTTER;
+  const cap = withRng(state, (rng) => rng.pick(PATROL_CAPTAINS));
+  state.encounter = {
+    kind: "patrol",
+    stage: "battle",
+    raider: r.id,
+    raiderName: r.name,
+    captain: cap,
+    bounty: 0,
+    nerve: r.nerve,
+    enemy: { hull: r.hull, hullMax: r.hull, laser: r.laser, kinetic: r.kinetic, shields: r.shields, speed: r.speed, damage: { drives: 0, weapons: 0, sensors: 0 } },
+    demand: 0,
+    range: 1,
+    turn: 0,
+    talked: false,
+    systemId: loc.systemId,
+    breakoutContractId: c.id,
+    xpStart: xpSnapshot(state),
+    log: [`You come in low over ${st.name}. The station's alarms go up, and a ${r.name} under Lieutenant ${cap} launches to meet you at medium range: "Unknown vessel, stand down."`],
+  };
+  log(state, "warning", `Breakout at ${st.name}: a ${r.name} under Lieutenant ${cap} came up to meet you.`);
+  return ok(undefined);
+}
+
+/** The cutter is beaten: the den's people are sprung, Helm knows, and they'll wait at any den's hiring hall. */
+export function breakoutWon(state: GameState, contractId: string): string {
+  const c = (state.contracts ?? []).find((x) => x.id === contractId);
+  if (!c) return "";
+  c.brokenOut = true;
+  const n = c.count ?? 2;
+  const freed: Recruit[] = withRng(state, (rng) =>
+    Array.from({ length: Math.min(n, 3) }, (_, i) => {
+      const r = raiderRecruit(rng, `freed-${c.id}-${i}`, state.time);
+      return { ...r, keepUntil: state.time + 365 * DAY };
+    }),
+  );
+  state.denGuests = [...(state.denGuests ?? []), ...freed];
+  changeRep(state, "helm", BREAKOUT_HELM_REP, "Broke prisoners out of a patrol station");
+  changeRep(state, "freebooters", 8, "Broke our people out");
+  return `You set down in the cutter's wake and spring them: ${n} Freebooters, ${freed.map((r) => r.name).join(", ")} among them, who'll look for a berth at any den. Helm knows exactly who did it.`;
+}
+
+/** A breakout that failed (you broke off, or were beaten): Helm knows who tried. */
+export function breakoutFailed(state: GameState): string {
+  changeRep(state, "helm", -15, "Attacked a patrol station");
+  return "Helm knows who tried.";
+}

@@ -12,7 +12,7 @@ import { type Contract, HAULAGE_PER_T, worldFor } from "./contracts";
 import { fail, ok, type Result } from "./result";
 import { landingAccess } from "./environment";
 import { distanceLy } from "./galaxy";
-import { prizeJob, raidJob, smuggleJob } from "./denjobs";
+import { breakoutJob, prizeJob, raidJob, smuggleJob } from "./denjobs";
 import { isOutlaw } from "./piracy";
 import { knownOutposts, outpostById, type Outpost } from "./outposts";
 import { currentOutpost } from "./outpostservices";
@@ -176,9 +176,10 @@ function outpostJob(state: GameState, world: World, o: Outpost, rng: Rng, serial
   const roll = rng.next();
   // A pirate's den (AW-297): raids, a named convoy, smuggling; now and then a plain supply run.
   if (o.clan === "freebooters") {
-    if (roll < 0.3) return raidJob(o, rng, serial);
-    if (roll < 0.55) return prizeJob(state, world, o, rng, serial) ?? raidJob(o, rng, serial);
-    if (roll < 0.85) return smuggleJob(state, world, o, rng, serial, isOutlaw(state)) ?? raidJob(o, rng, serial);
+    if (roll < 0.25) return raidJob(o, rng, serial);
+    if (roll < 0.45) return prizeJob(state, world, o, rng, serial) ?? raidJob(o, rng, serial);
+    if (roll < 0.7) return smuggleJob(state, world, o, rng, serial, isOutlaw(state)) ?? raidJob(o, rng, serial);
+    if (roll < 0.88) return breakoutJob(state, world, o, rng, serial) ?? raidJob(o, rng, serial);
   }
   if (o.clan === "helm" && roll < 0.6) return huntJob(world, o, rng, serial);
   if (o.clan === "midshipmen" && roll < 0.3) return huntJob(world, o, rng, serial);
