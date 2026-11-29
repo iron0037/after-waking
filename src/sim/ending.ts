@@ -9,6 +9,7 @@
 import { RESEARCH } from "../data/research";
 import { CLAN_NAMES, type ClanId } from "../data/ship";
 import { clueCount } from "./covenant";
+import { HARROW, HOARD_VALUE, hoardBlockers, infamy } from "./infamy";
 import { compendiumTotals } from "./compendium";
 import { awardXp, levelForXp } from "./crew";
 import { atEdge, siteHere } from "./deepspace";
@@ -22,7 +23,7 @@ import { peopleOf, universeOf, type GameSettings } from "./settings";
 import { HOUR, YEAR } from "./units";
 import type { World } from "./world";
 
-export type EndingId = "return" | "awaken";
+export type EndingId = "return" | "awaken" | "infamy";
 
 /** What a career came to, frozen when it ends (for the ending screen and the hall of fame). */
 export interface CareerReport {
@@ -50,6 +51,10 @@ export interface CareerReport {
   clues: number;
   /** Average crew level, captain included. */
   crewLevel: number;
+  /** A pirate's career (AW-297): merchants taken, infamy, and Harrow's Reserve if it was raised. */
+  merchantsTaken?: number;
+  infamy?: number;
+  hoard?: number;
   /** The clan that thinks best of you. */
   bestClan: { clan: ClanId; value: number; tier: string } | null;
 }
@@ -165,6 +170,16 @@ export function crossTheEdge(state: GameState, world: World): Result<EndingState
   return ok(endCareer(state, world, "awaken"));
 }
 
+/** Raise Harrow's Reserve and retire on it (AW-297). This ends the career. */
+export function raiseHoard(state: GameState, world: World): Result<EndingState> {
+  const why = hoardBlockers(state, world);
+  if (why.length > 0) return fail(why[0] as string);
+  advanceTime(state, 2 * HOUR);
+  state.credits += HOARD_VALUE;
+  log(state, "discovery", `Harrow's Reserve, raised: ${HOARD_VALUE.toLocaleString()} cr of first-year plicite, under a cairn of stones, exactly where ${HARROW} left it.`);
+  return ok(endCareer(state, world, "infamy"));
+}
+
 // --- endings ------------------------------------------------------------------------------------
 
 function endCareer(state: GameState, world: World, id: EndingId): EndingState {
@@ -209,6 +224,9 @@ export function careerReport(state: GameState, ending: EndingId): CareerReport {
     // Older saves started counting late: the board's own record is a floor.
     contractsDone: Math.max(state.stats.contractsDone ?? 0, (state.contracts ?? []).filter((c) => c.status === "done").length),
     clues: clueCount(state),
+    merchantsTaken: state.stats.merchantsTaken ?? 0,
+    infamy: infamy(state),
+    hoard: ending === "infamy" ? HOARD_VALUE : 0,
     crewLevel: Math.round((crew.reduce((n, m) => n + levelForXp(m.xp ?? 0), 0) / Math.max(1, crew.length)) * 10) / 10,
     bestClan: best ? { ...best, tier: repTier(best.value) } : null,
   };
@@ -247,6 +265,20 @@ export function endingText(state: GameState, id: EndingId): EndingText {
       coda: covenant
         ? "In the Covenant's listening room, the eldest listener watched your drive flare vanish into the lens and closed your dossier. \"They'll wake up now,\" she said. \"Or we will.\""
         : `${ship} crossed the threshold at 04:12, ship's time. The Intrepid is still listening.`,
+    };
+  }
+  if (id === "infamy") {
+    const taken = state.stats.merchantsTaken ?? 0;
+    return {
+      title: "Infamy",
+      kicker: "Harrow's Reserve",
+      paragraphs: [
+        `It took the crew of ${ship} two days to dig it out: bar after bar of first-year plicite, stamped with the Exchange's old seal, packed in a hollow under a cairn of stones on a world nobody had bothered to name.`,
+        `${HOARD_VALUE.toLocaleString()} credits, at the Exchange's own valuation. The Exchange would like it back. Helm would like a word. Neither of them knows where to find you.`,
+        `You paid off every hand who stood by you, bought the bar at a den where the lights never go out, and hung ${HARROW}'s charts over it. ${taken > 0 ? `${taken} merchant${taken === 1 ? "" : "s"} took the long way round because of you.` : ""}`,
+        "The young captains come in hungry and full of questions. You tell them the story, and you let them buy the round.",
+      ],
+      coda: `On the Intrepid they still say your name the way they used to say hers.`,
     };
   }
   // Awaken: the seam opens, and the captain wakes where they have always been.

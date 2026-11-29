@@ -86,6 +86,10 @@ import {
   captureOdds,
   collectCreature,
   currentOutpost,
+  HOARD_VALUE,
+  hoardBlockers,
+  hoardHere,
+  raiseHoard,
   outpostOnHex,
   outpostTitle,
   roverSpecimenSlots,
@@ -1618,6 +1622,26 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
                         },
                       ]
                     : [],
+            },
+            {
+              // Harrow's Reserve (AW-297): the pirate's ending, buried in this region.
+              label: "Harrow's Reserve",
+              actions: hoardHere(state, world)
+                ? [
+                    {
+                      id: "hoard",
+                      icon: "drill" as const,
+                      tone: "danger" as const,
+                      label: "Raise Harrow's Reserve",
+                      detail: `Dig out the first-year plicite reserve (${HOARD_VALUE.toLocaleString()} cr) and retire on it. This ends your career.`,
+                      blocked: hoardBlockers(state, world)[0] ?? null,
+                      onClick: () => {
+                        if (confirm("Raise the reserve and retire? This ends your career: the game ends with your career report and a place in the hall of fame."))
+                          session.act((s, w) => raiseHoard(s, w), { timelapse: false });
+                      },
+                    },
+                  ]
+                : [],
             },
             {
               // A clan outpost in this region (AW-256): its services are on its own screen.

@@ -427,7 +427,7 @@ function Battle({ session }: { session: GameSession }) {
           </div>
         </div>
 
-        <RangeTrack range={e.range} foe={FOE_LABEL[e.kind ?? "raider"]} />
+        <RangeTrack range={e.range} foe={e.trailStep === "log" ? "Salvager" : FOE_LABEL[e.kind ?? "raider"]} />
 
         <div class="enc-sides">
           <SidePanel title={state.ship.name} side={me} you />

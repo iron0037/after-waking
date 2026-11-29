@@ -1,0 +1,377 @@
+/**
+ * The pirate's ending (AW-297 phase 3): Harrow's Reserve. In AW 9, Captain Vesna Harrow of the Long Goodbye took the
+ * Exchange's payroll freighter, and the first-year plicite reserve aboard, and was never seen again. The old hands at
+ * the dens still argue about where she put it. A captain with enough of a name of their own can follow the trail:
+ *
+ * 1. The story: an old hand at a den's bar tells it, and says where the Long Goodbye's tender was found, gutted.
+ * 2. Her charts: searching the tender's wreck turns up Harrow's charts, ciphered. Her quartermaster had the key, and
+ *    Helm holds him at a patrol station.
+ * 3. The quartermaster: spring him (the station's cutter fights), and he reads the charts: the Long Goodbye drifts
+ *    in a far system.
+ * 4. Her log: an Exchange salvage cutter is already working the ghost ship. Beat it, board her, and Harrow's last
+ *    log names the world and the region where the reserve is buried.
+ * 5. The reserve: land there and raise it. That ends the career, rich and infamous (src/sim/ending.ts).
+ *
+ * Every place is fixed by the seed, near a den (an outlaw has to refuel somewhere) and out of Helm's sight. A universe
+ * with few outposts may have no den or no Helm station: then the story is told at any outpost's bar, the places sit
+ * within reach of the Intrepid, and Helm holds the quartermaster aboard a prison transport parked in a quiet system.
+ */
+import { BASE_STATS, CLAN_NAMES } from "../data/ship";
+import { PATROL_CAPTAINS, PATROL_CUTTER, SALVAGE_CUTTER, SALVAGE_CAPTAINS } from "../data/combat";
+import { xpSnapshot } from "./combat";
+import { landingAccess } from "./environment";
+import { distanceLy } from "./galaxy";
+import { currentOutpost } from "./outpostservices";
+import { outposts, type Outpost } from "./outposts";
+import { helmWatches } from "./piracy";
+import { changeRep, tierOf } from "./reputation";
+import { fail, ok, type Result } from "./result";
+import { rngFor } from "./rng";
+import { advanceTime, log, withRng, type GameState } from "./state";
+import { HOUR } from "./units";
+import type { World } from "./world";
+
+export type LeadId = "story" | "charts" | "quartermaster" | "log";
+export const LEAD_ORDER: readonly LeadId[] = ["story", "charts", "quartermaster", "log"];
+
+export interface InfamyTrail {
+  leads: { id: LeadId; t: number }[];
+}
+
+/** The infamy that gets the old hands talking. */
+export const TRAIL_OPENS_AT = 8;
+/** A round for the bar, and the old hand's memory with it. */
+export const STORY_PRICE = 500;
+/** Hours to search the tender's wreck. */
+export const WRECK_SEARCH_HOURS = 12;
+/** What the reserve is worth, at the Exchange's own valuation. */
+export const HOARD_VALUE = 1_500_000;
+export const HARROW = "Vesna Harrow";
+export const QUARTERMASTER = "Ivo Brandt";
+
+/**
+ * How well known the captain is in the lanes: merchants taken, attacks Helm has on file, and breakouts (three apiece:
+ * the dens tell those stories for years).
+ */
+export function infamy(state: GameState): number {
+  const breakouts = (state.contracts ?? []).filter((c) => c.kind === "breakout" && c.brokenOut).length;
+  return (state.stats.merchantsTaken ?? 0) + (state.piracy?.reported ?? 0) + 3 * breakouts + ((state.infamy?.leads ?? []).some((l) => l.id === "quartermaster") ? 3 : 0);
+}
+
+export function hasLead(state: GameState, id: LeadId): boolean {
+  return (state.infamy?.leads ?? []).some((l) => l.id === id);
+}
+
+/** The next lead to find, or null when the log is in hand. */
+export function nextLead(state: GameState): LeadId | null {
+  return LEAD_ORDER.find((id) => !hasLead(state, id)) ?? null;
+}
+
+function addLead(state: GameState, id: LeadId, text: string): void {
+  state.infamy ??= { leads: [] };
+  if (hasLead(state, id)) return;
+  state.infamy.leads.push({ id, t: state.time });
+  log(state, "discovery", `Harrow's Reserve: ${text}`);
+}
+
+// --- where it all is ----------------------------------------------------------------------------
+
+export interface TrailPlaces {
+  /** The Long Goodbye's tender, gutted. */
+  wreck: string;
+  /** Where Helm holds the quartermaster: a patrol station (an outpost id), or, in a universe without one, a prison
+   * transport parked in this system. */
+  station?: string;
+  brig?: string;
+  /** Where the Long Goodbye drifts. */
+  ghost: string;
+  hoard: { systemId: string; bodyId: string; region: number };
+}
+
+const placesMemo = new WeakMap<World, TrailPlaces | null>();
+
+/** The trail's places for this universe (null only in a universe too small to hold them). */
+export function trailPlaces(world: World): TrailPlaces | null {
+  if (placesMemo.has(world)) return placesMemo.get(world) ?? null;
+  const all = outposts(world);
+  const dens = all.filter((o) => o.clan === "freebooters");
+  const stations = all.filter((o) => o.clan === "helm");
+  let out: TrailPlaces | null = null;
+  {
+    const g = world.galaxy;
+    // Near a den, where an outlaw refuels; without one, near the Intrepid.
+    const homes = dens.length > 0 ? dens.map((d) => d.systemId) : ["intrepid"];
+    const nearDen = (id: string, max: number) => homes.some((h) => h !== id && distanceLy(g, h, id) <= max);
+    const quiet = g.systems.filter((s) => !s.home && !helmWatches(world, s.id) && !dens.some((d) => d.systemId === s.id));
+    // Within a den's reach, widening if this universe is sparse.
+    let pool = quiet.filter((s) => nearDen(s.id, 12));
+    if (pool.length < 3) pool = quiet.filter((s) => nearDen(s.id, 20));
+    if (pool.length < 3) pool = quiet;
+    const rng = rngFor(world.seed, "harrow");
+    const ids = pool.map((s) => s.id).sort();
+    const pick = (from: string[]) => from[rng.int(0, from.length - 1)] as string;
+    const wreck = pick(ids);
+    const farFromWreck = ids.filter((id) => id !== wreck && distanceLy(g, wreck, id) >= 6);
+    const ghost = pick(farFromWreck.length > 0 ? farFromWreck : ids.filter((id) => id !== wreck));
+    // The reserve: a world the stock ship can land on, somewhere else again.
+    const hoardSystems = ids.filter((id) => id !== wreck && id !== ghost);
+    let hoard: TrailPlaces["hoard"] | null = null;
+    // A seeded shuffle (never a random sort comparator: engines sort differently, and the place must be the same everywhere).
+    const order = [...hoardSystems];
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = rng.int(0, i);
+      [order[i], order[j]] = [order[j] as string, order[i] as string];
+    }
+    for (const id of order) {
+      const bodies = world.system(id).bodies.filter((b) => (b.kind === "barren" || b.kind === "desert") && b.regions >= 4 && landingAccess(b, BASE_STATS.ratings).ok);
+      if (bodies.length === 0) continue;
+      const b = bodies[rng.int(0, bodies.length - 1)]!;
+      hoard = { systemId: id, bodyId: b.id, region: rng.int(0, b.regions - 1) };
+      break;
+    }
+    const station = [...stations].sort((a, b) => distanceLy(g, wreck, a.systemId) - distanceLy(g, wreck, b.systemId))[0];
+    const brigs = ids.filter((id) => id !== wreck && id !== ghost && id !== hoard?.systemId);
+    if (hoard && ids.length >= 3)
+      out = station ? { wreck, station: station.id, ghost, hoard } : { wreck, brig: brigs.length > 0 ? pick(brigs) : wreck, ghost, hoard };
+  }
+  placesMemo.set(world, out);
+  return out;
+}
+
+function sysName(world: World, id: string): string {
+  return world.galaxy.systems.find((s) => s.id === id)?.name ?? id;
+}
+
+function stationOf(world: World, places: TrailPlaces): Outpost | undefined {
+  return outposts(world).find((o) => o.id === places.station);
+}
+
+/** Where the quartermaster is held, for the trail's words: "Thule Station, the Helm patrol station on X in Y". */
+function brigText(world: World, p: TrailPlaces): string {
+  const st = stationOf(world, p);
+  if (st) {
+    const { body, detail } = world.body(st.bodyId);
+    return `${st.name}, the Helm patrol station on ${body.name} in ${detail.system.name}`;
+  }
+  return `a Helm prison transport parked in ${sysName(world, p.brig as string)}`;
+}
+
+/** Can the old hand's story be heard here? At a den's bar; in a universe without a den, any outpost's. */
+export function storyVenueHere(state: GameState, world: World): boolean {
+  const here = currentOutpost(state, world);
+  if (!here) return false;
+  return here.clan === "freebooters" || !outposts(world).some((o) => o.clan === "freebooters");
+}
+
+// --- 1. the story, at a den's bar ---------------------------------------------------------------
+
+/** Why the old hand won't tell you yet (empty if they will). */
+export function storyBlockers(state: GameState, world: World): string[] {
+  if (state.ending) return ["This career is over."];
+  if (!trailPlaces(world)) return ["Nobody here has heard of Harrow."];
+  if (!storyVenueHere(state, world)) return ["The story is told at a den's bar."];
+  if (hasLead(state, "story")) return ["You've heard it."];
+  const tier = tierOf(state, "freebooters");
+  if (tier !== "friendly" && tier !== "trusted") return ["The old hands don't talk to someone the Freebooters don't know."];
+  if (infamy(state) < TRAIL_OPENS_AT) return [`The old hands don't talk to just anyone. Make more of a name for yourself (infamy ${infamy(state)} of ${TRAIL_OPENS_AT}).`];
+  if (state.credits < STORY_PRICE) return [`A round for the bar costs ${STORY_PRICE.toLocaleString()} cr.`];
+  return [];
+}
+
+export function hearTheStory(state: GameState, world: World): Result<string> {
+  const why = storyBlockers(state, world);
+  if (why.length > 0) return fail(why[0] as string);
+  const p = trailPlaces(world) as TrailPlaces;
+  state.credits -= STORY_PRICE;
+  advanceTime(state, 3 * HOUR);
+  const text =
+    `Over a round for the bar, an old hand tells it: how ${HARROW} took the Exchange's payroll freighter in AW 9, the first-year plicite reserve aboard, ` +
+    `and was never seen again. Her tender turned up years later in ${sysName(world, p.wreck)}, gutted. "Nobody's been back. Nobody's that stupid."`;
+  addLead(state, "story", text);
+  return ok(text);
+}
+
+// --- 2. the tender's wreck ----------------------------------------------------------------------
+
+export function wreckHere(state: GameState, world: World): boolean {
+  const p = trailPlaces(world);
+  const loc = state.location;
+  return !!p && hasLead(state, "story") && !hasLead(state, "charts") && loc.kind === "space" && loc.systemId === p.wreck;
+}
+
+export function searchWreck(state: GameState, world: World): Result<string> {
+  if (state.encounter) return fail("You have company already.");
+  if (!wreckHere(state, world)) return fail("There's no wreck here to search.");
+  const p = trailPlaces(world) as TrailPlaces;
+  advanceTime(state, WRECK_SEARCH_HOURS * HOUR);
+  const text =
+    `In the tender's chart locker, behind a panel someone missed: ${HARROW}'s own charts, every waypoint in a cipher. A note in the margin: ` +
+    `"Ivo has the key." Her quartermaster, ${QUARTERMASTER}, is serving his time aboard ${brigText(world, p)}.`;
+  addLead(state, "charts", text);
+  return ok(text);
+}
+
+// --- 3. the quartermaster ------------------------------------------------------------------------
+
+/** Orbiting the station's world (or in the prison transport's system) with the charts in hand. */
+export function quartermasterHere(state: GameState, world: World): boolean {
+  const p = trailPlaces(world);
+  const loc = state.location;
+  if (!p || !hasLead(state, "charts") || hasLead(state, "quartermaster") || loc.kind !== "space") return false;
+  const st = stationOf(world, p);
+  return st ? st.bodyId === loc.orbiting : loc.systemId === p.brig;
+}
+
+/** Come in over the station for him: its cutter fights at medium range. */
+export function springQuartermaster(state: GameState, world: World): Result<void> {
+  if (state.encounter) return fail("You have company already.");
+  if (!quartermasterHere(state, world)) return fail("Find where Helm holds him, with Harrow's charts aboard.");
+  const where = stationOf(world, trailPlaces(world) as TrailPlaces)?.name ?? "the prison transport";
+  const loc = state.location as Extract<GameState["location"], { kind: "space" }>;
+  const r = PATROL_CUTTER;
+  const cap = withRng(state, (rng) => rng.pick(PATROL_CAPTAINS));
+  state.encounter = {
+    kind: "patrol",
+    stage: "battle",
+    raider: r.id,
+    raiderName: r.name,
+    captain: `Lieutenant ${cap}`,
+    bounty: 0,
+    nerve: r.nerve,
+    enemy: { hull: r.hull, hullMax: r.hull, laser: r.laser, kinetic: r.kinetic, shields: r.shields, speed: r.speed, damage: { drives: 0, weapons: 0, sensors: 0 } },
+    demand: 0,
+    range: 1,
+    turn: 0,
+    talked: false,
+    systemId: loc.systemId,
+    trailStep: "quartermaster",
+    trailWinText: winText(world, "quartermaster"),
+    xpStart: xpSnapshot(state),
+    log: [`You come in fast on ${where} for ${QUARTERMASTER}. The alarms go up, and a ${r.name} under Lieutenant ${cap} comes out to meet you at medium range.`],
+  };
+  log(state, "warning", `At ${where} for Harrow's quartermaster: a ${r.name} came out to meet you.`);
+  return ok(undefined);
+}
+
+// --- 4. the ghost ship ---------------------------------------------------------------------------
+
+export function ghostHere(state: GameState, world: World): boolean {
+  const p = trailPlaces(world);
+  const loc = state.location;
+  return !!p && hasLead(state, "quartermaster") && !hasLead(state, "log") && loc.kind === "space" && loc.systemId === p.ghost;
+}
+
+/** Close with the Long Goodbye: an Exchange salvage cutter is already alongside, and won't share. */
+export function boardGhostShip(state: GameState, world: World): Result<void> {
+  if (state.encounter) return fail("You have company already.");
+  if (!ghostHere(state, world)) return fail("The Long Goodbye isn't here.");
+  const loc = state.location as Extract<GameState["location"], { kind: "space" }>;
+  const r = SALVAGE_CUTTER;
+  const cap = withRng(state, (rng) => rng.pick(SALVAGE_CAPTAINS));
+  state.encounter = {
+    kind: "patrol",
+    stage: "battle",
+    raider: r.id,
+    raiderName: r.name,
+    captain: cap,
+    bounty: 0,
+    nerve: r.nerve,
+    enemy: { hull: r.hull, hullMax: r.hull, laser: r.laser, kinetic: r.kinetic, shields: r.shields, speed: r.speed, damage: { drives: 0, weapons: 0, sensors: 0 } },
+    demand: 0,
+    range: 1,
+    turn: 0,
+    talked: false,
+    systemId: loc.systemId,
+    trailStep: "log",
+    trailWinText: winText(world, "log"),
+    xpStart: xpSnapshot(state),
+    log: [
+      `The Long Goodbye hangs dark against the stars, tumbling slowly, exactly where ${QUARTERMASTER} said. An ${r.name} under Captain ${cap} is already ` +
+        `clamped to her hull. "This wreck is Exchange property. Stand off." Her guns come round.`,
+    ],
+  };
+  log(state, "warning", `The Long Goodbye found, and an ${r.name} already alongside her.`);
+  return ok(undefined);
+}
+
+// --- the fights' outcomes (called from combat) ---------------------------------------------------
+
+/** What winning a trail fight reveals, worked out when it starts (combat doesn't carry the world). */
+function winText(world: World, step: LeadId): string {
+  const p = trailPlaces(world) as TrailPlaces;
+  if (step === "quartermaster") {
+    return (
+      `You set down in the cutter's wake and spring ${QUARTERMASTER}, older than his file photo and laughing. Aboard, he reads Harrow's charts like a letter ` +
+      `from home: "She never scuttled her. The Long Goodbye's drifting in ${sysName(world, p.ghost)}, reactor cold. Her log will say where the rest is."`
+    );
+  }
+  const { body, detail } = world.body(p.hoard.bodyId);
+  return (
+    `The salvagers cut loose and run. Aboard the Long Goodbye, in frost on the bridge, ${HARROW}'s last log entry: the reserve is buried on ${body.name} ` +
+    `in ${detail.system.name}, region ${p.hoard.region + 1}. "Whoever reads this: it was never the Exchange's to begin with."`
+  );
+}
+
+/** A trail fight won: the quartermaster sprung, or the salvagers driven off and the log read. Returns the result text. */
+export function trailFightWon(state: GameState, step: LeadId, text: string): string {
+  if (step === "quartermaster") {
+    changeRep(state, "helm", -35, "Broke a prisoner out of a patrol station");
+    changeRep(state, "freebooters", 5, `Sprang ${HARROW}'s quartermaster`);
+  } else changeRep(state, "exchange", -10, "Drove off an Exchange salvage crew");
+  addLead(state, step, text);
+  return text;
+}
+
+/** A trail fight lost or broken off. The quartermaster's station costs you with Helm; the salvagers just keep working. */
+export function trailFightFailed(state: GameState, step: LeadId): string {
+  if (step === "quartermaster") {
+    changeRep(state, "helm", -15, "Attacked a patrol station");
+    return "Helm knows who tried.";
+  }
+  return "The salvagers go back to work on the Long Goodbye. She'll be there a while yet.";
+}
+
+/** Who took the hold when a trail fight is lost: Helm impounds it; the salvagers simply strip it. */
+export function trailFightTaker(step: LeadId | undefined): string {
+  return step === "log" ? "the salvagers strip" : "Helm impounds";
+}
+
+// --- 5. the reserve -----------------------------------------------------------------------------
+
+/** Landed in the log's region, log in hand. */
+export function hoardHere(state: GameState, world: World): boolean {
+  const p = trailPlaces(world);
+  const loc = state.location;
+  return !!p && hasLead(state, "log") && loc.kind === "surface" && loc.bodyId === p.hoard.bodyId && loc.region === p.hoard.region;
+}
+
+export function hoardBlockers(state: GameState, world: World): string[] {
+  if (state.ending) return ["This career is over."];
+  if (state.encounter) return ["You have company already."];
+  if (!hoardHere(state, world)) return ["The reserve isn't here."];
+  return [];
+}
+
+/** The trail's journal for the den's panel: each lead found, and where the next one points. */
+export function trailHint(state: GameState, world: World): string | null {
+  const p = trailPlaces(world);
+  if (!p) return null;
+  switch (nextLead(state)) {
+    case "story":
+      return null;
+    case "charts":
+      return `Search the tender's wreck in ${sysName(world, p.wreck)}: fly in-system and look for her.`;
+    case "quartermaster": {
+      const st = stationOf(world, p);
+      return st
+        ? `Spring ${QUARTERMASTER} from ${st.name} (${CLAN_NAMES.helm}): orbit ${world.body(st.bodyId).body.name} in ${sysName(world, st.systemId)}. Its cutter will fight.`
+        : `Spring ${QUARTERMASTER} from the Helm prison transport in ${sysName(world, p.brig as string)}. Its cutter will fight.`;
+    }
+    case "log":
+      return `Find the Long Goodbye in ${sysName(world, p.ghost)}.`;
+    case null: {
+      const { body, detail } = world.body(p.hoard.bodyId);
+      return `Land on ${body.name} in ${detail.system.name}, region ${p.hoard.region + 1}, and raise the reserve.`;
+    }
+  }
+}

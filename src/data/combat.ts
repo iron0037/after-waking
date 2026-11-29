@@ -92,5 +92,11 @@ export const PATROL_CUTTER: RaiderTemplate = {
 };
 export const PATROL_CAPTAINS = ["Achebe", "Varga", "Moss", "Quist", "Ferrante"] as const;
 
+/** The Exchange's salvage cutter working Harrow's ghost ship (AW-297): a recovery crew with real guns, and no bounty. */
+export const SALVAGE_CUTTER: RaiderTemplate = {
+  id: "salvage-cutter", name: "Exchange salvage cutter", hull: 190, laser: 14, kinetic: 16, shields: 11, speed: 1.0, bounty: 0, nerve: 0.4, captainBounty: 0, crew: [5, 8], lootT: [0, 0],
+};
+export const SALVAGE_CAPTAINS = ["Okafor", "Lindqvist", "Ruiz", "Kowalczyk", "Tan"] as const;
+
 export const ENFORCER_CAPTAINS = ["Haas", "Imre", "Dunmore", "Ashby", "Wren"] as const;
 export const MERCHANT_CAPTAINS = ["Lund", "Okafor", "Reyna", "Szabo", "Hale", "Mori"] as const;

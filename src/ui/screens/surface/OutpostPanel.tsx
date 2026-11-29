@@ -13,6 +13,16 @@ import { ContractCard, Trend, YARD_FILTERS, type YardFilter } from "../Hub";
 import { damageSummary } from "../../format";
 import {
   buyOutpostFuel,
+  hasLead,
+  storyVenueHere,
+  hearTheStory,
+  infamy,
+  LEAD_ORDER,
+  storyBlockers,
+  STORY_PRICE,
+  TRAIL_OPENS_AT,
+  trailHint,
+  trailPlaces,
   FENCE_SPECIMEN_RATE,
   fenceSpecimenQuote,
   fenceSpecimens,
@@ -59,12 +69,13 @@ import type { GameSession } from "../../session";
  * elsewhere), then the work posted here.
  */
 export function OutpostJobs({ session, outpostId }: { session: GameSession; outpostId: string }) {
-  const { state } = session;
+  const { state, world } = session;
   const all = state.contracts ?? [];
   const active = all.filter((c) => c.status === "active");
   const offered = all.filter((c) => c.status === "offered" && c.postedAt === outpostId);
   return (
     <div class="hub-jobs">
+      {storyVenueHere(state, world) && <HarrowPanel session={session} />}
       <section>
         <h2>Active contracts ({active.length} / 4)</h2>
         {active.length > 0 ? (
@@ -179,6 +190,53 @@ function FenceSpecimens({ session }: { session: GameSession }) {
         </button>
         <span class="muted small">Specimens kept for contracts and tracked research stay aboard.</span>
       </div>
+    </section>
+  );
+}
+
+/**
+ * Harrow's Reserve (AW-297): the pirate ending's trail, told at a den's bar. Hidden until the captain has half the name
+ * it takes; then the old hands' terms, the story, and each lead found, with where the next one points.
+ */
+function HarrowPanel({ session }: { session: GameSession }) {
+  const { state, world } = session;
+  if (!trailPlaces(world)) return null;
+  const heard = hasLead(state, "story");
+  const name = infamy(state);
+  if (!heard && name < TRAIL_OPENS_AT / 2) return null;
+  const why = storyBlockers(state, world);
+  const leads = (state.infamy?.leads ?? []).slice().sort((a, b) => LEAD_ORDER.indexOf(a.id) - LEAD_ORDER.indexOf(b.id));
+  const lines = state.journal.filter((j) => j.kind === "discovery" && j.text.startsWith("Harrow's Reserve: ")).map((j) => j.text.slice("Harrow's Reserve: ".length));
+  const hint = trailHint(state, world);
+  return (
+    <section class="panel harrow-panel">
+      <div class="hub-section-head">
+        <h2>Harrow's Reserve</h2>
+        <span class="muted">
+          {heard ? `${leads.length} of ${LEAD_ORDER.length} leads` : `Infamy ${name} of ${TRAIL_OPENS_AT}`}
+        </span>
+      </div>
+      {!heard ? (
+        <>
+          <p class="small">
+            The old hands at the bar trade stories about Vesna Harrow, who took the Exchange's payroll freighter in AW 9 and the first-year plicite
+            reserve with it. They stop when you come near.
+          </p>
+          <button class="btn primary" disabled={why.length > 0} title={why[0]} onClick={() => session.act((s, w) => hearTheStory(s, w))}>
+            Buy the bar a round ({cr(STORY_PRICE)})
+          </button>
+          {why.length > 0 && <p class="muted small">{why[0]}</p>}
+        </>
+      ) : (
+        <>
+          {lines.map((t, i) => (
+            <p key={i} class="small">
+              {t}
+            </p>
+          ))}
+          {hint && <p class="small accent">Next: {hint}</p>}
+        </>
+      )}
     </section>
   );
 }

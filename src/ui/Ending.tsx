@@ -76,8 +76,8 @@ export function enterHall(report: CareerReport): void {
   }
 }
 
-const ENDING_NAMES: Record<EndingId, string> = { return: "Return", awaken: "Awaken" };
-const ENDING_ART: Record<EndingId, string> = { return: "./assets/ending-return.png", awaken: "./assets/ending-awaken.png" };
+const ENDING_NAMES: Record<EndingId, string> = { return: "Return", awaken: "Awaken", infamy: "Infamy" };
+const ENDING_ART: Record<EndingId, string> = { return: "./assets/ending-return.png", awaken: "./assets/ending-awaken.png", infamy: "./assets/ending-infamy.png" };
 
 /** The Return ending's cinematic (AW-277): its panels, with the coda this captain earned. */
 export function returnScenes(coda: "covenant" | "plain"): CinematicScene[] {
@@ -96,8 +96,9 @@ export type EndingFilm = "return" | "return-covenant" | "awaken";
 
 export const FILM_NAMES: Record<EndingFilm, string> = { return: "Return", "return-covenant": "Return (Covenant)", awaken: "Awaken" };
 
-/** Which film an ending plays for this captain. */
-export function filmFor(state: GameState, id: EndingId): EndingFilm {
+/** Which film an ending plays for this captain; null for one without a cinematic yet (Infamy, AW-297). */
+export function filmFor(state: GameState, id: EndingId): EndingFilm | null {
+  if (id === "infamy") return null;
   return id === "awaken" ? "awaken" : returnCoda(state) === "covenant" ? "return-covenant" : "return";
 }
 
@@ -128,7 +129,7 @@ export function earnedFilms(hall: readonly HallEntry[], search = typeof location
   const out = new Set<EndingFilm>();
   for (const { report } of hall) {
     if (report.ending === "awaken") out.add("awaken");
-    else {
+    else if (report.ending === "return") {
       out.add("return");
       if ((report.clues ?? 0) >= 3) out.add("return-covenant");
     }
@@ -281,6 +282,9 @@ function reportRows(r: CareerReport): [string, string][] {
     ["Research projects", `${r.research.done} of ${r.research.total}`],
     ["Crew level (average)", r.crewLevel.toFixed(1)],
     ...(r.clues > 0 ? ([["Covenant dossier", `${r.clues} of 7`]] as [string, string][]) : []),
+    ...((r.merchantsTaken ?? 0) > 0 ? ([["Merchants taken", (r.merchantsTaken ?? 0).toLocaleString()]] as [string, string][]) : []),
+    ...((r.infamy ?? 0) > 0 ? ([["Infamy", (r.infamy ?? 0).toLocaleString()]] as [string, string][]) : []),
+    ...((r.hoard ?? 0) > 0 ? ([["Harrow's Reserve", cr(r.hoard ?? 0)]] as [string, string][]) : []),
     ...(r.bestClan ? ([["Closest clan", `${CLAN_NAMES[r.bestClan.clan]} (${r.bestClan.tier})`]] as [string, string][]) : []),
   ];
 }
@@ -290,7 +294,8 @@ export function EndingScreen({ session, onTitle }: { session: GameSession; onTit
   const ending = session.state.ending;
   const [showReport, setShowReport] = useState(false);
   // Each ending opens with its cinematic (AW-277); it can be watched again from the card.
-  const [watching, setWatching] = useState(!!ending);
+  const film = ending ? filmFor(session.state, ending.id) : null;
+  const [watching, setWatching] = useState(!!film);
   useEffect(() => {
     if (ending) enterHall(ending.report);
   }, [ending]);
@@ -301,7 +306,7 @@ export function EndingScreen({ session, onTitle }: { session: GameSession; onTit
   if (!ending) return null;
   const text = endingText(session.state, ending.id);
   const r = ending.report;
-  if (watching) return <EndingCinematic film={filmFor(session.state, ending.id)} onDone={() => setWatching(false)} />;
+  if (watching && film) return <EndingCinematic film={film} onDone={() => setWatching(false)} />;
   return (
     <div class="ending-screen">
       <div class="ending-card">
@@ -321,9 +326,11 @@ export function EndingScreen({ session, onTitle }: { session: GameSession; onTit
               </p>
             </div>
             <div class="btn-row ending-actions">
-              <button class="btn" onClick={() => setWatching(true)}>
-                ◂ Watch again
-              </button>
+              {film && (
+                <button class="btn" onClick={() => setWatching(true)}>
+                  ◂ Watch again
+                </button>
+              )}
               <button class="btn primary big" onClick={() => setShowReport(true)}>
                 Career report ▸
               </button>

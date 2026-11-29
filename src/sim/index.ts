@@ -3,6 +3,7 @@ export * from "./fleet";
 export * from "./saferange";
 export * from "./haven";
 export * from "./piracy";
+export * from "./infamy";
 export * from "./scenarios";
 export * from "./den";
 export * from "./denjobs";

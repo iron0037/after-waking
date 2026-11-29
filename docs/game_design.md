@@ -510,6 +510,18 @@ Avoid: **Homeworld** (a major franchise), **ADR1FT** (an existing game, too clos
   - **Breaking off or striking:** Helm −15; striking also means Helm impounds 70% of the hold.
 - **Outposts are laid out as the Intrepid (AW-301):** gear cards with the Show filter, contract cards, and a Depart tab. Resting ashore there counts as shore leave and restarts the long haul, so it's an outlaw's only shore leave.
 
+### A pirate's life, phase 3: Harrow's Reserve, the Infamy ending (AW-297) **[DECIDED 2026-11-29, built]**
+- **The legend:** in AW 9, Captain Vesna Harrow of the Long Goodbye took the Exchange's payroll freighter and the first-year plicite reserve aboard, and vanished.
+- **Infamy:** merchants taken, plus attacks Helm has on file, plus 3 for each breakout. At 8 infamy, with the Freebooters friendly or better, the old hands at a den's bar tell the story for a 500 cr round. The den's Jobs tab shows the trail once infamy reaches half that.
+- **The trail (src/sim/infamy.ts):** every place is fixed by the seed, near a den (or the Intrepid, with no den) and never where Helm watches.
+  1. **The story:** names the system where Harrow's tender was found.
+  2. **The wreck:** "Search the tender's wreck" on the system rail (12 hours) finds her ciphered charts. Her quartermaster, Ivo Brandt, has the key, and Helm holds him.
+  3. **The quartermaster:** spring him from the nearest Helm patrol station. With no station in the universe, he's on a Helm prison transport in a quiet system. Its patrol cutter fights. Winning costs Helm −35 and gives the Freebooters +5. Losing costs Helm −15.
+  4. **The ghost ship:** the Long Goodbye drifts in another system, with an Exchange salvage cutter already alongside (hull 190, 14+16 guns, shields 11). Beating it costs Exchange −10, and her log names the world and region. Losing just means coming back.
+  5. **The reserve:** land in that region of a barren or desert world the stock ship can land on, then "Raise Harrow's Reserve" (1.5M cr). This ends the career with the **Infamy** ending.
+- **The ending:** an ending card and text. The career report adds merchants taken, infamy and the reserve. The cinematic is still to come.
+- **Universes without dens:** the story is told at any outpost's bar. A universe with no outposts at all has no Infamy ending.
+
 ## Clan Relations (AW-22) **[DECIDED 2026-10-31]**
 - **Standing.** Every clan rates you from −100 to +100 (`src/sim/reputation.ts`). The tiers:
 

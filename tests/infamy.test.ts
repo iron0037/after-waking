@@ -1,0 +1,113 @@
+/** AW-297 phase 3: Harrow's Reserve, the pirate's ending. */
+import { describe, expect, it } from "vitest";
+import {
+  combatTurn,
+  hasLead,
+  hearTheStory,
+  infamy,
+  land,
+  landingBlockers,
+  newGame,
+  outposts,
+  raiseHoard,
+  reputation,
+  searchWreck,
+  springQuartermaster,
+  boardGhostShip,
+  storyBlockers,
+  trailPlaces,
+  TRAIL_OPENS_AT,
+  HOARD_VALUE,
+  World,
+  type GameState,
+} from "../src/sim";
+
+const FIGHT = { helm: "hold", guns: "hull", engineering: "guns", comms: "quiet" } as const;
+
+/** Win the fight on the board: the enemy's hull is all but gone. */
+function winFight(s: GameState): void {
+  s.encounter!.enemy.hull = 1;
+  for (let t = 0; t < 20 && s.encounter; t++) combatTurn(s, FIGHT);
+  expect(s.encounter).toBeUndefined();
+}
+
+describe("Harrow's Reserve (AW-297)", () => {
+  it("every universe hangs the trail somewhere: near a den, out of Helm's sight, on a world the stock ship can land on", () => {
+    for (const seed of [1, 2, 3, 7, 16, 42, 99, 1234]) {
+      const w = new World(seed);
+      const p = trailPlaces(w);
+      expect(p, `seed ${seed}`).not.toBeNull();
+      expect(new Set([p!.wreck, p!.ghost, p!.hoard.systemId]).size).toBe(3);
+      if (p!.station) expect(outposts(w).find((o) => o.id === p!.station)?.clan).toBe("helm");
+      else expect(p!.brig).toBeTruthy();
+    }
+  });
+
+  // Seed 16 has a den and a Helm station; seed 42 has neither (the fallbacks: any outpost's bar, a prison transport).
+  it.each([16, 42])("seed %i: the old hands talk only to a known name, and the trail leads from the story to the ending", (SEED) => {
+    const w = new World(SEED);
+    const s = newGame({ seed: SEED });
+    const p = trailPlaces(w)!;
+    const den = outposts(w).find((o) => o.clan === "freebooters") ?? outposts(w)[0]!;
+    s.location = { kind: "surface", systemId: den.systemId, bodyId: den.bodyId, region: den.region, rover: null, ship: { ...den.pad }, globalCoords: true };
+    s.ship.hull = "corsair";
+    s.credits = 50_000;
+    s.reputation = { ...(s.reputation ?? {}), freebooters: 30 };
+
+    // 1. The story: not for a nobody.
+    expect(storyBlockers(s, w).join(" ")).toMatch(/infamy 0 of/);
+    s.stats.merchantsTaken = TRAIL_OPENS_AT;
+    expect(infamy(s)).toBeGreaterThanOrEqual(TRAIL_OPENS_AT);
+    expect(hearTheStory(s, w).ok).toBe(true);
+
+    // 2. The tender's wreck.
+    s.location = { kind: "space", systemId: p.wreck, pos: { x: 2, y: 0 }, orbiting: null };
+    expect(searchWreck(s, w).ok).toBe(true);
+    expect(hasLead(s, "charts")).toBe(true);
+
+    // 3. The quartermaster: the station's cutter fights, and Helm knows.
+    const st = outposts(w).find((o) => o.id === p.station);
+    s.location = st ? { kind: "space", systemId: st.systemId, pos: { x: 0, y: 0 }, orbiting: st.bodyId } : { kind: "space", systemId: p.brig!, pos: { x: 2, y: 0 }, orbiting: null };
+    expect(springQuartermaster(s, w).ok).toBe(true);
+    expect(s.encounter?.trailStep).toBe("quartermaster");
+    winFight(s);
+    expect(hasLead(s, "quartermaster")).toBe(true);
+    expect(reputation(s, "helm")).toBeLessThanOrEqual(-30);
+
+    // 4. The ghost ship, and the salvagers alongside her.
+    s.location = { kind: "space", systemId: p.ghost, pos: { x: 2, y: 0 }, orbiting: null };
+    expect(boardGhostShip(s, w).ok).toBe(true);
+    expect(s.encounter?.raiderName).toMatch(/salvage/);
+    winFight(s);
+    expect(hasLead(s, "log")).toBe(true);
+
+    // 5. The reserve: land in the log's region and raise it.
+    s.location = { kind: "space", systemId: p.hoard.systemId, pos: { x: 0, y: 0 }, orbiting: p.hoard.bodyId };
+    if (!s.scannedBodies.includes(p.hoard.bodyId)) s.scannedBodies.push(p.hoard.bodyId);
+    s.ship.fuel = 60;
+    expect(landingBlockers(s, w, p.hoard.region)).toEqual([]);
+    expect(land(s, w, p.hoard.region).ok).toBe(true);
+    const before = s.credits;
+    const r = raiseHoard(s, w);
+    expect(r.ok).toBe(true);
+    expect(s.ending?.id).toBe("infamy");
+    expect(s.credits - before).toBe(HOARD_VALUE);
+    expect(s.ending?.report.hoard).toBe(HOARD_VALUE);
+  });
+
+  it("breaking off from the salvagers leaves the ghost ship for another try", () => {
+    const SEED = 42;
+    const w = new World(SEED);
+    const s = newGame({ seed: SEED });
+    const p = trailPlaces(w)!;
+    s.ship.hull = "corsair";
+    s.infamy = { leads: [{ id: "story", t: 0 }, { id: "charts", t: 0 }, { id: "quartermaster", t: 0 }] };
+    s.location = { kind: "space", systemId: p.ghost, pos: { x: 2, y: 0 }, orbiting: null };
+    expect(boardGhostShip(s, w).ok).toBe(true);
+    for (let t = 0; t < 40 && s.encounter; t++) combatTurn(s, { helm: "open", guns: "hull", engineering: "shields", comms: "quiet" });
+    if (!hasLead(s, "log")) {
+      expect(s.encounter).toBeUndefined();
+      expect(boardGhostShip(s, w).ok).toBe(true);
+    }
+  });
+});

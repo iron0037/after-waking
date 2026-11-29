@@ -577,6 +577,17 @@
         1344,
         768
       ]
+    },
+    {
+      "id": "ending-infamy",
+      "prompt": "On a barren gray moon under a black sky full of stars, a small crew in worn spacesuits has dug open a hollow beneath a cairn of piled stones; inside, stacked bars of glowing amber crystal stamped with an old seal spill light onto their faces. Behind them a lean, dark, angular raider starship with red running lights sits on its landing legs. Triumphant, secretive, a treasure found. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_prompt": "On a barren gray moon under a black sky full of stars, a small crew in worn spacesuits has dug open a hollow beneath a cairn of piled stones; inside, stacked bars of glowing amber crystal stamped with an old seal spill light onto their faces. Behind them a lean, dark, angular raider starship with red running lights sits on its landing legs. Triumphant, secretive, a treasure found. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "seed": 9404,
+      "width": 1216,
+      "height": 832,
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false
     }
   ]
 }

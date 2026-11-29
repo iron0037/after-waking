@@ -52,7 +52,7 @@ import {
 import { useSession, type GameSession } from "../session";
 import { RescuePanel } from "../Rescue";
 import { HuntDialog, HuntReport, huntWarned, OutlawRescue, runHunt } from "../Piracy";
-import { breakoutBlockers, breakoutHere, hasRealGuns, huntBlockers, startBreakout, weekOdds } from "../../sim";
+import { boardGhostShip, breakoutBlockers, breakoutHere, ghostHere, hasRealGuns, huntBlockers, quartermasterHere, searchWreck, springQuartermaster, startBreakout, weekOdds, WRECK_SEARCH_HOURS, wreckHere } from "../../sim";
 import { DeepSweepPanel } from "../DeepSweep";
 import { Canvas } from "../Canvas";
 import { drawOrrery, type FlightOverlay, type HitTarget, type Route } from "./system/draw";
@@ -596,6 +596,44 @@ function SystemScreen({ session, systemId }: { session: GameSession; systemId: s
                         onClick: () => {
                           if (confirm("Attack a Helm patrol station? Helm will treat you as an outlaw for this.")) session.act((s, w) => startBreakout(s, w));
                         },
+                      },
+                    ]
+                  : []),
+                // Harrow's trail (AW-297): the tender's wreck, the quartermaster's station, the ghost ship.
+                ...(wreckHere(state, world)
+                  ? [
+                      {
+                        id: "wreck",
+                        icon: "scan" as const,
+                        label: "Search the tender's wreck",
+                        detail: `Harrow's tender is out here somewhere, gutted. Finding her and going through what's left takes ${WRECK_SEARCH_HOURS} hours.`,
+                        onClick: () => session.act((s, w) => searchWreck(s, w)),
+                      },
+                    ]
+                  : []),
+                ...(quartermasterHere(state, world)
+                  ? [
+                      {
+                        id: "quartermaster",
+                        icon: "hunt" as const,
+                        tone: "danger" as const,
+                        label: "Spring the quartermaster",
+                        detail: "Come in over the patrol station for Ivo Brandt. Its cutter will fight. Helm will know who did it.",
+                        onClick: () => {
+                          if (confirm("Attack a Helm patrol station? Helm will treat you as an outlaw for this.")) session.act((s, w) => springQuartermaster(s, w));
+                        },
+                      },
+                    ]
+                  : []),
+                ...(ghostHere(state, world)
+                  ? [
+                      {
+                        id: "ghost",
+                        icon: "hunt" as const,
+                        tone: "danger" as const,
+                        label: "Close with the Long Goodbye",
+                        detail: "Harrow's ship drifts somewhere in this system. Whoever else is out here looking for her won't want company.",
+                        onClick: () => session.act((s, w) => boardGhostShip(s, w)),
                       },
                     ]
                   : []),
