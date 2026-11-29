@@ -5,7 +5,7 @@
  */
 import { COMMODITIES, type CommodityId } from "../data/commodities";
 import { CLAN_NAMES, UPGRADES, type Upgrade } from "../data/ship";
-import { fuelPriceFor, sellCargo, yardStatus } from "./actions";
+import { fuelPriceFor, sellableTonnes, sellCargo, yardStatus } from "./actions";
 import { blackMarketGear, blackMarketPrice, FENCE_RATE } from "./den";
 import { upgradeUnlocked } from "./research";
 import { upgradePriceFor } from "./clan";
@@ -146,6 +146,19 @@ export function sellAtOutpost(state: GameState, world: World, id: CommodityId, t
   if (clanRefuses(state, o.clan)) return fail(`The ${CLAN_NAMES[o.clan]} won't trade with you.`);
   if (!(state.ship.cargo[id] ?? 0)) return fail(`No ${COMMODITIES[id].name.toLowerCase()} aboard.`);
   return sellCargo(state, id, tonnes, outpostBuyRate(o));
+}
+
+/** Sell everything aboard that no delivery contract needs, at this outpost's rate (AW-306). */
+export function sellHoldAtOutpost(state: GameState, world: World): Result<number> {
+  let total = 0;
+  for (const id of Object.keys(state.ship.cargo) as CommodityId[]) {
+    const t = sellableTonnes(state, id);
+    if (t <= 0.05) continue;
+    const r = sellAtOutpost(state, world, id, t);
+    if (!r.ok) return total > 0 ? ok(total) : r;
+    total += r.value;
+  }
+  return total > 0 ? ok(total) : fail("Nothing aboard to sell.");
 }
 
 /** Is this gear's only obstacle its makers' opinion of you? The black market sells it anyway. */

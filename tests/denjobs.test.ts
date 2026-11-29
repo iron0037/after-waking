@@ -162,3 +162,20 @@ describe("a den's board (AW-305)", () => {
     }
   });
 });
+
+describe("a den's black market (AW-306)", () => {
+  it("sells the whole hold at the fence's rate, keeping what a delivery contract needs", async () => {
+    const { sellHoldAtOutpost, sellPrice, FENCE_RATE } = await import("../src/sim");
+    const { s, w } = atDen();
+    s.ship.cargo = { copper: 10, platinum: 4 };
+    s.contracts = [...(s.contracts ?? []), { id: "d1", clan: "exchange", kind: "deliver", title: "", text: "", commodity: "platinum", tonnes: 3, reward: 1, durationDays: 30, deadline: null, status: "active" } as Contract];
+    const before = s.credits;
+    const expectCopper = 10 * sellPrice(s.market, "copper") * FENCE_RATE;
+    const r = sellHoldAtOutpost(s, w);
+    expect(r.ok).toBe(true);
+    expect(s.ship.cargo.copper ?? 0).toBeLessThan(0.05);
+    expect(s.ship.cargo.platinum).toBeCloseTo(3);
+    expect(s.credits).toBeGreaterThan(before + expectCopper * 0.5);
+    expect(sellHoldAtOutpost(s, w).ok).toBe(false);
+  });
+});

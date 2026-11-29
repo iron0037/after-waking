@@ -200,7 +200,7 @@ export function Hub({ session }: { session: GameSession }) {
 
 // --- market ------------------------------------------------------------------------------
 
-function Trend({ mult }: { mult: number }) {
+export function Trend({ mult }: { mult: number }) {
   const change = Math.round((mult - 1) * 100);
   if (change === 0) return <span class="muted">0%</span>;
   return change > 0 ? <span class="good">▲{change}%</span> : <span class="danger">▼{-change}%</span>;

@@ -7,24 +7,24 @@ import { useEffect, useState } from "preact/hooks";
 import { CLAN_NAMES } from "../../data/ship";
 import { currentOutpost, OUTPOST_TYPES, outpostTitle, type Outpost } from "../../sim";
 import { useSession, type GameSession } from "../session";
-import { DenHall, DenRepairs, OutpostDepart, OutpostFuel, OutpostJobs, OutpostShop, OutpostTrade } from "./surface/OutpostPanel";
+import { DenHall, DenRepairs, OutpostDepart, OutpostJobs, OutpostMarket, OutpostShop } from "./surface/OutpostPanel";
 import { ShipsPanel } from "./Ships";
 import "./hub.css";
 
-type OutpostTab = "jobs" | "fuel" | "shipyard" | "trade" | "crew" | "depart";
+type OutpostTab = "jobs" | "market" | "shipyard" | "crew" | "depart";
 
 const TAB_LABEL: Record<OutpostTab, string> = {
   jobs: "Jobs",
-  fuel: "Fuel",
+  market: "Market",
   shipyard: "Shipyard",
-  trade: "Trading post",
   crew: "Hiring hall",
   depart: "Depart",
 };
 
-/** A den calls its trading post the fence (AW-297). */
+/** A den's market is the black market (AW-306); an outpost that buys no cargo only sells fuel. */
 function tabLabel(o: Outpost, t: OutpostTab): string {
-  return t === "trade" && o.clan === "freebooters" ? "The fence" : TAB_LABEL[t];
+  if (t !== "market") return TAB_LABEL[t];
+  return o.clan === "freebooters" ? "Black market" : o.clan === "exchange" ? "Market" : "Fuel";
 }
 
 /**
@@ -34,7 +34,7 @@ function tabLabel(o: Outpost, t: OutpostTab): string {
  */
 function tabsFor(o: Outpost): OutpostTab[] {
   const den = o.clan === "freebooters";
-  return [...(o.clan === "exchange" || den ? (["trade"] as const) : []), "fuel", "shipyard", ...(den ? (["crew"] as const) : []), "jobs", "depart"];
+  return ["market", "shipyard", ...(den ? (["crew"] as const) : []), "jobs", "depart"];
 }
 
 export function OutpostHub({ session }: { session: GameSession }) {
@@ -91,13 +91,11 @@ export function OutpostHub({ session }: { session: GameSession }) {
       </header>
       <div class="hub-body">
         {/* The small counters sit in a panel; the jobs, the shipyard and departure are laid out as on the Intrepid (AW-301). */}
-        {(tab === "fuel" || tab === "trade" || tab === "crew") && (
-          <section class="panel outpost-hub-pane">
-            <h2>{tabLabel(o, tab)}</h2>
-            {tab === "fuel" && <OutpostFuel session={session} />}
-            {tab === "trade" && <OutpostTrade session={session} outpost={o} />}
-            {tab === "crew" && <DenHall session={session} outpost={o} />}
-          </section>
+        {tab === "market" && <OutpostMarket session={session} outpost={o} />}
+        {tab === "crew" && (
+          <div class="hub-crew">
+            <DenHall session={session} outpost={o} />
+          </div>
         )}
         {tab === "jobs" && <OutpostJobs session={session} outpostId={o.id} />}
         {tab === "shipyard" && (

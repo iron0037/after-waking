@@ -21,6 +21,7 @@ import {
   type World,
 } from "../../../sim";
 import { BODY_COLOR, UI } from "../../palette";
+import { drawOutpostIcon } from "../../OutpostIcon";
 import { bodySprite, SPRITE_MIN_RADIUS, spriteSize } from "./planetArt";
 import { discRadius, makeProjection, moonOrbitPx, type Projection, type ViewState } from "./projection";
 import { FONT, fmtAU, rgba, shade, shortKind } from "./util";
@@ -63,6 +64,8 @@ export interface Scene {
   /** Exploration progress per body, and active contracts that still have work there. */
   progress: Map<string, BodyProgress>;
   targets: Map<string, Contract[]>;
+  /** Worlds with a clan outpost the captain knows of (AW-306): a dome badge just above it. */
+  outposts?: Set<string>;
   /** The Covenant's missing world: the empty orbit to draw faintly (AU), while that errand is active here. */
   ghostAU?: number | null;
   /** Landing rings (AW-247): each scanned body's tier, while the overlay is on. */
@@ -117,6 +120,7 @@ export function drawOrrery(ctx: CanvasRenderingContext2D, w: number, h: number, 
     // The exploration ring steps out to make room for a landing ring.
     if (prog && prog.regionsVisited > 0) drawProgressRing(ctx, p, r + (scene.landing ? 2 : 0), prog.explored);
     if (scene.targets.has(b.id)) drawContractMark(ctx, p, r);
+    if (scene.outposts?.has(b.id)) drawOutpostIcon(ctx, p.x, p.y - r - 12, 9);
     // Moons are small and crowd their parent, so give them a generous click target.
     hits.push({ id: b.id, x: p.x, y: p.y, r: b.parentId ? Math.max(r + 5, 13) : Math.max(r, 6) });
   }

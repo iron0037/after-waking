@@ -456,6 +456,7 @@ function SystemScreen({ session, systemId }: { session: GameSession; systemId: s
       heading: headingRef.current,
       progress,
       targets,
+      outposts: new Set(outpostsByBody.keys()),
       ghostAU,
       landing: landingRings ? tiers : null,
     });

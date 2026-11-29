@@ -5,15 +5,19 @@
  * The services live on the outpost's own full-screen hub (AW-256, src/ui/screens/OutpostHub.tsx); the
  * surface panel shows only a summary, and the action rail has "Enter".
  */
-import { COMMODITIES, type CommodityId } from "../../../data/commodities";
+import { COMMODITIES, CONC_IDS, GAS_IDS, ORE_IDS, type CommodityId } from "../../../data/commodities";
 import { CLAN_NAMES } from "../../../data/ship";
 import { useState } from "preact/hooks";
 import { UPGRADE_CATEGORY_NAMES, type UpgradeCategory } from "../../../data/ship";
-import { ContractCard, YARD_FILTERS, type YardFilter } from "../Hub";
+import { ContractCard, Trend, YARD_FILTERS, type YardFilter } from "../Hub";
 import { damageSummary } from "../../format";
 import {
   buyOutpostFuel,
   cargoTonnes,
+  crewBonuses,
+  reservedCargo,
+  sellableTonnes,
+  sellHoldAtOutpost,
   DAY,
   OUTPOST_INSTALL_DAYS,
   restAtOutpost,
@@ -41,7 +45,7 @@ import {
 } from "../../../sim";
 import { cr, tonnes } from "../../format";
 import { Section } from "../../Section";
-import { RecruitCard } from "../../Crew";
+import { RecruitCard, Roster } from "../../Crew";
 import type { GameSession } from "../../session";
 
 /**
@@ -113,33 +117,120 @@ export function OutpostFuel({ session }: { session: GameSession }) {
   );
 }
 
-/** The Exchange's trading post: buys the hold at a discount to the Intrepid. */
-export function OutpostTrade({ session, outpost }: { session: GameSession; outpost: Outpost }) {
+/**
+ * An outpost's market (AW-306), laid out as the Intrepid's: a buyer's table for every ore and gas, then the fuel
+ * counter. At a den it's the black market (the fence); at the Exchange's trading post, a market. Others sell fuel only.
+ */
+export function OutpostMarket({ session, outpost }: { session: GameSession; outpost: Outpost }) {
   const { state } = session;
-  const rate = outpostBuyRate(outpost);
-  const cargo = (Object.entries(state.ship.cargo) as [CommodityId, number][]).filter(([, t]) => t > 0.05);
+  const stats = effectiveStats(state);
+  const buys = outpost.clan === "exchange" || outpost.clan === "freebooters";
+  const den = outpost.clan === "freebooters";
+  const rate = outpostBuyRate(outpost) * crewBonuses(state).salePrice;
+  const cargo = state.ship.cargo;
+  const held = cargoTonnes(cargo);
+  const reserved = reservedCargo(state);
+  const ids = [...ORE_IDS, ...GAS_IDS, ...CONC_IDS];
+  const sellable = ids.reduce((sum, id) => sum + sellableTonnes(state, id), 0);
+  const estimate = ids.reduce((sum, id) => sum + sellableTonnes(state, id) * sellPrice(state.market, id) * rate, 0);
+  const row = (id: CommodityId) => {
+    const have = cargo[id] ?? 0;
+    const aboard = have > 0.05;
+    const p = sellPrice(state.market, id) * rate;
+    const free = sellableTonnes(state, id);
+    const kept = Math.min(have, reserved[id] ?? 0);
+    return (
+      <tr key={id}>
+        <td>
+          <span class="swatch" style={{ background: COMMODITIES[id].color }} />
+          <span class="hub-name" title={COMMODITIES[id].blurb}>
+            {COMMODITIES[id].name}
+          </span>
+        </td>
+        <td class="num">
+          {aboard ? tonnes(have) : <span class="muted">-</span>}
+          {aboard && kept > 0.05 && <div class="accent small">{tonnes(kept)} for contract</div>}
+        </td>
+        <td class="num">{cr(p)}</td>
+        <td class="num">
+          <Trend mult={state.market.mult[id]} />
+        </td>
+        <td class="num">{aboard ? cr(have * p) : <span class="muted">-</span>}</td>
+        <td class="num">
+          <button
+            class="btn"
+            disabled={free <= 0.05}
+            title={!aboard ? "None aboard" : free <= 0.05 ? "All of it is held for a delivery contract." : `Sell ${tonnes(free)}`}
+            onClick={() => session.act((s, w) => sellAtOutpost(s, w, id, sellableTonnes(s, id)))}
+          >
+            Sell
+          </button>
+        </td>
+      </tr>
+    );
+  };
+  const concAboard = CONC_IDS.some((id) => (cargo[id] ?? 0) > 0.05);
   return (
-    <>
-      <p class="muted small">
-        {outpost.clan === "freebooters" ? "The fence takes anything and asks nothing" : "Buys cargo"}, at {Math.round(rate * 100)}% of the Intrepid's price.
-      </p>
-      {cargo.length === 0 ? (
-        <p class="muted small">The hold is empty.</p>
-      ) : (
-        <ul class="outpost-list">
-          {cargo.map(([id, t]) => (
-            <li key={id}>
-              <span>
-                {COMMODITIES[id].name} <span class="muted">{tonnes(t)}, about {cr(Math.round(t * sellPrice(state.market, id) * rate))}</span>
-              </span>
-              <button class="btn small" onClick={() => session.act((s, w) => sellAtOutpost(s, w, id))}>
-                Sell
-              </button>
-            </li>
-          ))}
-        </ul>
+    <div class="hub-grid">
+      {buys && (
+        <section class="panel hub-wide">
+          <div class="hub-section-head">
+            <h2>{den ? "The fence" : "Ore & gas buyers"}</h2>
+            <span class="muted">
+              Hold: {tonnes(held)} / {tonnes(stats.cargoCapacityT)}
+            </span>
+          </div>
+          <p class="muted small">
+            {den ? "Takes anything and asks nothing" : "Buys cargo"}, at {Math.round(outpostBuyRate(outpost) * 100)}% of the Intrepid's price.
+          </p>
+          <table class="data">
+            <thead>
+              <tr>
+                <th>Commodity</th>
+                <th class="num">Aboard</th>
+                <th class="num">Price / t</th>
+                <th class="num">vs. base</th>
+                <th class="num">Hold value</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="hub-subhead">
+                <th colSpan={6}>Ores</th>
+              </tr>
+              {ORE_IDS.map(row)}
+              <tr class="hub-subhead">
+                <th colSpan={6}>Gases</th>
+              </tr>
+              {GAS_IDS.map(row)}
+              {concAboard && (
+                <>
+                  <tr class="hub-subhead">
+                    <th colSpan={6}>Concentrates</th>
+                  </tr>
+                  {CONC_IDS.map(row)}
+                </>
+              )}
+            </tbody>
+          </table>
+          <div class="hub-actions">
+            <button class="btn primary" disabled={sellable <= 0.05} onClick={() => session.act((s, w) => sellHoldAtOutpost(s, w))}>
+              Sell entire hold
+            </button>
+            <span class="muted">
+              {sellable > 0.05 ? `about ${cr(estimate)}` : held > 0.05 ? "Everything aboard is held for delivery contracts." : "The hold is empty."}
+            </span>
+          </div>
+        </section>
       )}
-    </>
+      <section class="panel">
+        <h2>Plicite fuel</h2>
+        <OutpostFuel session={session} />
+        <div class={`bar hub-fuelbar ${state.ship.fuel < stats.fuelCapacity * 0.25 ? "warn" : ""}`}>
+          <span style={{ width: `${Math.min(100, (state.ship.fuel / stats.fuelCapacity) * 100)}%` }} />
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -173,7 +264,7 @@ export function OutpostShop({ session, outpost }: { session: GameSession; outpos
     <section class="hub-upgrades yard-full">
       <p class="muted small hub-upkeep-note">
         {den
-          ? "The black market: rover gear and ship weapons and armor from every clan's yards, at a markup and no questions about whose, and the dens' own heavy gear."
+          ? "Under the counter: rover gear and ship weapons and armor from every clan's yards, at a markup and no questions about whose, and the dens' own heavy gear."
           : `A few of the ${CLAN_NAMES[outpost.clan]}'s own fittings.`}{" "}
         Fitted on the spot: {OUTPOST_INSTALL_DAYS} days, while the ship waits. Installed gear costs upkeep, as at the Intrepid.
       </p>
@@ -269,6 +360,10 @@ export function DenHall({ session, outpost }: { session: GameSession; outpost: O
   const recruits = denRecruits(state, outpost);
   return (
     <>
+      <Section id="den-roster" title="Your crew" level={2}>
+        <Roster session={session} />
+      </Section>
+      <Section id="den-hall" title="Hiring hall" level={2} summary={`${recruits.length} looking for a berth`}>
       <p class="muted small crew-note">
         Hands who've flown with the Freebooters, looking for a berth. The pool turns over in{" "}
         <span class="accent">{formatDuration(denPoolTurnsAt(state) - state.time)}</span>. Signing someone replaces the officer at that station.
@@ -282,6 +377,7 @@ export function DenHall({ session, outpost }: { session: GameSession; outpost: O
       ) : (
         <p class="muted">Nobody's looking for a berth right now.</p>
       )}
+      </Section>
     </>
   );
 }
@@ -327,7 +423,7 @@ export function OutpostDepart({ session, outpost }: { session: GameSession; outp
           <li class={fuelOk ? "good" : "accent"}>
             <span class="mark">{fuelOk ? "✔" : "!"}</span>
             Fuel {state.ship.fuel.toFixed(1)} / {stats.fuelCapacity}
-            {!fuelOk && <span class="muted"> (under half a tank; the Fuel tab sells plicite)</span>}
+            {!fuelOk && <span class="muted"> (under half a tank: top up before you go)</span>}
           </li>
           {hurt && (
             <li class="accent">
