@@ -229,6 +229,10 @@ export function ShipStatus({ session, onClose }: { session: GameSession; onClose
               <dd>
                 {stats.drillMaxDepthM} m, {stats.drillRateTph} t/h
               </dd>
+              <dt title="In-system travel: how fast burns between worlds and to the system edge go">Cruise</dt>
+              <dd>{stats.cruiseSpeedC.toFixed(2)} c</dd>
+              <dt title="Fold range: how far one fold reaches">Fold</dt>
+              <dd>{stats.foldRangeLy} ly</dd>
             </dl>
             <h3>Combat</h3>
             <dl class="kv">
@@ -250,6 +254,11 @@ export function ShipStatus({ session, onClose }: { session: GameSession; onClose
               <dd>{fight.kinetic > 0 ? `${fight.kinetic} per hit` : "none"}</dd>
               <dt>Shields</dt>
               <dd>{fight.shields > 0 ? `${fight.shields} per turn` : "none"}</dd>
+              <dt title="Battle speed: wins the contests to close or open the range, to run from a fight or to run a ship down. The stock freighter is 1.0; drive damage slows it.">Speed</dt>
+              <dd>
+                {fight.speed.toFixed(2)}
+                {fight.damage.drives > 0 && fight.damage.drives < 100 ? <span class="muted small"> (drives damaged: slower)</span> : null}
+              </dd>
             </dl>
             {hurt && <p class="small accent">Battle damage: {hurt}. The Shipyard aboard the Intrepid repairs it.</p>}
             <h3>Installed</h3>

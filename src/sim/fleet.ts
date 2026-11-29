@@ -66,6 +66,35 @@ export function fleet(state: GameState): ShipState[] {
   return [state.ship, ...(state.berthed ?? [])];
 }
 
+/** Names are short and unique within the fleet (AW-302). */
+export const SHIP_NAME_MAX = 32;
+
+/** Why a ship can't take this name (null if it can). `except` is the ship being renamed. */
+export function shipNameProblem(state: GameState, name: string, except?: ShipState): string | null {
+  const n = name.trim();
+  if (!n) return "A ship needs a name.";
+  if (n.length > SHIP_NAME_MAX) return `Keep it under ${SHIP_NAME_MAX} characters.`;
+  if (fleet(state).some((s) => s !== except && s.name.toLowerCase() === n.toLowerCase())) return `You already have a ship called the ${n}.`;
+  return null;
+}
+
+/** Rename a ship you own: the one in use (index null) or a berthed one. */
+export function renameShip(state: GameState, index: number | null, name: string): Result<string> {
+  const ship = index === null ? state.ship : state.berthed?.[index];
+  if (!ship) return fail("No such ship.");
+  const problem = shipNameProblem(state, name, ship);
+  if (problem) return fail(problem);
+  const was = ship.name;
+  ship.name = name.trim();
+  log(state, "info", `The ${was} is the ${ship.name} now. The crew painted her new name over the old.`);
+  return ok(ship.name);
+}
+
+/** The name a new ship of this class would get unless the captain picks one. */
+export function suggestedShipName(state: GameState, hull: Hull): string {
+  return defaultName(state, hull);
+}
+
 function defaultName(state: GameState, hull: Hull): string {
   const used = new Set(fleet(state).map((s) => s.name));
   const free = hull.names.find((n) => !used.has(n));
@@ -104,6 +133,8 @@ export function berthedHere(state: GameState, ship: ShipState): boolean {
 export function buyHull(state: GameState, id: HullId, name?: string): Result<ShipState> {
   const blockers = hullBlockers(state, id);
   if (blockers.length > 0) return fail(blockers[0]!);
+  const named = name?.trim() ? shipNameProblem(state, name) : null;
+  if (named) return fail(named);
   const hull = HULLS_BY_ID.get(id)!;
   const vendor = hull.vendor!;
   const price = hullPrice(state, hull);

@@ -8,6 +8,8 @@ import {
   berthedHere,
   berthName,
   buyHull,
+  renameShip,
+  suggestedShipName,
   commandBlockers,
   commandShip,
   effectiveStats,
@@ -36,6 +38,8 @@ const ROWS: Row[] = [
   { label: "Fuel", value: (s) => s.fuelCapacity, show: (v) => `${v}` },
   { label: "Fold", value: (s) => s.foldRangeLy, show: (v) => `${v} ly` },
   { label: "Cruise", value: (s) => s.cruiseSpeedC, show: (v) => `${v.toFixed(2)} c` },
+  // Battle speed (AW-304): the contests to close, open, run and chase. Not the same as cruise.
+  { label: "Battle speed", value: (s) => s.combatSpeed, show: (v) => v.toFixed(2) },
   { label: "Mass", value: (s) => s.hullMassT, show: (v) => tonnes(v), higherIsBetter: false },
   { label: "Hull", value: (s) => s.combatHull, show: (v) => `${v}` },
   { label: "Guns", value: (s) => s.laserDmg + s.kineticDmg, show: (v) => `${v}` },
@@ -120,6 +124,16 @@ function ShipCard({ session, ship, index }: { session: GameSession; ship: ShipSt
       <Sprite hull={hull} />
       <div class="hub-card-head">
         <strong>{ship.name}</strong>
+        <button
+          class="btn small ship-rename"
+          title="Give her a new name"
+          onClick={() => {
+            const name = prompt(`Rename the ${ship.name}:`, ship.name);
+            if (name !== null && name.trim() !== ship.name) session.act((s) => renameShip(s, index, name));
+          }}
+        >
+          Rename
+        </button>
         {index === null ? (
           <span class="tag good">In use</span>
         ) : (
@@ -207,7 +221,16 @@ function HullCard({ session, hull }: { session: GameSession; hull: Hull }) {
           </li>
         ))}
       </ul>
-      <button class="btn" disabled={blockers.length > 0} title={blockers[0] ?? `Buy for ${cr(price)}. She's berthed here, fueled.`} onClick={() => session.act((s) => buyHull(s, hull.id))}>
+      <button
+        class="btn"
+        disabled={blockers.length > 0}
+        title={blockers[0] ?? `Buy for ${cr(price)}. She's berthed here, fueled.`}
+        onClick={() => {
+          // Name her (AW-302): the class's next name to start, or the captain's own.
+          const name = prompt(`Name your new ${hull.name.toLowerCase()}:`, suggestedShipName(state, hull));
+          if (name !== null) session.act((s) => buyHull(s, hull.id, name));
+        }}
+      >
         Buy
       </button>
       {blockers.length > 0 && <div class="muted small">{blockers[0]}</div>}
