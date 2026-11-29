@@ -4,13 +4,13 @@ The prompts live in tools/audio/sfx.json: one entry per sound, with its text pro
 Each take is written to tools/audio/output/<id>/<id>-<seed>.ogg for listening; the one picked for the
 game is copied into public/assets/sfx/ by hand (the same way art is chosen from tools/art/output).
 
-Runs in its own venv on E: (model in E:/StableAudio/models/stable-audio-open-1.0, diffusers format).
+Runs in its own venv (model in <STABLE_AUDIO_HOME>/models/stable-audio-open-1.0, diffusers format; see tools/local_paths.py).
 Don't run it alongside MOSS or the SD WebUI: they share the 8 GB GPU.
 
-    E:/StableAudio/.venv/Scripts/python tools/audio/sfx.py creature-chirp
-    E:/StableAudio/.venv/Scripts/python tools/audio/sfx.py creature-chirp creature-growl --seeds 1 2 3
-    E:/StableAudio/.venv/Scripts/python tools/audio/sfx.py --prompt "a metal door slams" --seconds 3
-    E:/StableAudio/.venv/Scripts/python tools/audio/sfx.py --manifest music.json music-intrepid
+    <STABLE_AUDIO_HOME>/.venv/Scripts/python tools/audio/sfx.py creature-chirp
+    <STABLE_AUDIO_HOME>/.venv/Scripts/python tools/audio/sfx.py creature-chirp creature-growl --seeds 1 2 3
+    <STABLE_AUDIO_HOME>/.venv/Scripts/python tools/audio/sfx.py --prompt "a metal door slams" --seconds 3
+    <STABLE_AUDIO_HOME>/.venv/Scripts/python tools/audio/sfx.py --manifest music.json music-intrepid
         # the soundtrack's takes (AW-274): tools/audio/music.json, same format
 
 License: Stability AI Community License. Re-check its terms before shipping anything it made.
@@ -22,6 +22,9 @@ import json
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from local_paths import tool_home  # noqa: E402
+
 import numpy as np
 import soundfile as sf
 import torch
@@ -30,7 +33,7 @@ from diffusers import StableAudioPipeline
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = Path(__file__).resolve().parent / "sfx.json"
 OUT = Path(__file__).resolve().parent / "output"
-MODEL = Path("E:/StableAudio/models/stable-audio-open-1.0")
+MODEL = tool_home("stable_audio") / "models" / "stable-audio-open-1.0"
 NEGATIVE = "low quality, distorted, clipping, music, speech, voices"
 
 

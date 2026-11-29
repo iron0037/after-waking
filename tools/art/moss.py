@@ -3,8 +3,8 @@
 MOSS follows layout and composition far better than SDXL; use it for anything that isn't a
 single small sprite. Runs inside the MOSS-Image venv (4-bit, fits an 8 GB GPU):
 
-    E:/MOSS-Image/.venv/Scripts/python tools/art/moss.py intrepid --seeds 1 2 3 --size 1280 512
-    E:/MOSS-Image/.venv/Scripts/python tools/art/moss.py intro-1 intro-2 --seeds 1 2 --size 1344 768
+    <MOSS_HOME>/.venv/Scripts/python tools/art/moss.py intrepid --seeds 1 2 3 --size 1280 512
+    <MOSS_HOME>/.venv/Scripts/python tools/art/moss.py intro-1 intro-2 --seeds 1 2 --size 1344 768
 
 The prompt comes from manifest.json ("moss_prompt", falling back to "prompt"). Outputs land in
 tools/art/output/<id>/moss-<seed>-raw.png and moss-<seed>.png (processed).
@@ -16,8 +16,11 @@ import json
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from local_paths import tool_home  # noqa: E402
+
 ART = Path(__file__).resolve().parent
-MOSS_ROOT = Path("E:/MOSS-Image")
+MOSS_ROOT = tool_home("moss")
 sys.path.insert(0, str(MOSS_ROOT))
 sys.path.insert(0, str(ART))
 

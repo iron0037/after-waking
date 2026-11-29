@@ -4,7 +4,7 @@ Takes come from tools/audio/output/<id>/<id>-<seed>.ogg (sfx.py --manifest music
 public/assets/music/<id>.ogg. Each take's tail is crossfaded (equal power) into its head, so the loop point
 can't be heard; then the cues are matched in loudness (overall RMS), with a soft tanh limiter under -1 dBFS.
 
-    E:/StableAudio/.venv/Scripts/python tools/audio/master_music.py music-title:2 music-combat:1:-2
+    <STABLE_AUDIO_HOME>/.venv/Scripts/python tools/audio/master_music.py music-title:2 music-combat:1:-2
     (id:seed, with an optional :+dB/-dB to set one cue apart from the rest)
 """
 from __future__ import annotations

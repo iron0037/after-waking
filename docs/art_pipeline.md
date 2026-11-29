@@ -1,8 +1,8 @@
 # Art Pipeline — Draft 1
 
-## Stable Diffusion WebUI (A1111 v1.10, `E:\StableFusion\stable-diffusion-webui`)
+## Stable Diffusion WebUI (A1111 v1.10, installed locally)
 
-**Hardware:** RTX 3060 Ti with 8 GB VRAM and 16 GB system RAM. SDXL needs `--medvram-sdxl` on this machine.
+**Hardware:** a GPU with 8 GB VRAM and 16 GB system RAM. SDXL needs `--medvram-sdxl` on this machine.
 
 **Pixel Art XL is a LoRA, not a checkpoint.** `pixel-art-xl-v1.1.safetensors` is 170 MB. It modifies an SDXL base model and doesn't work on its own. Required setup:
 
@@ -50,7 +50,7 @@ Image-to-image keeps the outline, so it won't add parts outside it. For the land
 - Recorded seeds, so each asset can be regenerated.
 - Every asset is defined in a manifest (`assets/manifest.yaml`: id, prompt, seed, size, post-process steps). A script calls the WebUI API (`/sdapi/v1/txt2img`) and writes the outputs.
 
-## MOSS-Image (`E:\MOSS-Image`)
+## MOSS-Image (`<MOSS_HOME>`)
 - A 5B DiT text-to-image model with a Qwen text encoder; Apache-2.0 weights. It's strong at layout and in-image text, which makes it a candidate for title screens, UI mockups and concept art.
 - The full bf16 weights are about 27 GB, beyond this GPU. It runs through `run_lowvram.py` with NF4 quantization and CPU offload.
 - Launch on port 7870, so it doesn't collide with the SD WebUI on 7860. Don't run both at the same time: they compete for 8 GB of VRAM.
@@ -64,7 +64,7 @@ Image-to-image keeps the outline, so it won't add parts outside it. For the land
 ## The Return ending's cinematic (AW-277)
 - Nine panels, `ret-1` … `ret-8c` in `tools/art/manifest.json`, rendered with MOSS at 1344×768 like the intro (seed 1, except ret-2 at seed 3: seed 1 put garbled lettering on a banner). They live in `public/assets/ending-return/`.
 - Script, speakers, voices, chords and motion are in `src/data/ending-return.json`. Scenes marked `"when": "covenant"` replace the plain coda for a captain with 3+ Covenant clues.
-- Voices: `E:/Kokoro/.venv/Scripts/python tools/audio/narrate.py --script src/data/ending-return.json --out public/assets/ending-return`. The narrator is bf_emma; the council is bm_george, launch control am_michael, navigation af_sarah, and the eldest listener bf_isabella.
+- Voices: `<KOKORO_HOME>/.venv/Scripts/python tools/audio/narrate.py --script src/data/ending-return.json --out public/assets/ending-return`. The narrator is bf_emma; the council is bm_george, launch control am_michael, navigation af_sarah, and the eldest listener bf_isabella.
 
 ## The Awaken ending's cinematic (AW-277)
 - Ten scenes on nine panels, `awk-1` … `awk-10` in `tools/art/manifest.json` (awk-6, the status panel, plays twice), rendered with MOSS at 1344×768, seed 1. They live in `public/assets/ending-awaken/`.
@@ -73,8 +73,8 @@ Image-to-image keeps the outline, so it won't add parts outside it. For the land
 - Both endings open with their cinematic and can be watched again from the ending card.
 - The player is `src/ui/Cinematic.tsx`, shared with the intro.
 
-## Voice: Kokoro (`E:\Kokoro`)
-- Kokoro-82M, a small open (Apache-2.0) text-to-speech model, run through `kokoro-onnx` on the CPU. The venv is `E:\Kokoro\.venv`, and the models are in `E:\Kokoro\models` (`kokoro-v1.0.onnx`, `voices-v1.0.bin`), outside the repo.
-- `E:/Kokoro/.venv/Scripts/python tools/audio/narrate.py` renders every intro line to `public/assets/intro/vo-<n>.ogg` (Ogg Vorbis, padded, normalised to −1 dBFS). `--only N` re-renders one line.
+## Voice: Kokoro (`<KOKORO_HOME>`)
+- Kokoro-82M, a small open (Apache-2.0) text-to-speech model, run through `kokoro-onnx` on the CPU. The venv is `<KOKORO_HOME>\.venv`, and the models are in `<KOKORO_HOME>\models` (`kokoro-v1.0.onnx`, `voices-v1.0.bin`), outside the repo.
+- `<KOKORO_HOME>/.venv/Scripts/python tools/audio/narrate.py` renders every intro line to `public/assets/intro/vo-<n>.ogg` (Ogg Vorbis, padded, normalised to −1 dBFS). `--only N` re-renders one line.
 - `--sample VOICE ...` renders one line in several voices to `tools/audio/samples/` (not committed), for choosing a narrator. The voice and speed are set in `src/data/intro.json`.
 - When a line has numbers, a `say` field gives the spoken form ("twenty seventy-one"), and the caption keeps the digits.

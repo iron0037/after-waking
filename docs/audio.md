@@ -12,7 +12,7 @@ This covers the game's sound effects and ambience, and the soundtrack (AW-274) a
   2. **Free CC0 libraries** for physical one-offs (clunks, impacts, hisses, splashes): Kenney's Sci-Fi,
      Interface and Impact packs; the Sonniss game-sound bundles; Freesound filtered to CC0. Every file's
      license goes in `public/assets/sfx/CREDITS.md`.
-  3. **Stable Audio Open, run locally** on the RTX 3060 Ti (installed on E:, like Kokoro and MOSS; it can't
+  3. **Stable Audio Open, run locally** on an 8 GB GPU (installed outside the repo, like Kokoro and MOSS: see tools/local_paths.py; it can't
      share the GPU with Stable Diffusion) for custom sounds the libraries won't have: the drill loop, rover
      motors, alien creature calls, each world type's surface ambience. Re-check its license (Stability's
      Community License) before shipping.
@@ -22,14 +22,14 @@ This covers the game's sound effects and ambience, and the soundtrack (AW-274) a
 
 ## Stable Audio Open (setup)
 
-- **Where:** `E:\StableAudio`. A Python 3.11 venv (`.venv`: PyTorch cu128, diffusers, transformers, torchsde), and the
+- **Where:** `<STABLE_AUDIO_HOME>`. A Python 3.11 venv (`.venv`: PyTorch cu128, diffusers, transformers, torchsde), and the
   model in diffusers format in `models\stable-audio-open-1.0` (5 GB; the duplicate full checkpoints are skipped).
 - **Model access:** the model is gated on Hugging Face. The license was accepted on the user's account, and the CLI is
-  logged in with their read token (`E:\StableAudio\.venv\Scripts\hf.exe auth login`). `E:\StableAudio\download.py`
+  logged in with their read token (`<STABLE_AUDIO_HOME>\.venv\Scripts\hf.exe auth login`). `<STABLE_AUDIO_HOME>\download.py`
   re-downloads it, retrying through dropped connections.
 - **Making sounds:** prompts live in `tools/audio/sfx.json`; `tools/audio/sfx.py` renders takes to
   `tools/audio/output/<id>/` (not committed). Copy the chosen take into `public/assets/sfx/`. About 22 s per 3-second
-  clip on the 3060 Ti after a 25 s model load. It shares the GPU, so don't run it alongside MOSS or the SD WebUI.
+  clip on an 8 GB GPU after a 25 s model load. It shares the GPU, so don't run it alongside MOSS or the SD WebUI.
 - **License:** Stability AI Community License. Re-check its terms before shipping anything it made.
 
 ## The engine

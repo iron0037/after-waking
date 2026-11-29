@@ -4,7 +4,7 @@ Takes come from tools/audio/output/<id>/<id>-<seed>.ogg (sfx.py); the masters go
 Loudness is matched on the sound's active part (RMS where it's above the noise floor), so a deep, quiet
 bellow and a bright chirp come out about equally present; a soft tanh limiter keeps peaks under -1 dBFS.
 
-    E:/StableAudio/.venv/Scripts/python tools/audio/master_sfx.py creature-chirp:1 creature-sea:1:+3
+    <STABLE_AUDIO_HOME>/.venv/Scripts/python tools/audio/master_sfx.py creature-chirp:1 creature-sea:1:+3
     (id:seed, with an optional :+dB to push one louder than the rest)
 """
 from __future__ import annotations

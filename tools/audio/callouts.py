@@ -1,14 +1,18 @@
 """Render the surface call-outs (AW-281) with Kokoro, in the intro narrator's voice (src/data/intro.json).
 
 Short recorded alerts the sensor package plays: "Mineral detected.", "Lifeform detected."
-Writes public/assets/sfx/<id>.ogg. Runs in the Kokoro venv on E::
+Writes public/assets/sfx/<id>.ogg. Runs in the Kokoro venv (its folder: tools/local_paths.py):
 
-    E:/Kokoro/.venv/Scripts/python tools/audio/callouts.py
+    <KOKORO_HOME>/.venv/Scripts/python tools/audio/callouts.py
 """
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from local_paths import tool_home  # noqa: E402
 
 import numpy as np
 import soundfile as sf
@@ -16,7 +20,7 @@ from kokoro_onnx import Kokoro
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "public" / "assets" / "sfx"
-MODELS = Path("E:/Kokoro/models")
+MODELS = tool_home("kokoro") / "models"
 LINES = {"mineral-detected": "Mineral detected.", "lifeform-detected": "Lifeform detected."}
 PAD_S = 0.05
 

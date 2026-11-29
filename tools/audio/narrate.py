@@ -2,13 +2,13 @@
 or another script such as the Return ending (AW-277) with --script and --out.
 
 Reads the lines, voice and speed from the script and writes <out>/vo-<id>.ogg (vo-<n> when scenes have
-no id). A scene's own "voice" overrides the script's narrator. Runs in the Kokoro venv on E: (models in
-E:/Kokoro/models):
+no id). A scene's own "voice" overrides the script's narrator. Runs in the Kokoro venv (models in <KOKORO_HOME>/models;
+see tools/local_paths.py):
 
-    E:/Kokoro/.venv/Scripts/python tools/audio/narrate.py                 # every line
-    E:/Kokoro/.venv/Scripts/python tools/audio/narrate.py --only 4        # one line (1-based)
-    E:/Kokoro/.venv/Scripts/python tools/audio/narrate.py --script src/data/ending-return.json --out public/assets/ending-return
-    E:/Kokoro/.venv/Scripts/python tools/audio/narrate.py --sample bm_george am_michael af_heart
+    <KOKORO_HOME>/.venv/Scripts/python tools/audio/narrate.py                 # every line
+    <KOKORO_HOME>/.venv/Scripts/python tools/audio/narrate.py --only 4        # one line (1-based)
+    <KOKORO_HOME>/.venv/Scripts/python tools/audio/narrate.py --script src/data/ending-return.json --out public/assets/ending-return
+    <KOKORO_HOME>/.venv/Scripts/python tools/audio/narrate.py --sample bm_george am_michael af_heart
         # one line in several voices, to tools/audio/samples/, for choosing a narrator
 """
 from __future__ import annotations
@@ -18,6 +18,9 @@ import json
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from local_paths import tool_home  # noqa: E402
+
 import numpy as np
 import soundfile as sf
 from kokoro_onnx import Kokoro
@@ -26,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "src" / "data" / "intro.json"
 OUT = ROOT / "public" / "assets" / "intro"
 SAMPLES = Path(__file__).resolve().parent / "samples"
-MODELS = Path("E:/Kokoro/models")
+MODELS = tool_home("kokoro") / "models"
 # A beat of silence either side, so lines don't start or end abruptly.
 PAD_S = 0.25
 
