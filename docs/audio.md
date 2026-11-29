@@ -90,6 +90,7 @@ The soundtrack is a set of looping cues, each a Stable Audio Open render picked 
 | `music-surface-wild` | Landed on green and ocean worlds: a sense of adventure |
 | `music-surface-dire` | Landed on volcanic and hothouse worlds: foreboding |
 | `music-surface-strange` | Landed on a world with a methane, ammonia, nitrogen or acid sea: discordant and odd |
+| `music-den` | Inside a pirate's den (AW-297): a raucous shanty. Not a Stable Audio render: made by the user with MusicGPT (musicgpt.com), non-commercial use only, and mastered with `master_music.py music-den:freebooter.mp3` (the source mp3 stays out of the repo). Two rounds of Stable Audio takes were too calm. |
 | `music-combat` | While a raider is on the scope (contact, hail, battle) |
 
 - **Choosing the cue:** `musicFor()` in `src/ui/audio/music.ts` picks it from the screen and the encounter, and `App` plays it. `audio.music()` crossfades between cues over 2.5 s, and a cue asked for before the first click starts with it. Cinematics have their own score, so the soundtrack steps aside for them.

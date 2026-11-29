@@ -12,6 +12,7 @@ export type MusicCue = "music-title" | "music-intrepid" | "music-den" | "music-s
 export const MUSIC_CUES: readonly MusicCue[] = [
   "music-title",
   "music-intrepid",
+  "music-den",
   "music-space",
   "music-surface-calm",
   "music-surface-wild",

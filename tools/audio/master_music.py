@@ -6,6 +6,9 @@ can't be heard; then the cues are matched in loudness (overall RMS), with a soft
 
     <STABLE_AUDIO_HOME>/.venv/Scripts/python tools/audio/master_music.py music-title:2 music-combat:1:-2
     (id:seed, with an optional :+dB/-dB to set one cue apart from the rest)
+
+A track made elsewhere can stand in for a take: give its file name (in tools/audio/) in place of the seed,
+e.g. music-den:freebooter.mp3. A fade at its end is trimmed first, so the loop doesn't dip.
 """
 from __future__ import annotations
 
@@ -33,8 +36,23 @@ def seamless(data: np.ndarray, rate: int) -> np.ndarray:
     return np.concatenate([blended, body])
 
 
+def trim_fade(data: np.ndarray, rate: int) -> np.ndarray:
+    """Cut a closing fade: drop trailing quarter-seconds quieter than half the track's typical level."""
+    mono = data.mean(axis=1)
+    step = rate // 4
+    levels = [float(np.sqrt(np.mean(mono[i : i + step] ** 2))) for i in range(0, len(mono) - step + 1, step)]
+    typical = float(np.median(levels)) or 1.0
+    end = len(levels)
+    while end > 0 and levels[end - 1] < 0.5 * typical:
+        end -= 1
+    return data[: end * step]
+
+
 def master(cue: str, seed: str, offset_db: float) -> None:
-    data, rate = sf.read(TAKES / cue / f"{cue}-{seed}.ogg", always_2d=True)
+    outside = "." in seed
+    data, rate = sf.read(Path(__file__).resolve().parent / seed if outside else TAKES / cue / f"{cue}-{seed}.ogg", always_2d=True)
+    if outside:
+        data = trim_fade(data, rate)
     loop = seamless(data, rate)
     rms = float(np.sqrt(np.mean(loop**2))) or 1.0
     gain = TARGET_RMS / rms * 10 ** (offset_db / 20)

@@ -69,6 +69,8 @@ The pixel art (terrain, crew portraits, the compendium and the title screen) was
 
 Created by iron0037. Built with the help of Claude (Anthropic).
 
+The pirate's den music was generated with [MusicGPT](https://musicgpt.com), used under its terms for non-commercial use. The rest of the soundtrack and the sound effects were generated locally with Stable Audio Open; the voices are Kokoro text-to-speech.
+
 *Starflight* is a trademark of its respective owners. This is an independent fan-inspired project, not affiliated with or endorsed by them.
 
 ## License

@@ -23,3 +23,6 @@ tools/audio/samples/
 
 # This machine's tool folders (tools/local_paths.py): personal, never committed
 tools/paths.local.json
+
+# Music made elsewhere, mastered into public/assets/music (master_music.py): the sources stay local
+tools/audio/*.mp3
