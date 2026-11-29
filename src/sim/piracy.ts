@@ -13,7 +13,8 @@ import { COMMODITIES, GAS_IDS, ORE_IDS, type CommodityId } from "../data/commodi
 import { BASE_COMBAT, ENFORCER, ENFORCER_CAPTAINS, MERCHANT_CAPTAINS, MERCHANTS, type MerchantTemplate } from "../data/combat";
 import { CONVOY, CONVOY_DAILY, convoyHere, convoyTaken } from "./denjobs";
 import { CLAN_NAMES, type ClanId } from "../data/ship";
-import { addCargo } from "./ship";
+import { addCargo, cargoTonnes } from "./ship";
+import { sellPrice } from "./economy";
 import { playerSide, RAID_FADE_END_LY, RAID_FADE_START_LY, xpSnapshot, type CombatSide, type Encounter, type Prize } from "./combat";
 import { awardXp } from "./crew";
 import { INTREPID_POS } from "./galaxy";
@@ -170,7 +171,7 @@ export function huntMerchants(state: GameState, world: World): Result<{ found: b
     return { m, cap: rng.pick(MERCHANT_CAPTAINS), clan: rng.pick(m.clans) as ClanId, value: Math.round(rng.range(m.cargoValue[0], m.cargoValue[1])) };
   });
   if (!found) {
-    const text = `A week watching the lanes: nothing worth taking came by.`;
+    const text = `A week watching the lanes: nothing worth taking came by. Ships passed, but none you could catch, or none worth the trouble.`;
     log(state, "info", text);
     return ok({ found: false, text });
   }
@@ -257,11 +258,29 @@ export function merchantPrize(state: GameState, e: Encounter): Prize {
 }
 
 /** Load a merchant prize into the hold; returns what fit. */
-export function loadPlunder(state: GameState, p: Prize): Partial<Record<CommodityId, number>> {
+/**
+ * What to take from a prize's hold when it won't all fit (AW-303): the most valuable per tonne first, as much of each
+ * as there's room for. The plunder screen starts from this, and the captain can change it.
+ */
+export function bestPlunder(state: GameState, p: Prize): Partial<Record<CommodityId, number>> {
+  let room = Math.max(0, effectiveStats(state).cargoCapacityT - cargoTonnes(state.ship.cargo));
+  const out: Partial<Record<CommodityId, number>> = {};
+  const byValue = (Object.entries(p.loot) as [CommodityId, number][]).sort(([a], [b]) => sellPrice(state.market, b) - sellPrice(state.market, a));
+  for (const [id, t] of byValue) {
+    const take = Math.floor(Math.min(t, room) * 10) / 10;
+    if (take > 0) out[id] = take;
+    room -= take;
+  }
+  return out;
+}
+
+/** Load a prize's hold into yours: `picks` (tonnes of each), or the most valuable that fits. */
+export function loadPlunder(state: GameState, p: Prize, picks?: Partial<Record<CommodityId, number>>): Partial<Record<CommodityId, number>> {
   const capacity = effectiveStats(state).cargoCapacityT;
   const loaded: Partial<Record<CommodityId, number>> = {};
-  for (const [id, t] of Object.entries(p.loot) as [CommodityId, number][]) {
-    const added = addCargo(state.ship.cargo, id, t, capacity);
+  const want = picks ?? bestPlunder(state, p);
+  for (const [id, t] of Object.entries(want) as [CommodityId, number][]) {
+    const added = addCargo(state.ship.cargo, id, Math.max(0, Math.min(t, p.loot[id] ?? 0)), capacity);
     if (added > 0.05) loaded[id] = Math.round(added * 10) / 10;
   }
   state.stats.merchantsTaken = (state.stats.merchantsTaken ?? 0) + 1;

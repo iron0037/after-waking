@@ -14,7 +14,9 @@ import {
   autoOrders,
   autoStep,
   cargoTonnes,
+  bestPlunder,
   claimPrize,
+  sellPrice,
   combatTurn,
   contactOdds,
   effectiveStats,
@@ -568,6 +570,8 @@ function PrizeScreen({ session }: { session: GameSession }) {
   // Enter hammered through the last turn must not settle the prize unseen: ignore clicks for a moment after it opens.
   const born = useRef(performance.now());
   const settled = () => performance.now() - born.current > 450;
+  // What to take from a merchant's hold when it won't all fit (AW-303): the most valuable first, until changed.
+  const [picks, setPicks] = useState<Partial<Record<CommodityId, number>> | null>(null);
   if (!e || !p) return null;
   const room = Math.max(0, effectiveStats(state).cargoCapacityT - cargoTonnes(state.ship.cargo));
   const lootEntries = Object.entries(p.loot).filter(([, t]) => (t ?? 0) > 0);
@@ -582,6 +586,14 @@ function PrizeScreen({ session }: { session: GameSession }) {
     if (settled()) session.act((s) => claimPrize(s, choice));
   };
   if (e.kind === "merchant") {
+    const tooMuch = lootT > room + 0.05;
+    const chosen = picks ?? bestPlunder(state, p);
+    const chosenT = Object.values(chosen).reduce((a, b) => a + (b ?? 0), 0);
+    const setPick = (id: CommodityId, v: number) => {
+      const t = Math.max(0, Math.min(p.loot[id] ?? 0, Number.isFinite(v) ? v : 0));
+      setPicks({ ...chosen, [id]: Math.round(t * 10) / 10 });
+    };
+    const over = chosenT > room + 0.05;
     return (
       <div class="overlay enc-overlay">
         <div class="enc-box enc-prize" role="dialog" aria-label="Plunder">
@@ -599,13 +611,42 @@ function PrizeScreen({ session }: { session: GameSession }) {
             Their hold: {lootEntries.map(([id, t]) => `${tonnes(t ?? 0)} of ${COMMODITIES[id as CommodityId].name.toLowerCase()}`).join(", ")} ({tonnes(lootT)}
             ). You have room for {tonnes(room)}.
           </div>
+          {tooMuch && (
+            <div class="plunder-picks">
+              <p class="small">More than you can carry: choose what to take (tonnes). The most valuable is picked to start.</p>
+              <table class="data">
+                <tbody>
+                  {lootEntries.map(([id, t]) => (
+                    <tr key={id}>
+                      <td>{COMMODITIES[id as CommodityId].name}</td>
+                      <td class="muted small">{cr(sellPrice(state.market, id as CommodityId))}/t</td>
+                      <td>
+                        <input
+                          type="number"
+                          min={0}
+                          max={t}
+                          step={0.1}
+                          value={chosen[id as CommodityId] ?? 0}
+                          onInput={(ev) => setPick(id as CommodityId, Number((ev.target as HTMLInputElement).value))}
+                        />{" "}
+                        <span class="muted small">of {tonnes(t ?? 0)}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p class={`small ${over ? "danger" : "muted"}`}>
+                Taking {tonnes(chosenT)} of {tonnes(room)} free{over ? ": more than fits, so the last of it stays behind" : ""}.
+              </p>
+            </div>
+          )}
           <p class="muted small">
             {e.witnessed
               ? "A Helm patrol saw it all: this will be reported."
               : "Their transmitter goes first. With luck, nobody hears of it; now and then a distress call gets out."}
           </p>
           <div class="enc-choices">
-            <button class="btn enc-choice enc-fight" onClick={() => choose("plunder")}>
+            <button class="btn enc-choice enc-fight" onClick={() => settled() && session.act((s) => claimPrize(s, "plunder", tooMuch ? chosen : undefined))}>
               <strong>Strip the hold</strong>
               <span class="muted small">Take what fits and set {e.captain}'s crew adrift to limp home.</span>
             </button>

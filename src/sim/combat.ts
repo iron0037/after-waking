@@ -909,13 +909,13 @@ export type PrizeChoice = "turnIn" | "recruit" | "plunder";
  * are either all handed to Helm for the head bounty, or the promising ones are offered a berth and
  * wait for you in the hiring hall (half the signing fee; no head bounty for them).
  */
-export function claimPrize(state: GameState, choice: PrizeChoice): Result<EncounterResult> {
+export function claimPrize(state: GameState, choice: PrizeChoice, picks?: Partial<Record<CommodityId, number>>): Result<EncounterResult> {
   const e = state.encounter;
   if (!e || e.stage !== "prize" || !e.prize) return fail("There's no prize to settle.");
   const p = e.prize;
   if (e.kind === "merchant") {
     // A merchant's hold into yours; the crew are set adrift in their stripped ship, transmitter smashed.
-    const loaded = loadPlunder(state, p);
+    const loaded = loadPlunder(state, p, picks);
     prizeSettled(state, e);
     const goods = Object.entries(loaded).map(([id, t]) => `${t} t of ${COMMODITIES[id as CommodityId].name.toLowerCase()}`).join(", ");
     const law = settlePiracy(state, e, "won");

@@ -51,8 +51,8 @@ import {
 } from "../../sim";
 import { useSession, type GameSession } from "../session";
 import { RescuePanel } from "../Rescue";
-import { HuntDialog, huntWarned, OutlawRescue } from "../Piracy";
-import { hasRealGuns, huntBlockers, huntMerchants, weekOdds } from "../../sim";
+import { HuntDialog, HuntReport, huntWarned, OutlawRescue, runHunt } from "../Piracy";
+import { hasRealGuns, huntBlockers, weekOdds } from "../../sim";
 import { DeepSweepPanel } from "../DeepSweep";
 import { Canvas } from "../Canvas";
 import { drawOrrery, type FlightOverlay, type HitTarget, type Route } from "./system/draw";
@@ -124,6 +124,7 @@ function SystemScreen({ session, systemId }: { session: GameSession; systemId: s
   const [hoverEdge, setHoverEdge] = useState(false);
   // The hunt's warning (AW-297), until the captain has taken up piracy.
   const [huntOpen, setHuntOpen] = useState(false);
+  const [huntEmpty, setHuntEmpty] = useState<string | null>(null);
   const [camera, setCameraState] = useState<Camera>(HOME_CAMERA);
   const [flying, setFlying] = useState(false);
   // The burn's rumble while the ship is under way, and the settle into orbit when it arrives (AW-31).
@@ -590,7 +591,7 @@ function SystemScreen({ session, systemId }: { session: GameSession; systemId: s
                         label: "Hunt for a merchant",
                         detail: `Lie in wait in the lanes for up to a week (about ${Math.round(weekOdds(world, systemId) * 100)}% to find a ship worth taking). Piracy: there's no easy way back.`,
                         blocked: huntBlockers(state, world)[0] ?? null,
-                        onClick: () => (huntWarned(session) ? session.act((s, w) => huntMerchants(s, w)) : setHuntOpen(true)),
+                        onClick: () => (huntWarned(session) ? runHunt(session, setHuntEmpty) : setHuntOpen(true)),
                       },
                     ]
                   : []),
@@ -690,7 +691,8 @@ function SystemScreen({ session, systemId }: { session: GameSession; systemId: s
         </div>
       </div>
 
-      {huntOpen && <HuntDialog session={session} onClose={() => setHuntOpen(false)} />}
+      {huntOpen && <HuntDialog session={session} onClose={() => setHuntOpen(false)} onEmpty={setHuntEmpty} />}
+      {huntEmpty && <HuntReport text={huntEmpty} onClose={() => setHuntEmpty(null)} />}
       <aside class="side sys-side">
         <RescuePanel session={session} busy={busy} />
         <OutlawRescue session={session} busy={busy} />

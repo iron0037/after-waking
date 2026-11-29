@@ -28,7 +28,38 @@ import "./piracy.css";
  * The hunt, confirmed (AW-297). Taking ships is a path with no easy way back, so the first hunts come with a plain
  * warning of what it costs; once a captain has attacked a ship, the rail's button goes straight to the lanes.
  */
-export function HuntDialog({ session, onClose }: { session: GameSession; onClose: () => void }) {
+/**
+ * Watch the lanes, and report a week that turned up nothing (AW-303), as a lost probe's report does. A merchant
+ * that turns up opens its own encounter.
+ */
+export function runHunt(session: GameSession, onEmpty: (text: string) => void): void {
+  const r = session.act((s, w) => huntMerchants(s, w));
+  if (r.ok && !r.value.found) onEmpty(r.value.text);
+}
+
+/** The week's watch came up empty. */
+export function HuntReport({ text, onClose }: { text: string; onClose: () => void }) {
+  return (
+    <div class="overlay" onClick={onClose}>
+      <div class="contracts hunt-window" onClick={(e) => e.stopPropagation()}>
+        <div class="journal-head">
+          <h2>The lanes stayed empty</h2>
+        </div>
+        <div class="con-body">
+          <p class="small">{text}</p>
+          <p class="muted small">Another week here, or another system's lanes: the charted stars are the busiest.</p>
+          <div class="btn-row">
+            <button class="btn primary" onClick={onClose}>
+              OK
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function HuntDialog({ session, onClose, onEmpty }: { session: GameSession; onClose: () => void; onEmpty: (text: string) => void }) {
   const { state, world } = session;
   const loc = state.location;
   if (loc.kind !== "space") return null;
@@ -37,7 +68,7 @@ export function HuntDialog({ session, onClose }: { session: GameSession; onClose
   const why = huntBlockers(state, world)[0];
   const go = () => {
     onClose();
-    session.act((s, w) => huntMerchants(s, w));
+    runHunt(session, onEmpty);
   };
   return (
     <div class="overlay" onClick={onClose}>
