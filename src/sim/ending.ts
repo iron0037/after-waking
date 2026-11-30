@@ -278,7 +278,7 @@ export function endingText(state: GameState, id: EndingId): EndingText {
         `You paid off every hand who stood by you, bought the bar at a den where the lights never go out, and hung ${HARROW}'s charts over it. ${taken > 0 ? `${taken} merchant${taken === 1 ? "" : "s"} took the long way round because of you.` : ""}`,
         "The young captains come in hungry and full of questions. You tell them the story, and you let them buy the round.",
       ],
-      coda: `On the Intrepid they still say your name the way they used to say hers.`,
+      coda: `On the Intrepid, they still say your name the way they used to say hers. The quest for a permanent home awaits another captain.`,
     };
   }
   // Awaken: the seam opens, and the captain wakes where they have always been.

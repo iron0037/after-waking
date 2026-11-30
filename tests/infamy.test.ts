@@ -68,7 +68,7 @@ describe("Harrow's Reserve (AW-297)", () => {
     expect(infamy(s)).toBeGreaterThanOrEqual(TRAIL_OPENS_AT);
     expect(hearTheStory(s, w).ok).toBe(true);
 
-    // 2. The tender's wreck.
+    // 2. The shuttle's wreck.
     s.location = { kind: "space", systemId: p.wreck, pos: { x: 2, y: 0 }, orbiting: null };
     expect(searchWreck(s, w).ok).toBe(true);
     expect(hasLead(s, "charts")).toBe(true);

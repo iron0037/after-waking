@@ -11,7 +11,7 @@
       "image": "inf-1",
       "speaker": "The old hand",
       "voice": "bm_lewis",
-      "text": "Harrow took the payroll ship in year nine, and the Exchange's first plicite with it. Nobody's gone looking since. Nobody's that stupid.",
+      "text": "Harrow took the payroll ship in year nine and the Exchange's first plicite with it. Nobody's gone looking since. Nobody's that stupid.",
       "chord": [43, 50, 55, 58],
       "from": { "scale": 1.05, "x": -3, "y": 0 },
       "to": { "scale": 1.2, "x": 2, "y": 0 }
@@ -19,7 +19,7 @@
     {
       "id": "2",
       "image": "inf-2",
-      "text": "Her tender was where he said, gutted and cold. Behind a panel someone missed were her charts, every waypoint in cipher.",
+      "text": "Her shuttle was where he said, gutted and cold. Behind a panel someone missed were her charts, written in a cipher only her quartermaster could read.",
       "chord": [41, 48, 53, 57],
       "from": { "scale": 1.2, "x": 0, "y": 2 },
       "to": { "scale": 1.05, "x": 0, "y": 0 }
@@ -27,9 +27,9 @@
     {
       "id": "3",
       "image": "inf-3",
-      "speaker": "Ivo Brandt",
+      "speaker": "Harrow's quartermaster",
       "voice": "am_fenrir",
-      "text": "Took you long enough. She never scuttled her, you know. The Long Goodbye's still out there, and her log knows the rest.",
+      "text": "Took you long enough. Harrow never scuttled the ship, you know. The Long Goodbye's still out there, and the ship's log knows the rest.",
       "chord": [45, 52, 57, 60],
       "from": { "scale": 1.05, "x": 3, "y": 0 },
       "to": { "scale": 1.22, "x": -2, "y": 0 }
@@ -38,7 +38,7 @@
       "id": "4",
       "image": "inf-4",
       "flash": true,
-      "text": "The Exchange's salvagers had found her first. They didn't stay to argue.",
+      "text": "The Exchange's salvagers had found the ship first. They didn't stay to argue.",
       "chord": [40, 47, 52, 55],
       "from": { "scale": 1.05, "x": 0, "y": 0 },
       "to": { "scale": 1.35, "x": 0, "y": 0 }
@@ -72,7 +72,7 @@
     {
       "id": "8",
       "image": "inf-8",
-      "text": "On the Intrepid, they still say your name the way they used to say hers.",
+      "text": "On the Intrepid, they still say your name the way they used to say hers. The quest for a permanent home awaits another captain.",
       "chord": [43, 50, 55, 59],
       "from": { "scale": 1.05, "x": 0, "y": 0 },
       "to": { "scale": 1.22, "x": 0, "y": -2 }

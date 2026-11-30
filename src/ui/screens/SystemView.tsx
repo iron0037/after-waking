@@ -599,14 +599,14 @@ function SystemScreen({ session, systemId }: { session: GameSession; systemId: s
                       },
                     ]
                   : []),
-                // Harrow's trail (AW-297): the tender's wreck, the quartermaster's station, the ghost ship.
+                // Harrow's trail (AW-297): the shuttle's wreck, the quartermaster's station, the ghost ship.
                 ...(wreckHere(state, world)
                   ? [
                       {
                         id: "wreck",
                         icon: "scan" as const,
-                        label: "Search the tender's wreck",
-                        detail: `Harrow's tender is out here somewhere, gutted. Finding her and going through what's left takes ${WRECK_SEARCH_HOURS} hours.`,
+                        label: "Search the shuttle's wreck",
+                        detail: `Harrow's shuttle is out here somewhere, gutted. Finding it and going through what's left takes ${WRECK_SEARCH_HOURS} hours.`,
                         onClick: () => session.act((s, w) => searchWreck(s, w)),
                       },
                     ]

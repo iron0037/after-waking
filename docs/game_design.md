@@ -514,8 +514,8 @@ Avoid: **Homeworld** (a major franchise), **ADR1FT** (an existing game, too clos
 - **The legend:** in AW 9, Captain Vesna Harrow of the Long Goodbye took the Exchange's payroll freighter and the first-year plicite reserve aboard, and vanished.
 - **Infamy:** merchants taken, plus attacks Helm has on file, plus 3 for each breakout. At 8 infamy, with the Freebooters friendly or better, the old hands at a den's bar tell the story for a 500 cr round. The den's Jobs tab shows the trail once infamy reaches half that.
 - **The trail (src/sim/infamy.ts):** every place is fixed by the seed, near a den (or the Intrepid, with no den) and never where Helm watches.
-  1. **The story:** names the system where Harrow's tender was found.
-  2. **The wreck:** "Search the tender's wreck" on the system rail (12 hours) finds her ciphered charts. Her quartermaster, Ivo Brandt, has the key, and Helm holds him.
+  1. **The story:** names the system where Harrow's shuttle was found.
+  2. **The wreck:** "Search the shuttle's wreck" on the system rail (12 hours) finds her ciphered charts. Her quartermaster, Ivo Brandt, has the key, and Helm holds him.
   3. **The quartermaster:** spring him from the nearest Helm patrol station. With no station in the universe, he's on a Helm prison transport in a quiet system. Its patrol cutter fights. Winning costs Helm −35 and gives the Freebooters +5. Losing costs Helm −15.
   4. **The ghost ship:** the Long Goodbye drifts in another system, with an Exchange salvage cutter already alongside (hull 190, 14+16 guns, shields 11). Beating it costs Exchange −10, and her log names the world and region. Losing just means coming back.
   5. **The reserve:** land in that region of a barren or desert world the stock ship can land on, then "Raise Harrow's Reserve" (1.5M cr). This ends the career with the **Infamy** ending.

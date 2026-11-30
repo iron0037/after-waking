@@ -3,8 +3,8 @@
  * Exchange's payroll freighter, and the first-year plicite reserve aboard, and was never seen again. The old hands at
  * the dens still argue about where she put it. A captain with enough of a name of their own can follow the trail:
  *
- * 1. The story: an old hand at a den's bar tells it, and says where the Long Goodbye's tender was found, gutted.
- * 2. Her charts: searching the tender's wreck turns up Harrow's charts, ciphered. Her quartermaster had the key, and
+ * 1. The story: an old hand at a den's bar tells it, and says where the Long Goodbye's shuttle was found, gutted.
+ * 2. Her charts: searching the shuttle's wreck turns up Harrow's charts, ciphered. Her quartermaster had the key, and
  *    Helm holds him at a patrol station.
  * 3. The quartermaster: spring him (the station's cutter fights), and he reads the charts: the Long Goodbye drifts
  *    in a far system.
@@ -42,7 +42,7 @@ export interface InfamyTrail {
 export const TRAIL_OPENS_AT = 8;
 /** A round for the bar, and the old hand's memory with it. */
 export const STORY_PRICE = 500;
-/** Hours to search the tender's wreck. */
+/** Hours to search the shuttle's wreck. */
 export const WRECK_SEARCH_HOURS = 12;
 /** What the reserve is worth, at the Exchange's own valuation. */
 export const HOARD_VALUE = 1_500_000;
@@ -77,7 +77,7 @@ function addLead(state: GameState, id: LeadId, text: string): void {
 // --- where it all is ----------------------------------------------------------------------------
 
 export interface TrailPlaces {
-  /** The Long Goodbye's tender, gutted. */
+  /** The Long Goodbye's shuttle, gutted. */
   wreck: string;
   /** Where Helm holds the quartermaster: a patrol station (an outpost id), or, in a universe without one, a prison
    * transport parked in this system. */
@@ -186,12 +186,12 @@ export function hearTheStory(state: GameState, world: World): Result<string> {
   advanceTime(state, 3 * HOUR);
   const text =
     `Over a round for the bar, an old hand tells it: how ${HARROW} took the Exchange's payroll freighter in AW 9, the first-year plicite reserve aboard, ` +
-    `and was never seen again. Her tender turned up years later in ${sysName(world, p.wreck)}, gutted. "Nobody's been back. Nobody's that stupid."`;
+    `and was never seen again. Her shuttle turned up years later in ${sysName(world, p.wreck)}, gutted. "Nobody's been back. Nobody's that stupid."`;
   addLead(state, "story", text);
   return ok(text);
 }
 
-// --- 2. the tender's wreck ----------------------------------------------------------------------
+// --- 2. the shuttle's wreck ----------------------------------------------------------------------
 
 export function wreckHere(state: GameState, world: World): boolean {
   const p = trailPlaces(world);
@@ -205,7 +205,7 @@ export function searchWreck(state: GameState, world: World): Result<string> {
   const p = trailPlaces(world) as TrailPlaces;
   advanceTime(state, WRECK_SEARCH_HOURS * HOUR);
   const text =
-    `In the tender's chart locker, behind a panel someone missed: ${HARROW}'s own charts, every waypoint in a cipher. A note in the margin: ` +
+    `In the shuttle's chart locker, behind a panel someone missed: ${HARROW}'s own charts, every waypoint in a cipher. A note in the margin: ` +
     `"Ivo has the key." Her quartermaster, ${QUARTERMASTER}, is serving his time aboard ${brigText(world, p)}.`;
   addLead(state, "charts", text);
   return ok(text);
@@ -302,7 +302,7 @@ function winText(world: World, step: LeadId): string {
   if (step === "quartermaster") {
     return (
       `You set down in the cutter's wake and spring ${QUARTERMASTER}, older than his file photo and laughing. Aboard, he reads Harrow's charts like a letter ` +
-      `from home: "She never scuttled her. The Long Goodbye's drifting in ${sysName(world, p.ghost)}, reactor cold. Her log will say where the rest is."`
+      `from home: "Harrow never scuttled the ship. The Long Goodbye's drifting in ${sysName(world, p.ghost)}, reactor cold. The ship's log will say where the rest is."`
     );
   }
   const { body, detail } = world.body(p.hoard.bodyId);
@@ -360,7 +360,7 @@ export function trailHint(state: GameState, world: World): string | null {
     case "story":
       return null;
     case "charts":
-      return `Search the tender's wreck in ${sysName(world, p.wreck)}: fly in-system and look for her.`;
+      return `Search the shuttle's wreck in ${sysName(world, p.wreck)}: fly in-system and look for it.`;
     case "quartermaster": {
       const st = stationOf(world, p);
       return st
