@@ -519,8 +519,8 @@ Avoid: **Homeworld** (a major franchise), **ADR1FT** (an existing game, too clos
   3. **The quartermaster:** spring him from the nearest Helm patrol station. With no station in the universe, he's on a Helm prison transport in a quiet system. Its patrol cutter fights. Winning costs Helm −35 and gives the Freebooters +5. Losing costs Helm −15.
   4. **The ghost ship:** the Long Goodbye drifts in another system, with an Exchange salvage cutter already alongside (hull 190, 14+16 guns, shields 11). Beating it costs Exchange −10, and her log names the world and region. Losing just means coming back.
   5. **The reserve:** land in that region of a barren or desert world the stock ship can land on, then "Raise Harrow's Reserve" (1.5M cr). This ends the career with the **Infamy** ending.
-- **The ending:** an ending card and text. The career report adds merchants taken, infamy and the reserve. The cinematic is still to come.
-- **Universes without dens:** the story is told at any outpost's bar. A universe with no outposts at all has no Infamy ending.
+- **The ending:** a cinematic (src/data/ending-infamy.json: eight panels from the bar to the bar you buy, voiced by Kokoro, under a recorded celebratory score instead of the synthesized chords), then the ending card (MOSS seed 1) and text. The career report adds merchants taken, infamy and the reserve.
+- **Universes without dens:** no den, no trail. The Infamy ending is locked there (decided 2026-11-29; founding outposts may change that one day). A universe without a Helm station keeps the quartermaster on a Helm prison transport in a quiet system.
 
 ## Clan Relations (AW-22) **[DECIDED 2026-10-31]**
 - **Standing.** Every clan rates you from −100 to +100 (`src/sim/reputation.ts`). The tiers:

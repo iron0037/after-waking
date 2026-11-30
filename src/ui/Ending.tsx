@@ -32,6 +32,7 @@ import {
 } from "../sim";
 import awakenScript from "../data/ending-awaken.json";
 import returnScript from "../data/ending-return.json";
+import infamyScript from "../data/ending-infamy.json";
 import { Cinematic, type CinematicScene } from "./Cinematic";
 import { audio } from "./audio/engine";
 import { musicUrl } from "./audio/music";
@@ -92,18 +93,26 @@ export function awakenScenes(): CinematicScene[] {
 }
 
 /** The ending cinematics: the Return comes in two cuts, with or without the Covenant's coda. */
-export type EndingFilm = "return" | "return-covenant" | "awaken";
+export type EndingFilm = "return" | "return-covenant" | "awaken" | "infamy";
 
-export const FILM_NAMES: Record<EndingFilm, string> = { return: "Return", "return-covenant": "Return (Covenant)", awaken: "Awaken" };
+export const FILM_NAMES: Record<EndingFilm, string> = { return: "Return", "return-covenant": "Return (Covenant)", awaken: "Awaken", infamy: "Infamy" };
 
-/** Which film an ending plays for this captain; null for one without a cinematic yet (Infamy, AW-297). */
+/** Which film an ending plays for this captain (null for an ending without one). */
 export function filmFor(state: GameState, id: EndingId): EndingFilm | null {
-  if (id === "infamy") return null;
+  if (id === "infamy") return "infamy";
   return id === "awaken" ? "awaken" : returnCoda(state) === "covenant" ? "return-covenant" : "return";
 }
 
 /** A film's panels, folder and closing title. */
-function filmParts(film: EndingFilm): { scenes: CinematicScene[]; dir: string; title: string; titleChord: number[] } {
+function filmParts(film: EndingFilm): { scenes: CinematicScene[]; dir: string; title: string; titleChord: number[]; score?: string } {
+  if (film === "infamy")
+    return {
+      scenes: infamyScript.scenes.map((s) => ({ ...s, audio: `vo-${s.id}` }) as CinematicScene),
+      dir: "./assets/ending-infamy",
+      title: infamyScript.title,
+      titleChord: infamyScript.titleChord,
+      score: `./assets/music/${infamyScript.score}.ogg`,
+    };
   return film === "awaken"
     ? { scenes: awakenScenes(), dir: "./assets/ending-awaken", title: awakenScript.title, titleChord: awakenScript.titleChord }
     : {
@@ -117,7 +126,7 @@ function filmParts(film: EndingFilm): { scenes: CinematicScene[]; dir: string; t
 /** Play an ending's cinematic (also from the title screen's Options, once earned). */
 export function EndingCinematic({ film, onDone }: { film: EndingFilm; onDone: () => void }) {
   const f = filmParts(film);
-  return <Cinematic scenes={f.scenes} dir={f.dir} title={f.title} titleChord={f.titleChord} what="ending" onDone={onDone} />;
+  return <Cinematic scenes={f.scenes} dir={f.dir} title={f.title} titleChord={f.titleChord} score={f.score} what="ending" onDone={onDone} />;
 }
 
 /**
@@ -125,16 +134,17 @@ export function EndingCinematic({ film, onDone }: { film: EndingFilm; onDone: ()
  * once a Return was flown with 3+ clues). Opening the game with ?cinematics=all unlocks every one, for testing.
  */
 export function earnedFilms(hall: readonly HallEntry[], search = typeof location === "undefined" ? "" : location.search): EndingFilm[] {
-  if (new URLSearchParams(search).get("cinematics") === "all") return ["return", "return-covenant", "awaken"];
+  if (new URLSearchParams(search).get("cinematics") === "all") return ["return", "return-covenant", "awaken", "infamy"];
   const out = new Set<EndingFilm>();
   for (const { report } of hall) {
     if (report.ending === "awaken") out.add("awaken");
+    else if (report.ending === "infamy") out.add("infamy");
     else if (report.ending === "return") {
       out.add("return");
       if ((report.clues ?? 0) >= 3) out.add("return-covenant");
     }
   }
-  return (["return", "return-covenant", "awaken"] as const).filter((f) => out.has(f));
+  return (["return", "return-covenant", "awaken", "infamy"] as const).filter((f) => out.has(f));
 }
 
 // --- the anomaly, on the star map -----------------------------------------------------------------

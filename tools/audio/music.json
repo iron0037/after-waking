@@ -122,6 +122,29 @@
         7
       ],
       "note": "Round 1 (seeds 1-3, a calm prompt): take 2 liked best, but too serene. Round 2 asks for raucous and fun."
+    },
+    {
+      "id": "music-ending-infamy",
+      "prompt": "triumphant celebratory adventure music, rousing swashbuckling pirate fanfare, bold brass and fiddle over driving drums and analog synth bass, joyful treasure-found finale, retro science fiction film soundtrack, 120 BPM",
+      "negative": "low quality, distorted, clipping, speech, voices, vocals, choir",
+      "seconds": 45,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "picked": 1
+    },
+    {
+      "id": "music-ending-infamy-b",
+      "prompt": "rowdy celebratory tavern music in space, upbeat sea shanty with fiddle, accordion and stomping percussion, layered with warm retro synthesizer pads, a victorious crew raising their glasses, 115 BPM",
+      "negative": "low quality, distorted, clipping, speech, voices, vocals, choir",
+      "seconds": 45,
+      "seeds": [
+        1,
+        2,
+        3
+      ]
     }
   ]
 }

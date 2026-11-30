@@ -13,8 +13,8 @@
  * 5. The reserve: land there and raise it. That ends the career, rich and infamous (src/sim/ending.ts).
  *
  * Every place is fixed by the seed, near a den (an outlaw has to refuel somewhere) and out of Helm's sight. A universe
- * with few outposts may have no den or no Helm station: then the story is told at any outpost's bar, the places sit
- * within reach of the Intrepid, and Helm holds the quartermaster aboard a prison transport parked in a quiet system.
+ * without a den has no trail: the ending is locked there (2026-11-29; founding outposts may change that one day). One
+ * without a Helm station holds the quartermaster aboard a prison transport parked in a quiet system.
  */
 import { BASE_STATS, CLAN_NAMES } from "../data/ship";
 import { PATROL_CAPTAINS, PATROL_CUTTER, SALVAGE_CUTTER, SALVAGE_CAPTAINS } from "../data/combat";
@@ -90,17 +90,17 @@ export interface TrailPlaces {
 
 const placesMemo = new WeakMap<World, TrailPlaces | null>();
 
-/** The trail's places for this universe (null only in a universe too small to hold them). */
+/** The trail's places for this universe, or null without a den (no den, no story, no ending). */
 export function trailPlaces(world: World): TrailPlaces | null {
   if (placesMemo.has(world)) return placesMemo.get(world) ?? null;
   const all = outposts(world);
   const dens = all.filter((o) => o.clan === "freebooters");
   const stations = all.filter((o) => o.clan === "helm");
   let out: TrailPlaces | null = null;
-  {
+  if (dens.length > 0) {
     const g = world.galaxy;
-    // Near a den, where an outlaw refuels; without one, near the Intrepid.
-    const homes = dens.length > 0 ? dens.map((d) => d.systemId) : ["intrepid"];
+    // Near a den, where an outlaw refuels.
+    const homes = dens.map((d) => d.systemId);
     const nearDen = (id: string, max: number) => homes.some((h) => h !== id && distanceLy(g, h, id) <= max);
     const quiet = g.systems.filter((s) => !s.home && !helmWatches(world, s.id) && !dens.some((d) => d.systemId === s.id));
     // Within a den's reach, widening if this universe is sparse.
@@ -114,6 +114,8 @@ export function trailPlaces(world: World): TrailPlaces | null {
     const farFromWreck = ids.filter((id) => id !== wreck && distanceLy(g, wreck, id) >= 6);
     const ghost = pick(farFromWreck.length > 0 ? farFromWreck : ids.filter((id) => id !== wreck));
     // The reserve: a world the stock ship can land on, somewhere else again.
+    // Near the den if a world there will do; failing that, anywhere quiet.
+    const others = quiet.map((s) => s.id).filter((id) => !ids.includes(id)).sort();
     const hoardSystems = ids.filter((id) => id !== wreck && id !== ghost);
     let hoard: TrailPlaces["hoard"] | null = null;
     // A seeded shuffle (never a random sort comparator: engines sort differently, and the place must be the same everywhere).
@@ -122,8 +124,8 @@ export function trailPlaces(world: World): TrailPlaces | null {
       const j = rng.int(0, i);
       [order[i], order[j]] = [order[j] as string, order[i] as string];
     }
-    for (const id of order) {
-      const bodies = world.system(id).bodies.filter((b) => (b.kind === "barren" || b.kind === "desert") && b.regions >= 4 && landingAccess(b, BASE_STATS.ratings).ok);
+    for (const id of [...order, ...others]) {
+      const bodies = world.system(id).bodies.filter((b) => (b.kind === "barren" || b.kind === "desert" || (b.kind === "ice" && !b.sea)) && b.regions >= 4 && landingAccess(b, BASE_STATS.ratings).ok);
       if (bodies.length === 0) continue;
       const b = bodies[rng.int(0, bodies.length - 1)]!;
       hoard = { systemId: id, bodyId: b.id, region: rng.int(0, b.regions - 1) };
@@ -156,11 +158,9 @@ function brigText(world: World, p: TrailPlaces): string {
   return `a Helm prison transport parked in ${sysName(world, p.brig as string)}`;
 }
 
-/** Can the old hand's story be heard here? At a den's bar; in a universe without a den, any outpost's. */
+/** Can the old hand's story be heard here? Only at a den's bar. */
 export function storyVenueHere(state: GameState, world: World): boolean {
-  const here = currentOutpost(state, world);
-  if (!here) return false;
-  return here.clan === "freebooters" || !outposts(world).some((o) => o.clan === "freebooters");
+  return currentOutpost(state, world)?.clan === "freebooters";
 }
 
 // --- 1. the story, at a den's bar ---------------------------------------------------------------

@@ -32,23 +32,31 @@ function winFight(s: GameState): void {
 }
 
 describe("Harrow's Reserve (AW-297)", () => {
-  it("every universe hangs the trail somewhere: near a den, out of Helm's sight, on a world the stock ship can land on", () => {
-    for (const seed of [1, 2, 3, 7, 16, 42, 99, 1234]) {
+  it("a universe with a den hangs the trail near it, out of Helm's sight, on a world the stock ship can land on; one without has none", () => {
+    let withDen = 0;
+    for (let seed = 1; seed <= 40; seed++) {
       const w = new World(seed);
       const p = trailPlaces(w);
+      const den = outposts(w).some((o) => o.clan === "freebooters");
+      if (!den) {
+        expect(p, `seed ${seed}`).toBeNull();
+        continue;
+      }
+      withDen++;
       expect(p, `seed ${seed}`).not.toBeNull();
       expect(new Set([p!.wreck, p!.ghost, p!.hoard.systemId]).size).toBe(3);
       if (p!.station) expect(outposts(w).find((o) => o.id === p!.station)?.clan).toBe("helm");
       else expect(p!.brig).toBeTruthy();
     }
+    expect(withDen).toBeGreaterThan(0);
   });
 
-  // Seed 16 has a den and a Helm station; seed 42 has neither (the fallbacks: any outpost's bar, a prison transport).
-  it.each([16, 42])("seed %i: the old hands talk only to a known name, and the trail leads from the story to the ending", (SEED) => {
+  // Seed 16 has a den and a Helm station.
+  it.each([16])("seed %i: the old hands talk only to a known name, and the trail leads from the story to the ending", (SEED) => {
     const w = new World(SEED);
     const s = newGame({ seed: SEED });
     const p = trailPlaces(w)!;
-    const den = outposts(w).find((o) => o.clan === "freebooters") ?? outposts(w)[0]!;
+    const den = outposts(w).find((o) => o.clan === "freebooters")!;
     s.location = { kind: "surface", systemId: den.systemId, bodyId: den.bodyId, region: den.region, rover: null, ship: { ...den.pad }, globalCoords: true };
     s.ship.hull = "corsair";
     s.credits = 50_000;
@@ -96,7 +104,7 @@ describe("Harrow's Reserve (AW-297)", () => {
   });
 
   it("breaking off from the salvagers leaves the ghost ship for another try", () => {
-    const SEED = 42;
+    const SEED = 16;
     const w = new World(SEED);
     const s = newGame({ seed: SEED });
     const p = trailPlaces(w)!;

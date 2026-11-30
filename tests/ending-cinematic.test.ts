@@ -2,12 +2,15 @@
 import { describe, expect, it } from "vitest";
 import awaken from "../src/data/ending-awaken.json";
 import script from "../src/data/ending-return.json";
+import infamy from "../src/data/ending-infamy.json";
 import { newGame, returnCoda, type CareerReport } from "../src/sim";
 import { earnedFilms } from "../src/ui/Ending";
 
 // What's in the cinematic's folder (Vite lists it; nothing is loaded).
 const FILES = new Set(Object.keys(import.meta.glob("../public/assets/ending-return/*")).map((p) => p.split("/").pop()));
 const AWAKEN_FILES = new Set(Object.keys(import.meta.glob("../public/assets/ending-awaken/*")).map((p) => p.split("/").pop()));
+const INFAMY_FILES = new Set(Object.keys(import.meta.glob("../public/assets/ending-infamy/*")).map((p) => p.split("/").pop()));
+const MUSIC_FILES = new Set(Object.keys(import.meta.glob("../public/assets/music/*")).map((p) => p.split("/").pop()));
 const coda = (s: (typeof script.scenes)[number]): string | undefined => ("when" in s ? s.when : undefined);
 
 describe("the Return cinematic (AW-277)", () => {
@@ -56,6 +59,16 @@ describe("watching the endings again (AW-293)", () => {
   });
 
   it("unlocks every film with ?cinematics=all, for testing", () => {
-    expect(earnedFilms([], "?cinematics=all")).toEqual(["return", "return-covenant", "awaken"]);
+    expect(earnedFilms([], "?cinematics=all")).toEqual(["return", "return-covenant", "awaken", "infamy"]);
+  });
+});
+
+describe("the Infamy cinematic (AW-309)", () => {
+  it("has the art and the voice for every panel, and its score", () => {
+    for (const s of infamy.scenes) {
+      expect(INFAMY_FILES.has(`${s.image}.png`), s.image).toBe(true);
+      expect(INFAMY_FILES.has(`vo-${s.id}.ogg`), `vo-${s.id}`).toBe(true);
+    }
+    expect(MUSIC_FILES.has(`${infamy.score}.ogg`)).toBe(true);
   });
 });

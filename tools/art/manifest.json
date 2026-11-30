@@ -588,6 +588,104 @@
       "pixel": 4,
       "colors": 48,
       "cutout": false
+    },
+    {
+      "id": "inf-1",
+      "prompt": "A crowded smoky bar inside a pirate den dug into the rock of a barren moon: strip lights, salvaged starship parts bolted to the walls, rough spacers in worn flight jackets at battered tables. In the middle, a grizzled old spacer with a gray beard leans across a table, telling a story; across from him, seen from behind in the foreground, a starship captain in a long coat with the collar turned up listens, face hidden. A glass of amber liquor between them. Warm amber and red light, smoky, conspiratorial. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_prompt": "A crowded smoky bar inside a pirate den dug into the rock of a barren moon: strip lights, salvaged starship parts bolted to the walls, rough spacers in worn flight jackets at battered tables. In the middle, a grizzled old spacer with a gray beard leans across a table, telling a story; across from him, seen from behind in the foreground, a starship captain in a long coat with the collar turned up listens, face hidden. A glass of amber liquor between them. Warm amber and red light, smoky, conspiratorial. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, numbers, caption, watermark, border, frame",
+      "seed": 3,
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false,
+      "moss_size": [
+        1344,
+        768
+      ]
+    },
+    {
+      "id": "inf-2",
+      "prompt": "Inside the dark, gutted wreck of a small starship adrift in space: torn bulkheads, floating debris, frost on the walls. Two figures in worn spacesuits with bright helmet lamps have pried open a hidden panel in a chart locker and found a bundle of old paper star charts covered in strange cipher symbols, lit by their lamps. Eerie, tense, a discovery in the dark. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_prompt": "Inside the dark, gutted wreck of a small starship adrift in space: torn bulkheads, floating debris, frost on the walls. Two figures in worn spacesuits with bright helmet lamps have pried open a hidden panel in a chart locker and found a bundle of old paper star charts covered in strange cipher symbols, lit by their lamps. Eerie, tense, a discovery in the dark. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, numbers, caption, watermark, border, frame",
+      "seed": 1,
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false,
+      "moss_size": [
+        1344,
+        768
+      ]
+    },
+    {
+      "id": "inf-3",
+      "prompt": "Night over a fortified military outpost on a gray moon: searchlights sweeping, alarms glowing red, a damaged gray patrol gunship trailing smoke across the sky. a lean, dark, angular raider starship with red running lights hovers low over the landing pad with its ramp open, and an older bearded man in an orange prison jumpsuit runs up the ramp, laughing. Action, daring, dramatic searchlights. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_prompt": "Night over a fortified military outpost on a gray moon: searchlights sweeping, alarms glowing red, a damaged gray patrol gunship trailing smoke across the sky. a lean, dark, angular raider starship with red running lights hovers low over the landing pad with its ramp open, and an older bearded man in an orange prison jumpsuit runs up the ramp, laughing. Action, daring, dramatic searchlights. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, numbers, caption, watermark, border, frame",
+      "seed": 1,
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false,
+      "moss_size": [
+        1344,
+        768
+      ]
+    },
+    {
+      "id": "inf-4",
+      "prompt": "Deep space: a huge old derelict freighter, dark and tumbling slowly, frost on its hull, and a boxy white industrial salvage ship clamped to its side. a lean, dark, angular raider starship with red running lights swoops past firing a bright red laser beam at the salvage ship, a burst of explosion flashing white. Dramatic space battle, stars behind. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_prompt": "Deep space: a huge old derelict freighter, dark and tumbling slowly, frost on its hull, and a boxy white industrial salvage ship clamped to its side. a lean, dark, angular raider starship with red running lights swoops past firing a bright red laser beam at the salvage ship, a burst of explosion flashing white. Dramatic space battle, stars behind. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, numbers, caption, watermark, border, frame",
+      "seed": 2,
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false,
+      "moss_size": [
+        1344,
+        768
+      ]
+    },
+    {
+      "id": "inf-5",
+      "prompt": "The frozen bridge of a long-abandoned starship: frost and icicles over every console and chair, darkness, a single old screen still glowing faintly green, showing the flickering face of a stern woman starship captain in a recorded message, lines of static across it. A figure in a spacesuit stands before the screen, helmet lamp lit, listening. Silent, haunting, melancholy blue and green light. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_prompt": "The frozen bridge of a long-abandoned starship: frost and icicles over every console and chair, darkness, a single old screen still glowing faintly green, showing the flickering face of a stern woman starship captain in a recorded message, lines of static across it. A figure in a spacesuit stands before the screen, helmet lamp lit, listening. Silent, haunting, melancholy blue and green light. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, numbers, caption, watermark, border, frame",
+      "seed": 1,
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false,
+      "moss_size": [
+        1344,
+        768
+      ]
+    },
+    {
+      "id": "inf-7",
+      "prompt": "A lively pirate bar at night, warm golden light, seen from behind the crowd: above the bar hangs a big framed old star chart covered in cipher symbols, and a cheering crowd of rough spacers raise their mugs toward a lone figure in a long coat standing at the bar, seen from behind with one arm raised in a toast, face hidden. Stacks of glowing amber crystal bars sit on the bar top. Joyful, rowdy, celebratory. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_prompt": "A lively pirate bar at night, warm golden light, seen from behind the crowd: above the bar hangs a big framed old star chart covered in cipher symbols, and a cheering crowd of rough spacers raise their mugs toward a lone figure in a long coat standing at the bar, seen from behind with one arm raised in a toast, face hidden. Stacks of glowing amber crystal bars sit on the bar top. Joyful, rowdy, celebratory. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, numbers, caption, watermark, border, frame",
+      "seed": 4,
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false,
+      "moss_size": [
+        1344,
+        768
+      ]
+    },
+    {
+      "id": "inf-8",
+      "prompt": "A dim corner of a pirate bar: a circle of eager young spacers lean in around a table, faces lit by lamplight, listening raptly to a storyteller in a long coat seen from behind in the foreground, a dark silhouette with face hidden, one hand raised mid-story. Through a big window behind them, the stars, and a lean, dark, angular raider starship with red running lights parked on the pad outside. Nostalgic, warm, a legend being told. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_prompt": "A dim corner of a pirate bar: a circle of eager young spacers lean in around a table, faces lit by lamplight, listening raptly to a storyteller in a long coat seen from behind in the foreground, a dark silhouette with face hidden, one hand raised mid-story. Through a big window behind them, the stars, and a lean, dark, angular raider starship with red running lights parked on the pad outside. Nostalgic, warm, a legend being told. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, numbers, caption, watermark, border, frame",
+      "seed": 4,
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false,
+      "moss_size": [
+        1344,
+        768
+      ]
     }
   ]
 }

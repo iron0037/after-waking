@@ -47,6 +47,60 @@ function readMuted(): boolean {
   }
 }
 
+/** What a cinematic's music does as the panels go by: the synthesized chords (IntroMusic) or a recorded score. */
+interface FilmMusic {
+  start(): void;
+  scene(index: number, peakAtS?: number): void;
+  finale(holdS: number): void;
+  stop(seconds: number): void;
+  setMuted(muted: boolean): void;
+}
+
+/**
+ * A recorded score under a film (AW-309): one looping cue in place of the chords, kept under the voices, faded out
+ * at the end. If it can't load, the film falls back to the chords.
+ */
+class ScoreMusic implements FilmMusic {
+  private readonly el: HTMLAudioElement;
+  private target: number;
+  private fade: number | undefined;
+  constructor(url: string, level: number, onFail: () => void) {
+    this.el = new Audio(url);
+    this.el.loop = true;
+    this.el.preload = "auto";
+    // Under the narration: the music bus's share of the master, a little lower still.
+    this.target = Math.min(1, level * 0.7);
+    this.el.volume = 0;
+    this.el.addEventListener("error", onFail, { once: true });
+  }
+  private rampTo(v: number, seconds: number, then?: () => void): void {
+    window.clearInterval(this.fade);
+    const from = this.el.volume;
+    const steps = Math.max(1, Math.round(seconds * 20));
+    let i = 0;
+    this.fade = window.setInterval(() => {
+      i++;
+      this.el.volume = Math.max(0, Math.min(1, from + ((v - from) * i) / steps));
+      if (i >= steps) {
+        window.clearInterval(this.fade);
+        then?.();
+      }
+    }, 50);
+  }
+  start(): void {
+    this.el.play().catch(() => {});
+    this.rampTo(this.target, 1.5);
+  }
+  scene(): void {}
+  finale(): void {}
+  stop(seconds: number): void {
+    this.rampTo(0, seconds, () => this.el.pause());
+  }
+  setMuted(muted: boolean): void {
+    this.el.muted = muted;
+  }
+}
+
 /** A guess at a line's length when its audio isn't available: a measured reading pace. */
 function estimate(text: string): number {
   return 1.2 + text.length * 0.065;
@@ -58,6 +112,7 @@ export function Cinematic({
   title,
   titleChord = TITLE_CHORD,
   what = "intro",
+  score,
   onDone,
 }: {
   scenes: readonly CinematicScene[];
@@ -68,6 +123,8 @@ export function Cinematic({
   titleChord?: readonly number[];
   /** What to call it on the Skip button ("intro", "ending"). */
   what?: string;
+  /** A recorded score to play instead of the synthesized chords (a music file's URL). */
+  score?: string;
   onDone: () => void;
 }) {
   const [index, setIndex] = useState(0);
@@ -75,7 +132,7 @@ export function Cinematic({
   const [leaving, setLeaving] = useState(false);
   const [durations, setDurations] = useState<number[]>(() => scenes.map((s) => estimate(s.text) + LEAD_S + TAIL_S));
   const audio = useRef<HTMLAudioElement[]>([]);
-  const music = useRef<IntroMusic | null>(null);
+  const music = useRef<FilmMusic | null>(null);
   const finished = index >= scenes.length;
 
   // A cinematic has its own score: the soundtrack (AW-274) steps aside for it.
@@ -95,14 +152,24 @@ export function Cinematic({
     });
     for (const s of scenes) new Image().src = `${dir}/${s.image}.png`;
     // The music (AW-235). A click just started this, so the browser lets it play.
-    try {
-      const chords = scenes.map((s, i) => s.chord ?? INTRO_CHORDS[i] ?? INTRO_CHORDS[0]!);
-      music.current = new IntroMusic(new AudioContext(), gameAudio.level("music") / (DEFAULT_AUDIO.master * DEFAULT_AUDIO.music), chords, titleChord);
-      music.current.start();
-      if (readMuted()) music.current.setMuted(true);
-    } catch {
-      music.current = null;
-    }
+    const chordMusic = () => {
+      try {
+        const chords = scenes.map((s, i) => s.chord ?? INTRO_CHORDS[i] ?? INTRO_CHORDS[0]!);
+        music.current = new IntroMusic(new AudioContext(), gameAudio.level("music") / (DEFAULT_AUDIO.master * DEFAULT_AUDIO.music), chords, titleChord);
+        music.current.start();
+        if (readMuted()) music.current.setMuted(true);
+      } catch {
+        music.current = null;
+      }
+    };
+    if (score) {
+      const s = new ScoreMusic(score, gameAudio.level("music") / DEFAULT_AUDIO.master, () => {
+        if (music.current === s) chordMusic();
+      });
+      music.current = s;
+      s.start();
+      if (readMuted()) s.setMuted(true);
+    } else chordMusic();
     return () => {
       audio.current.forEach((a) => a.pause());
       music.current?.stop(0.3);
