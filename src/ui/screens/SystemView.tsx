@@ -52,7 +52,7 @@ import {
 import { useSession, type GameSession } from "../session";
 import { RescuePanel } from "../Rescue";
 import { HuntDialog, HuntReport, huntWarned, OutlawRescue, runHunt } from "../Piracy";
-import { boardGhostShip, breakoutBlockers, breakoutHere, ghostHere, hasRealGuns, huntBlockers, quartermasterHere, searchWreck, springQuartermaster, startBreakout, weekOdds, WRECK_SEARCH_HOURS, wreckHere } from "../../sim";
+import { alienPlace, boardGhostShip, breakoutBlockers, breakoutHere, ghostHere, hasRealGuns, huntBlockers, quartermasterHere, searchWreck, springQuartermaster, startBreakout, weekOdds, WRECK_SEARCH_HOURS, wreckHere } from "../../sim";
 import { DeepSweepPanel } from "../DeepSweep";
 import { Canvas } from "../Canvas";
 import { drawOrrery, type FlightOverlay, type HitTarget, type Route } from "./system/draw";
@@ -457,6 +457,8 @@ function SystemScreen({ session, systemId }: { session: GameSession; systemId: s
       progress,
       targets,
       outposts: new Set(outpostsByBody.keys()),
+      // Their ships, about their world, once you've seen them (AW-279).
+      alienShipsAt: state.aliens?.systemSeen !== undefined && alienPlace(session.world)?.systemId === systemId ? alienPlace(session.world)!.bodyId : null,
       ghostAU,
       landing: landingRings ? tiers : null,
     });
@@ -816,6 +818,7 @@ function SystemScreen({ session, systemId }: { session: GameSession; systemId: s
             progress={progress}
             targets={targets}
             outposts={outpostsByBody}
+            signalBodyId={state.aliens?.signalSeen !== undefined && alienPlace(session.world)?.systemId === systemId ? alienPlace(session.world)!.bodyId : null}
             tiers={tiers}
             onSelect={select}
             onHover={(id) => !busy && setHoverId(id)}

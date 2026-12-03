@@ -27,13 +27,15 @@ export interface BodyListProps {
   targets: Map<string, Contract[]>;
   /** The clans' outposts the captain knows of, by world (AW-23). */
   outposts?: Map<string, Outpost[]>;
+  /** The world carrying the aliens' signal, once a scan has found it (AW-279). */
+  signalBodyId?: string | null;
   /** Scanned bodies' landing tiers for the ship in use (AW-247). */
   tiers: Map<string, LandingTier>;
   onSelect: (id: string) => void;
   onHover: (id: string | null) => void;
 }
 
-export function BodyList({ detail, time, shipPos, nicknames, scanned, orbitingId, selectedId, hoverId, progress, targets, outposts, tiers, onSelect, onHover }: BodyListProps) {
+export function BodyList({ detail, time, shipPos, nicknames, scanned, orbitingId, selectedId, hoverId, progress, targets, outposts, tiers, signalBodyId, onSelect, onHover }: BodyListProps) {
   const box = useRef<HTMLDivElement>(null);
 
   // Keep the selected row visible when the selection came from the map.
@@ -89,6 +91,11 @@ export function BodyList({ detail, time, shipPos, nicknames, scanned, orbitingId
                   {jobs.length > 0 && (
                     <span class="sys-job" title={`Contract: ${jobs.map((c) => c.title).join("; ")}`}>
                       ◆
+                    </span>
+                  )}
+                  {signalBodyId === b.id && (
+                    <span class="sys-tag-outpost" title="An artificial signal, not human">
+                      signal
                     </span>
                   )}
                   {(outposts?.get(b.id) ?? []).length > 0 && (

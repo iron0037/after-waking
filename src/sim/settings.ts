@@ -33,6 +33,8 @@ export interface UniverseSettings {
   hostile: HostileLife;
   /** Clans with an outpost (AW-23): 0–7, default 3. */
   outposts?: number;
+  /** An alien civilization (AW-279): on unless turned off. */
+  aliens?: boolean;
 }
 
 export interface PeopleSettings {
@@ -47,7 +49,7 @@ export interface PeopleSettings {
 
 export type GameSettings = UniverseSettings & PeopleSettings;
 
-export const DEFAULT_UNIVERSE: UniverseSettings = { stars: 22, ore: "normal", life: "normal", hostile: "normal", outposts: 3 };
+export const DEFAULT_UNIVERSE: UniverseSettings = { stars: 22, ore: "normal", life: "normal", hostile: "normal", outposts: 3, aliens: true };
 export const DEFAULT_PEOPLE: PeopleSettings = {
   crewXp: "normal",
   reliability: "normal",
@@ -78,7 +80,9 @@ export function universeSeed(base: number, u: UniverseSettings): number {
   const stars = STAR_COUNTS.indexOf(u.stars);
   const code =
     Math.max(0, stars) + 4 * ABUNDANCE_CODE.indexOf(u.ore) + 12 * ABUNDANCE_CODE.indexOf(u.life) + 36 * Math.max(0, HOSTILE_CODE.indexOf(u.hostile ?? "normal")) +
-    108 * Math.max(0, OUTPOST_CODE.indexOf(u.outposts ?? OUTPOST_DEFAULT));
+    108 * Math.max(0, OUTPOST_CODE.indexOf(u.outposts ?? OUTPOST_DEFAULT)) +
+    // Aliens: code 0 is on (the default), so seeds from before the setting meet them too.
+    864 * (u.aliens === false ? 1 : 0);
   return baseSeed(Math.abs(Math.floor(base))) + code * SEED_SPAN;
 }
 
@@ -91,6 +95,7 @@ export function universeOf(seed: number): UniverseSettings {
     life: ABUNDANCE_CODE[Math.floor(code / 12) % 3] ?? "normal",
     hostile: HOSTILE_CODE[Math.floor(code / 36) % 3] ?? "normal",
     outposts: OUTPOST_CODE[Math.floor(code / 108) % 8] ?? OUTPOST_DEFAULT,
+    aliens: Math.floor(code / 864) % 2 === 0,
   };
 }
 

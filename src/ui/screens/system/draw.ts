@@ -64,6 +64,8 @@ export interface Scene {
   /** Exploration progress per body, and active contracts that still have work there. */
   progress: Map<string, BodyProgress>;
   targets: Map<string, Contract[]>;
+  /** The aliens' world (AW-279): their ships circle it, once you've seen them. */
+  alienShipsAt?: string | null;
   /** Worlds with a clan outpost the captain knows of (AW-306): a dome badge just above it. */
   outposts?: Set<string>;
   /** The Covenant's missing world: the empty orbit to draw faintly (AU), while that errand is active here. */
@@ -121,6 +123,7 @@ export function drawOrrery(ctx: CanvasRenderingContext2D, w: number, h: number, 
     if (prog && prog.regionsVisited > 0) drawProgressRing(ctx, p, r + (scene.landing ? 2 : 0), prog.explored);
     if (scene.targets.has(b.id)) drawContractMark(ctx, p, r);
     if (scene.outposts?.has(b.id)) drawOutpostIcon(ctx, p.x, p.y - r - 12, 9);
+    if (scene.alienShipsAt === b.id) drawAlienShips(ctx, p, r, scene.timeMs);
     // Moons are small and crowd their parent, so give them a generous click target.
     hits.push({ id: b.id, x: p.x, y: p.y, r: b.parentId ? Math.max(r + 5, 13) : Math.max(r, 6) });
   }
@@ -408,6 +411,34 @@ function drawProgressRing(ctx: CanvasRenderingContext2D, p: Vec2, r: number, exp
   ctx.beginPath();
   ctx.arc(p.x, p.y, ringR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, Math.max(0.07, explored)));
   ctx.stroke();
+  ctx.restore();
+}
+
+/** Alien ships (AW-279): three pale lights circling their world, slowly, each at its own pace. */
+function drawAlienShips(ctx: CanvasRenderingContext2D, p: Vec2, r: number, timeMs: number): void {
+  ctx.save();
+  for (let i = 0; i < 3; i++) {
+    const orbit = r + 16 + i * 9;
+    const a = timeMs / (5200 + i * 1700) + (i * Math.PI * 2) / 3;
+    const x = p.x + Math.cos(a) * orbit;
+    const y = p.y + Math.sin(a) * orbit * 0.7;
+    // A short wake behind each one, then a soft glow and a bright core.
+    for (let k = 1; k <= 4; k++) {
+      const b = a - k * 0.09;
+      ctx.beginPath();
+      ctx.arc(p.x + Math.cos(b) * orbit, p.y + Math.sin(b) * orbit * 0.7, 2.2 - k * 0.35, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(170, 255, 230, ${0.35 - k * 0.07})`;
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(x, y, 7, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(170, 255, 230, 0.22)";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, y, 2.8, 0, Math.PI * 2);
+    ctx.fillStyle = "#d8fff4";
+    ctx.fill();
+  }
   ctx.restore();
 }
 

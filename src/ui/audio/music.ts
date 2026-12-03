@@ -50,6 +50,9 @@ export function musicFor(view: View, encounterStage: string | null, landedOn: Pi
       return atDen ? "music-den" : "music-intrepid";
     case "surface":
       return landedOn ? surfaceCue(landedOn) : "music-surface-calm";
+    case "alien":
+      // First contact (AW-279): the strangest of the surface cues, until they have their own.
+      return "music-surface-strange";
     default:
       return "music-space";
   }

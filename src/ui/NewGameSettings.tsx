@@ -134,6 +134,24 @@ export function NewGameSettings({
         <Row label="Clan outposts" hint={outpostHint(universe.outposts ?? 3)}>
           <Segmented name="Clan outposts" choices={OUTPOST_CHOICES} value={universe.outposts ?? 3} onPick={u("outposts")} />
         </Row>
+        <Row
+          label="Alien civilization"
+          hint={
+            universe.aliens === false
+              ? "Humans are alone in the Verge."
+              : "One alien people keeps an outpost somewhere far out in the Verge. Who they are, and what they make of you, differs from Verge to Verge."
+          }
+        >
+          <Segmented
+            name="Alien civilization"
+            choices={[
+              { value: "on", label: "On" },
+              { value: "off", label: "Off" },
+            ]}
+            value={universe.aliens === false ? "off" : "on"}
+            onPick={(v) => onUniverse({ ...universe, aliens: v === "on" })}
+          />
+        </Row>
       </section>
       <section class="settings-group">
         <h3>People</h3>

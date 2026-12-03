@@ -10,6 +10,7 @@ import { blackMarketGear, blackMarketPrice, FENCE_RATE } from "./den";
 import { upgradeUnlocked } from "./research";
 import { upgradePriceFor } from "./clan";
 import { worldFor } from "./contracts";
+import { aliensRumor } from "./aliens";
 import { outpostAt, type Outpost } from "./outposts";
 import { effectiveStats } from "./perks";
 import { changeRep, clanRefuses } from "./reputation";
@@ -126,6 +127,8 @@ export function restAtOutpost(state: GameState, world: World, days: number): Res
   }
   state.lastDockedAt = state.time;
   log(state, "info", `The crew spent ${days} day${days === 1 ? "" : "s"} ashore at ${o.name}.`);
+  // A week ashore and someone at the bar has a story about lights out past the charted stars (AW-279).
+  if (days >= 7) aliensRumor(state, world, 0.5);
   return ok(days);
 }
 

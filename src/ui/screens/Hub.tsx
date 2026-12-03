@@ -2,7 +2,7 @@
 import { audio } from "../audio/engine";
 import { CouncilPanel } from "../Ending";
 import { MAX_ACTIVE_RESEARCH, RESEARCH } from "../../data/research";
-import { acceptErrand, covenantErrands, covenantWhisper, recorderFolds, RECORDER_FOLDS, type ErrandOffer } from "../../sim";
+import { acceptErrand, covenantErrands, covenantWhisper, handInRecordings, RECORDING_PAY, recorderFolds, RECORDER_FOLDS, type ErrandOffer } from "../../sim";
 import { fitBlocker, hullOf, turnInOutpost, yardStatus } from "../../sim";
 import { VEHICLE_WEAPONS } from "../../data/vehicleWeapons";
 import { ShipsPanel } from "./Ships";
@@ -360,6 +360,14 @@ function Market({ session }: { session: GameSession }) {
 
       <section class="panel hub-wide">
         <SpecimenDesk session={session} />
+        {(state.aliens?.recordings ?? 0) > 0 && (
+          <div class="hub-actions">
+            <button class="btn" onClick={() => session.act((s) => handInRecordings(s))}>
+              Hand in {state.aliens!.recordings} recording{state.aliens!.recordings === 1 ? "" : "s"} of the aliens ({cr(state.aliens!.recordings * RECORDING_PAY)})
+            </button>
+            <span class="muted small">The Lyceum's linguists pay for them, and send back what they learn: your crew's understanding grows.</span>
+          </div>
+        )}
       </section>
 
       <section class="panel">

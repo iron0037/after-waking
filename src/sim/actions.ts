@@ -8,6 +8,7 @@ import { SEAS } from "../data/seas";
 import { changeRep, clanRefuses, reputation } from "./reputation";
 import { arriveDeep, blindFoldFuel, blindFoldRange, deepPointBlockers, isBlindFold } from "./deepspace";
 import { covenantOnDocked, noticeArrival, noticeLanding, noticeScan } from "./covenant";
+import { aliensOnArrival, aliensOnDocked, aliensOnLanding, aliensOnScan, aliensOnSpecimens, aliensOnSurvey } from "./aliens";
 import { fleetOnDocked } from "./fleet";
 import { denClearanceChance, outpostAt, outpostOnHex, outpostTitle } from "./outposts";
 import { currentOutpost } from "./outpostservices";
@@ -250,6 +251,7 @@ export function foldPlan(state: GameState, world: World, targetId: string): Fold
 
 /** Arrive at the Intrepid and dock: everything that happens on coming home. */
 function dockWithIntrepid(state: GameState, world: World, message: string): void {
+  const awayDays = (state.time - (state.lastDockedAt ?? state.time)) / DAY;
   state.location = { kind: "intrepid" };
   advanceTime(state, DOCKING_MINUTES);
   log(state, "travel", message);
@@ -258,6 +260,7 @@ function dockWithIntrepid(state: GameState, world: World, message: string): void
   retirementsOnDocked(state);
   helmOnDocked(state);
   covenantOnDocked(state);
+  aliensOnDocked(state, world, awayDays);
   fleetOnDocked(state);
   diggersLeadOnDocked(state, world);
   notePrices(state);
@@ -392,6 +395,7 @@ export function fold(state: GameState, world: World, targetId: string): Result {
       `Arrived at the system edge, ${detail.edgeAU.toFixed(1)} AU out. ${detail.bodies.length} bodies on sensors.`,
   );
   noticeArrival(state, world, targetId);
+  aliensOnArrival(state, world, targetId);
   return ok(undefined);
 }
 
@@ -696,6 +700,7 @@ export function surveyBody(state: GameState, world: World): Result<Body> {
   state.surveyedBodies.push(body.id);
   awardXp(state, "science", 25);
   log(state, "discovery", `Detailed survey of ${body.name} complete. Region readings sharpened; rover sensors will reach farther here.`);
+  aliensOnSurvey(state, world, body.id);
   return ok(body);
 }
 
@@ -721,6 +726,7 @@ export function scanBody(state: GameState, world: World): Result<Body> {
       ((body.kind === "gasGiant" || body.kind === "iceGiant") && giantHaze(state, body) ? " Organic haze in the upper clouds: something may live below." : "") +
       (body.life ? (body.sea ? " Life signs in the seas." : " Life signs detected.") : ""),
   );
+  aliensOnScan(state, world, body.id);
   return ok(body);
 }
 
@@ -815,6 +821,7 @@ export function land(state: GameState, world: World, region: number): Result {
   }
   senseRegionDeposits(state, world, body.id, region);
   noticeLanding(state, body.id, region);
+  aliensOnLanding(state, world, body.id, region);
   return ok(undefined);
 }
 
@@ -1718,6 +1725,7 @@ export function sellSpecimens(state: GameState, keys?: readonly string[]): Resul
   let total = 0;
   let sold = 0;
   const specimens = state.ship.specimens ?? {};
+  const fromBodies: string[] = [];
   for (const [key, have] of Object.entries(specimens)) {
     if (keys && !keys.includes(key)) continue;
     const hold = holds.get(key);
@@ -1731,6 +1739,7 @@ export function sellSpecimens(state: GameState, keys?: readonly string[]): Resul
     total += Math.round(n * specimenUnitPrice(state, key)) + bonus;
     awardXp(state, "medical", n);
     sold += n;
+    fromBodies.push(key.split("|")[0] ?? "");
     if (have - n <= 0) delete specimens[key];
     else specimens[key] = have - n;
   }
@@ -1738,6 +1747,7 @@ export function sellSpecimens(state: GameState, keys?: readonly string[]): Resul
   state.credits += total;
   state.stats.earned += total;
   settlePayroll(state);
+  aliensOnSpecimens(state, worldFor(state.seed, state.worldGen ?? 1), fromBodies);
   log(state, "trade", `The Lyceum bought ${sold} specimen(s) for ${total.toLocaleString()} cr.`);
   return ok(total);
 }

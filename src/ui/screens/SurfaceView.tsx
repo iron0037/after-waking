@@ -86,6 +86,9 @@ import {
   captureOdds,
   collectCreature,
   currentOutpost,
+  alienOutpostHere,
+  alienPlace,
+  speciesOf,
   HOARD_VALUE,
   hoardBlockers,
   hoardHere,
@@ -902,6 +905,9 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
     if (tile) drawSensorRange(ctx, L, tile, sweep);
     // The clans' outposts on this world (AW-23), beside their pads.
     for (const o of knownOutposts(state, session.world)) if (o.bodyId === loc.bodyId) drawOutpost(ctx, L, o.pad, o.clan);
+    // The alien outpost (AW-279), once a survey has found it.
+    const alien = alienPlace(session.world);
+    if (alien && alien.bodyId === loc.bodyId && state.aliens?.regionKnown !== undefined) drawOutpost(ctx, L, alien.pad, alien.species);
     drawShipBeacon(ctx, L, ship, t);
     drawShip(ctx, L, ship, state.ship.hull ?? "freighter");
     // Flagged but unidentified: a "?" until the sensors get close (the sweep in progress identifies some).
@@ -1644,9 +1650,19 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
                 : [],
             },
             {
-              // A clan outpost in this region (AW-256): its services are on its own screen.
+              // A clan outpost in this region (AW-256): its services are on its own screen. The aliens' too (AW-279).
               label: "Outpost",
-              actions: currentOutpost(state, world)
+              actions: alienOutpostHere(state, world)
+                ? [
+                    {
+                      id: "alien",
+                      icon: "outpost" as const,
+                      label: `Enter ${speciesOf(world)?.outpostName ?? "their outpost"}`,
+                      detail: "Meet them: talk, trade, and learn what you can.",
+                      onClick: () => session.go("alien"),
+                    },
+                  ]
+                : currentOutpost(state, world)
                 ? [
                     {
                       id: "outpost",

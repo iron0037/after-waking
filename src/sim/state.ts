@@ -4,6 +4,7 @@
  * (later) crises all tick consistently.
  */
 import type { InfamyTrail } from "./infamy";
+import type { AlienState } from "./aliens";
 import type { CommodityId } from "../data/commodities";
 import { changeRep, tickReputation, type RepChange } from "./reputation";
 import { isOutlaw } from "./piracy";
@@ -164,6 +165,8 @@ export interface GameState {
   piracy?: { reported: number; quiet: number; unpaid?: number; lanesQuiet?: Record<string, number> };
   /** The crew are ashore at an outpost (AW-301): shore leave, as aboard the Intrepid. Set only while resting. */
   ashore?: boolean;
+  /** First contact (AW-279): finding them, and how well you know each other. */
+  aliens?: AlienState;
   /** Harrow's Reserve (AW-297): the pirate ending's trail of leads. */
   infamy?: InfamyTrail;
   /** Freebooters sprung from a Helm station (AW-297): they wait at any den's hiring hall. */

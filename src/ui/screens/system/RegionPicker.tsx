@@ -3,7 +3,7 @@
  * same grid of regions the rover drives across. Terrain tint comes from the same
  * noise as the planet art; the orbital scan's signal is the amber glow over each region.
  */
-import { denClearanceChance, knownOutposts, outpostTitle, type Outpost } from "../../../sim";
+import { alienPlace, denClearanceChance, knownOutposts, outpostTitle, type Outpost } from "../../../sim";
 import type { ComponentChildren } from "preact";
 import { drawOutpostIcon } from "../../OutpostIcon";
 import { useMemo, useRef, useState } from "preact/hooks";
@@ -98,6 +98,9 @@ function regionAt(layout: Layout, u: number, v: number): number {
 export function RegionPicker({ session, body, state, world, sensorTier, reachM, selected, landable = true, remote = false, onSelect, action }: RegionPickerProps) {
   // Known clan outposts on this world, by region (AW-23).
   const outpostHere = new Map<number, Outpost>(knownOutposts(state, world).filter((o) => o.bodyId === body.id).map((o) => [o.region, o]));
+  // The alien outpost (AW-279), once a survey has pinned it down.
+  const alien = alienPlace(world);
+  const alienRegion = alien && alien.bodyId === body.id && state.aliens?.regionKnown !== undefined ? alien.region : null;
   useArchiveTopic(session, "region-chart");
   const [hover, setHover] = useState<number | null>(null);
   const sizeRef = useRef({ w: 1, h: 1 });
@@ -141,7 +144,7 @@ export function RegionPicker({ session, body, state, world, sensorTier, reachM, 
       : "";
     const station = outpostHere.get(r);
     const clearance = station?.clan === "freebooters" ? ` (landing clearance ${Math.round(denClearanceChance(state) * 100)}%, by your Freebooter standing)` : "";
-    const post = station ? ` · ${outpostTitle(station)}${clearance}` : "";
+    const post = station ? ` · ${outpostTitle(station)}${clearance}` : r === alienRegion ? " · the alien outpost" : "";
     return `Region ${r + 1}${post} · signal ${strength}${est}${alive}${seen}${r === hunch ? " · your gut says here" : ""}`;
   };
 
@@ -343,7 +346,7 @@ export function RegionPicker({ session, body, state, world, sensorTier, reachM, 
     }
 
     // Clan outposts (AW-23, AW-246): a large mark in the middle of the region, where the outpost stands.
-    for (const r of outpostHere.keys()) {
+    for (const r of [...outpostHere.keys(), ...(alienRegion !== null ? [alienRegion] : [])]) {
       const cell = layout.cells[r];
       if (!cell) continue;
       const cw = (cell.x1 - cell.x0) * w;
