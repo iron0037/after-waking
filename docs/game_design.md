@@ -36,8 +36,9 @@ Six separate victory paths is too many to build well. **[PROPOSED]** structure: 
 | Ending | Your original | What it takes |
 |---|---|---|
 | **Return** | Fly back through the wormhole | Find the anomaly, solve how to reopen it and fuel the passage. Bittersweet: home is the AIs' Earth. |
-| **Relocate** | Fold the Intrepid to a habitable world | Survey and verify a world, then stockpile enough plicite. Tradeoff: a near, marginal world is cheap; the far, ideal one is costly. |
-| **Accord** | Alien intermediary grants a home | Earn the Quiet's trust and broker terms between them and the clans. The price is political. |
+| **A New Home** **[DECIDED 2026-12-03]** | Fold the Intrepid to a habitable world; an alien intermediary grants a home | Replaces Relocate and Accord. A friendly alien species, trusted enough, names a world fit to live on and grants the technology or resources to bring the Intrepid into orbit around it. See docs/aliens.md. |
+| **Infamy** **[DECIDED, built]** | (the pirate's career) | Raise Harrow's Reserve and retire rich and infamous (AW-297). |
+| **Found** **[PROPOSED name]** | (a bad ending) | The hostile strip-fleet reaches the Intrepid, on a playthrough with time pressure. See docs/aliens.md. |
 | **Awaken** | The simulation twist | Assemble the clues, then confront the truth. **[DECIDED] It's true.** The meta layer is the point: the Intrepid really is inside a game. |
 
 | Sandbox goal | Your original | Effect |
@@ -138,12 +139,34 @@ Epilogue slides would reflect everything you achieved.
 - **Clans:** 6, with reputations shown in a single panel.
 - **Build order:** core loop → survey/surface → comms → combat → clans/jobs → outposts → endings.
 
-## Game Modes **[DECIDED in principle]**
-| Mode | Clock | Crises |
-|---|---|---|
-| **Captain** (standard) | Main deadlines tick on the game calendar | Crises escalate if ignored and can end the game |
-| **Explorer** (casual) | No countdowns | Crises are triggered by story progress, not time, and wait for you. Nothing ends the game on a timer. |
-| **Ironman** (optional) | As Captain | One save slot, permanent consequences |
+## Difficulty presets **[DECIDED 2026-12-03; the values are PROPOSED]**
+The game modes become five presets that set every lower-level rule at once, from easy to brutal.
+
+- **Custom:** the player can still change any single rule (4 outposts instead of 3, say). The setup then shows "Custom"
+  instead of a preset's name.
+- **The last preset is as brutal as possible.**
+- **The time pressure is a rule like any other.** It's set by the preset, or by the player, including how aggressive the
+  timeline is.
+- **The game doesn't promise every ending.** Some playthroughs close doors (no den, no Infamy; a stubbornly hostile
+  species, no A New Home), and so do some choices.
+
+Names and values below are a first pass, to tune:
+
+| Rule | Explorer | Pioneer | **Captain** (default) | Veteran | Lost Cause |
+|---|---|---|---|---|---|
+| Time pressure (clocks, the hostile hunt) | Off | Relaxed | Standard | Tight | Brutal |
+| Ore and life | Plentiful | Normal | Normal | Normal | Scarce |
+| Hostile creatures | None | Normal | Normal | Normal | Plentiful |
+| Pirates | Rare, easy | Rare | Normal | Frequent | Frequent, hard |
+| Crew pace and clan trust | Fast | Fast | Normal | Normal | Slow |
+| Officer reliability | Unwavering | Normal | Normal | Limited | Limited |
+| Alien species (when aliens are on) | Friendly only | Any | Any | Any | Hostile more likely |
+| Saves | Any | Any | Any | Any | One slot (Ironman) |
+
+Stars, outposts and aliens on/off stay the player's own choice in every preset, since they shape the Verge more than the
+difficulty. **Time pressure** levels set how quickly clocks run. "Off" never ends a game on a timer, and crises wait for
+story progress. The other steps' lengths will be tuned against the career report (docs/balance.md), so that Standard leaves a
+competent captain time for one ending and Brutal leaves almost none.
 
 ## Pressure Sources (clocks and crises)
 Use **one main clock per playthrough** **[PROPOSED]**, possibly picked at random or by the story, plus smaller crises as events, so replays feel different.

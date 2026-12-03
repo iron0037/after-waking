@@ -1,0 +1,116 @@
+# Aliens (M6: AW-9, AW-279)
+
+The Verge's alien peoples: who they are, how you find them, how you talk to them, and what they mean for the endings.
+Settled 2026-12-03 with the user unless marked **[PROPOSED]**. Species seeds come from docs/lore.md.
+
+## The shape of it **[DECIDED]**
+
+- **An option, on by default.** "Alien civilization: on/off" is a universe setting, packed into the seed like the
+  others, so a shared seed meets the same aliens.
+- **One species, one outpost per playthrough.** The game has several scripted species; the seed picks one, and it
+  has a single outpost in one far system. Contact stays rare and big, and each run offers something different.
+- **Doors can stay shut.** Not every playthrough offers every ending (like Infamy without a den). A species can
+  be stubbornly hostile, with nothing good to be had from it.
+- **Beaten by aliens is not game over.** Their ships cripple rather than destroy: they strip the hold (maybe a piece of
+  gear, to study) and leave you drifting at their system's edge with dead drives. The existing rescues take over
+  (Helm's tug, the Exchange's tender, a Freebooter tow for an outlaw).
+- **No alien crew in this work.** Alien crew after first contact (game_design.md) is a separate idea ticket (AW-318).
+  The robot species can never serve aboard: **no androids or AI crew, ever.**
+
+## Finding them **[DECIDED]**
+
+With 16–40 stars, an adventurous captain stumbles on them; no star-map search zones are needed. The difficulty is in
+three steps, each using verbs the game already has:
+
+| Step | How | Difficulty |
+|---|---|---|
+| **The star** | One of the far, uncharted stars. Arriving makes it obvious: their ships on the system view, a hail you can't parse | Exploration, or a hint |
+| **The world** | An orbital scan shows "an artificial signal" on one body | Scan the system's worlds |
+| **The region** | A detailed survey of that world marks the region; landing there finds the outpost | One survey |
+
+**Hints** nudge toward the star and are never required. Each suits a different play style:
+
+- **A rumor:** a bar or a long shore leave gives a direction ("past [star], toward the dim end of the sky").
+- **The Covenant's listeners:** they name a star or two.
+- **The Lyceum:** specimens out of place (flora or fauna that doesn't belong where you found it) point the same way.
+- **The Freebooters:** wrecks of den ships that went too far out. These fit a hostile species.
+
+## Talking to them **[DECIDED]**
+
+- **Understanding** is a 0–100 score per species, separate from reputation (which says whether they like you).
+  - **It rises with** each contact (faster with a strong comms officer), the Xenolinguist perk **[PROPOSED]**, and
+    Lyceum research on recordings you bring back (like atmospheric readings).
+  - **It unlocks** conversation topics, in the planned posture-and-topic dialogue (game_design.md), and with a
+    willing species, eventually a pacified one.
+- **Reputation** works like a clan's: actions raise or lower it, and each species wants different things (below).
+- Understanding a language far enough can yield a Covenant clue: lore.md plans for alien languages to "contain distorted
+  Earth roots".
+
+## The species
+
+| Species | Wants | Built on | Comes in | Order |
+|---|---|---|---|---|
+| **The remnant**: a fractured people who lost their history | Relics of their own past, found as ruins on surfaces | Surface exploration, sites, the compendium | Friendly, curious | **1st** |
+| **The strip-fleet**: nomads who strip worlds and move on | Tribute (plicite, ore) and respect won in battle; often never satisfied | The market, combat | Hostile; can be stubbornly so | **2nd** |
+| **The custodians**: machines | Rules followed (see below) | Surveys, scans, landing | Neutral | 3rd |
+| **The promise-keepers**: a slow mineral people | Promises kept: delivery deals with deadlines; breaking one is grave | Contracts | Polite, exacting | Later |
+| **The hive**: every ship a cell of one body | Living specimens; certain worlds left unmined | Specimens, drilling | Confusing | Later |
+| **The Quiet**: advanced, almost silent | Patience: visits spread over time, no violence. Piracy counts against you | Time, standing | Barely speaks | Later |
+
+Some things please any species: holding fire, returning their lost ship, sharing star charts, carrying their envoy.
+
+### The custodians **[DECIDED in spirit]**
+
+Neutral machines that monitor and maintain things. They tend worlds nobody lives on and log what you do.
+
+- **The sharp player's joke:** they speak in the Intrepid's own maintenance protocol, know the ship's schematics, and
+  call the Intrepid "the unit". Lore.md already plans ruins that match the Intrepid's schematics.
+- **For everyone else:** eerie, polite machines.
+- **For a Covenant captain:** a dossier clue.
+- **The rules they follow** are for you to work out. **[PROPOSED]** For example: they object to drilling certain worlds,
+  or to landing during their survey cycle.
+- **Never crew.** They are not a punchline in the game. The joke is meta, and it's the simulation's.
+
+## A New Home: the friendly ending **[DECIDED]**
+
+If a species thinks well enough of you, they tell you of a world fit to live on (a garden), and grant the technology or
+resources to bring the Intrepid into orbit around it. That solves what the Return couldn't: the Intrepid is about
+10,000 freighters' worth of mass, far too heavy to fold on human means. This replaces the design doc's separate
+Relocate and Accord endings.
+
+**[PROPOSED]**
+- **The steps:** high understanding and reputation, a test from the species (its "wants" at their hardest), finding and
+  surveying the world they name, then the council.
+- **The council:** a political price. Enough clans have to back it, while the Covenant warns it's a trap.
+- **Who offers it:** only a species willing to. The remnant does; the strip-fleet never does.
+- **The finale:** a cinematic like the other endings.
+
+## The hostile clock and the bad ending **[DECIDED in principle]**
+
+When the strip-fleet is rolled and the time-pressure setting is on, they hunt for the Intrepid.
+
+- **Fold wake (from game_design.md's pressure sources):** every fold leaves a trace, and folds near home leave
+  the loudest. Rushing around the map is fast but loud, so the clock is in the player's hands.
+- **The escalation:**
+  1. Scout sightings on the star map, closer each month.
+  2. Helm warnings and the council's worry in the journal.
+  3. Scouts met in the charted systems.
+  4. A final warning.
+- **Pushing it back:** fold less, drive off scouts, feed Helm warnings, or pacify the fleet on a roll where that's possible.
+- **The bad ending:** if they reach the Intrepid, the career ends with a short cinematic and the career report.
+- **Timing:** how aggressive the timeline is comes from the difficulty preset, or the player sets it (game_design.md, Difficulty).
+
+## Build phases
+
+1. **First contact (AW-279):**
+   - The setting (on by default) and the remnant species.
+   - Its far outpost, found star, then world, then region.
+   - The hints.
+   - The outpost on the existing outpost screens with alien flavor: trade, and their own goods.
+   - The understanding meter, and first conversations.
+2. **A New Home (AW-312):** the remnant's wants (relics on surfaces), its test, the named world, the council, and the ending
+   with its cinematic.
+3. **The strip-fleet (AW-315):** hostile contact, crippling rather than destroying, the clock and the bad ending. Needs the
+   time-pressure setting (AW-314); the difficulty presets are AW-313.
+4. **The custodians (AW-316).**
+5. **The rest (AW-317):** the promise-keepers, the hive and the Quiet.

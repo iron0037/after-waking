@@ -62,7 +62,7 @@ after-waking/
 | M3 | Turn-based combat (ships-of-the-line model), interdiction, surrender and prizes |
 | M4 | Clans, reputation, job board, outposts |
 | M5 | Story spine: the Archive, the Covenant's clue trail, crises and clocks, endings |
-| M6 | Aliens (design tabled for now) |
+| M6 | Aliens (design in docs/aliens.md, 2026-12-03) |
 
 ## Balance Log
 **2026-10-21: first bot runs** (10 trips × 3 seeds)
