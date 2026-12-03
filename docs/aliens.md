@@ -97,7 +97,10 @@ When the strip-fleet is rolled and the time-pressure setting is on, they hunt fo
   3. Scouts met in the charted systems.
   4. A final warning.
 - **Pushing it back:** fold less, drive off scouts, feed Helm warnings, or pacify the fleet on a roll where that's possible.
-- **The bad ending:** if they reach the Intrepid, the career ends with a short cinematic and the career report.
+- **The bad ending, Shattered Dreams [DECIDED]:** if they reach the Intrepid, they strip it, as they strip worlds: its plicite,
+  reactors, hull plating and machinery. Two million people survive in a gutted, powerless hulk, scattered across the
+  clans' outposts and the handful of ships still flying, yours among them. The career ends with a short cinematic and
+  the career report.
 - **Timing:** how aggressive the timeline is comes from the difficulty preset, or the player sets it (game_design.md, Difficulty).
 
 ## Build phases

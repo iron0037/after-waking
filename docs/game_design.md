@@ -38,7 +38,7 @@ Six separate victory paths is too many to build well. **[PROPOSED]** structure: 
 | **Return** | Fly back through the wormhole | Find the anomaly, solve how to reopen it and fuel the passage. Bittersweet: home is the AIs' Earth. |
 | **A New Home** **[DECIDED 2026-12-03]** | Fold the Intrepid to a habitable world; an alien intermediary grants a home | Replaces Relocate and Accord. A friendly alien species, trusted enough, names a world fit to live on and grants the technology or resources to bring the Intrepid into orbit around it. See docs/aliens.md. |
 | **Infamy** **[DECIDED, built]** | (the pirate's career) | Raise Harrow's Reserve and retire rich and infamous (AW-297). |
-| **Found** **[PROPOSED name]** | (a bad ending) | The hostile strip-fleet reaches the Intrepid, on a playthrough with time pressure. See docs/aliens.md. |
+| **Shattered Dreams** **[DECIDED 2026-12-03]** | (a bad ending) | The hostile strip-fleet reaches the Intrepid, on a playthrough with time pressure, and strips it: two million people survive, scattered across the outposts and the few ships left. See docs/aliens.md. |
 | **Awaken** | The simulation twist | Assemble the clues, then confront the truth. **[DECIDED] It's true.** The meta layer is the point: the Intrepid really is inside a game. |
 
 | Sandbox goal | Your original | Effect |
@@ -150,9 +150,9 @@ The game modes become five presets that set every lower-level rule at once, from
 - **The game doesn't promise every ending.** Some playthroughs close doors (no den, no Infamy; a stubbornly hostile
   species, no A New Home), and so do some choices.
 
-Names and values below are a first pass, to tune:
+The names are naval ranks (decided 2026-12-03); the values are a first pass, to tune:
 
-| Rule | Explorer | Pioneer | **Captain** (default) | Veteran | Lost Cause |
+| Rule | Ensign | Lieutenant | **Commander** (default) | Captain | Admiral |
 |---|---|---|---|---|---|
 | Time pressure (clocks, the hostile hunt) | Off | Relaxed | Standard | Tight | Brutal |
 | Ore and life | Plentiful | Normal | Normal | Normal | Scarce |
