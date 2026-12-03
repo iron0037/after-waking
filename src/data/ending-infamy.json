@@ -56,7 +56,7 @@
     {
       "id": "6",
       "image": "inf-6",
-      "text": "Two days of digging, under a cairn on a world nobody had bothered to name. Bar after bar of first-year plicite.",
+      "text": "Two days of digging under a cairn on a world nobody had bothered to name. Bar after bar of first-year plicite.",
       "chord": [43, 50, 55, 62],
       "from": { "scale": 1.05, "x": 0, "y": 0 },
       "to": { "scale": 1.25, "x": 2, "y": 2 }
