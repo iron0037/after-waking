@@ -114,7 +114,13 @@ function Contact({ session }: { session: GameSession }) {
   const next = nextTopic(state, world);
   return (
     <div class="hub-grid">
-      <section class="panel hub-wide">
+      <section class="panel hub-wide alien-understanding">
+        <img
+          class="alien-envoy"
+          src={`./assets/${speciesOf(world)?.id ?? "remnant"}-envoy.png`}
+          alt="Their envoy"
+          onError={(e) => ((e.currentTarget as HTMLImageElement).style.display = "none")}
+        />
         <div class="hub-section-head">
           <h2>Understanding</h2>
           <span class="muted">{Math.round(u)} / 100</span>

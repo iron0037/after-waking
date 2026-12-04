@@ -686,6 +686,30 @@
         1344,
         768
       ]
+    },
+    {
+      "id": "outpost-remnant",
+      "prompt": "aerial view from directly overhead, like a satellite photo, of a small ancient alien settlement: round domed buildings of pale stone ringed with glowing teal light, linked by curving paths, a circular landing pad, all on a round patch of blue-white ice, elegant and strange, nothing human about it, isolated on a plain pure black background",
+      "negative": "drop shadow, cast shadow, people, text",
+      "seed": 6,
+      "moss_prompt": "aerial view from directly overhead, like a satellite photo, of a small ancient alien settlement: round domed buildings of pale stone ringed with glowing teal light, linked by curving paths, a circular landing pad, all on a round patch of blue-white ice, elegant and strange, nothing human about it, isolated on a plain pure black background",
+      "moss_negative": "side view, perspective, horizon, sky, spires, towers, people, text, drop shadow",
+      "cutout_mode": "hires",
+      "cutout_tolerance": 20
+    },
+    {
+      "id": "remnant-envoy",
+      "prompt": "Portrait of an alien envoy of a gentle, ancient people: a tall slender being with smooth blue-gray skin, a long narrow head with no hair, large dark liquid eyes, soft bioluminescent patterns of teal and violet light rippling across its skin, wearing layered faded robes of pale cloth, patient, curious and a little sad. Dim background of softly lit frosted glass. Pixel art, character portrait, head and shoulders, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, caption, watermark, border, frame, human, helmet",
+      "seed": 1,
+      "pixel": 4,
+      "colors": 40,
+      "cutout": false,
+      "moss_size": [
+        768,
+        768
+      ],
+      "moss_prompt": "Portrait of an alien envoy of a gentle, ancient people: a tall slender being with smooth blue-gray skin, a long narrow head with no hair, large dark liquid eyes, soft bioluminescent patterns of teal and violet light rippling across its skin, wearing layered faded robes of pale cloth, patient, curious and a little sad. Dim background of softly lit frosted glass. Pixel art, character portrait, head and shoulders, limited palette, crisp pixel edges, no text."
     }
   ]
 }

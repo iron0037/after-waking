@@ -322,3 +322,17 @@ table.data tbody tr.hub-subhead:first-child th {
 .outpost-hub-pane {
   max-width: 760px;
 }
+
+/* The alien outpost (AW-279): their envoy's portrait beside the understanding meter. */
+.alien-understanding {
+  overflow: hidden;
+}
+.alien-envoy {
+  float: right;
+  width: 128px;
+  height: 128px;
+  margin: 0 0 8px 16px;
+  image-rendering: pixelated;
+  border: 1px solid var(--border-bright);
+  border-radius: 4px;
+}

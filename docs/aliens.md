@@ -106,7 +106,7 @@ When the strip-fleet is rolled and the time-pressure setting is on, they hunt fo
 ## Build phases
 
 1. **First contact (AW-279), built 2026-12-03:** src/sim/aliens.ts, src/data/aliens.ts, src/ui/screens/AlienHub.tsx.
-   - **Names (proposed):** humans call them the Remnant and their outpost the Lantern; they call themselves the Velesh,
+   - **Names (proposed):** humans call them the Remnant and their outpost the Echo (not the Lantern: that's a star, and a den); they call themselves the Velesh,
      learned at understanding 15.
    - **Topics:** Greeting (0), Names (15), Trade (25, and charts), Their past (45), The fragments (65, phase 2's hook),
      The Intrepid (85).
@@ -116,7 +116,7 @@ When the strip-fleet is rolled and the time-pressure setting is on, they hunt fo
      landing so nobody is stranded. Charts of every visited system they haven't seen: +1 reputation each.
    - **Hints:** a week's shore leave at an outpost (50%), docking at the Intrepid after 60+ days away (25%), the Covenant
      once you hold a clue, and specimens sold from within 8 ly of their star.
-   - **Still to do:** art for the Lantern (surface sprite and screen header) and the Remnant themselves.
+   - **Still to do:** art for the Echo (surface sprite and screen header) and the Remnant's envoy: done (outpost-remnant seed 6, remnant-envoy seed 1).
 
    The original plan:
    - The setting (on by default) and the remnant species.

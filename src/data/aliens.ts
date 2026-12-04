@@ -33,7 +33,7 @@ export const REMNANT: Species = {
   id: "remnant",
   name: "the Remnant",
   selfName: "the Velesh",
-  outpostName: "the Lantern",
+  outpostName: "the Echo",
   shipName: "Remnant ship",
   blurb: "A people who lost their own history. They are patient, curious, and a little sad.",
   topics: [
