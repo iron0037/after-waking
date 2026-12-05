@@ -8,7 +8,8 @@ import { Contracts } from "./Contracts";
 import { CrewOverlay } from "./Crew";
 import { EncounterOverlay } from "./Encounter";
 import { EndingScreen } from "./Ending";
-import { Journal } from "./Journal";
+import { Journal, type JournalSection } from "./Journal";
+import { ConfirmDialog, StoryCardPopup } from "./Dialogs";
 import { ProbeDiveOverlay } from "./ProbeDive";
 import { LevelUpPopup, PerkTreeModal } from "./PerkTree";
 import { TimeLapseClock } from "./TimeLapseClock";
@@ -38,6 +39,8 @@ export function App() {
 function Game({ session, onQuit }: { session: GameSession; onQuit: () => void }) {
   useSession(session);
   const [journalOpen, setJournalOpen] = useState(false);
+  /** The journal page to open on (AW-322: the story card opens Harrow's Reserve). */
+  const [journalSection, setJournalSection] = useState<JournalSection>("log");
   const [compendiumOpen, setCompendiumOpen] = useState(false);
   const [contractsOpen, setContractsOpen] = useState(false);
   const [clansOpen, setClansOpen] = useState(false);
@@ -78,7 +81,11 @@ function Game({ session, onQuit }: { session: GameSession; onQuit: () => void })
       if (ev.target instanceof HTMLInputElement || session.busy) return;
       // A raider has the floor: no hotkeys until the encounter (and its debrief) is settled.
       if (session.state.encounter || session.encounterDebrief) return;
-      if (ev.key === "j" || ev.key === "J") setJournalOpen((o) => !o);
+      if (session.pendingConfirm || session.storyCard) return;
+      if (ev.key === "j" || ev.key === "J") {
+        setJournalSection("log");
+        setJournalOpen((o) => !o);
+      }
       // C is a hex movement key on the surface (down-right), so the compendium lives on B ("book").
       else if (ev.key === "b" || ev.key === "B") setCompendiumOpen((o) => !o);
       else if (ev.key === "k" || ev.key === "K") setContractsOpen((o) => !o);
@@ -125,7 +132,12 @@ function Game({ session, onQuit }: { session: GameSession; onQuit: () => void })
 
   return (
     <div class="game">
-      <TopBar session={session} onJournal={() => setJournalOpen(true)} onCompendium={() => setCompendiumOpen(true)}
+      <TopBar
+        session={session}
+        onJournal={() => {
+          setJournalSection("log");
+          setJournalOpen(true);
+        }} onCompendium={() => setCompendiumOpen(true)}
         onContracts={() => setContractsOpen(true)} onClans={() => setClansOpen(true)} onCrew={() => setCrewOpen(true)} onShip={() => setShipOpen(true)}
         onQuit={onQuit} />
       <main class={`main ${sideHidden ? "side-hidden" : ""}`}>
@@ -152,7 +164,7 @@ function Game({ session, onQuit }: { session: GameSession; onQuit: () => void })
           </div>
         ))}
       </footer>
-      {journalOpen && <Journal session={session} onClose={() => setJournalOpen(false)} />}
+      {journalOpen && <Journal session={session} section={journalSection} onClose={() => setJournalOpen(false)} />}
       {compendiumOpen && <Compendium session={session} onClose={() => setCompendiumOpen(false)} />}
       {contractsOpen && <Contracts session={session} onClose={() => setContractsOpen(false)} />}
       {clansOpen && <Clans session={session} onClose={() => setClansOpen(false)} />}
@@ -163,6 +175,14 @@ function Game({ session, onQuit }: { session: GameSession; onQuit: () => void })
       {session.perkTree && <PerkTreeModal session={session} station={session.perkTree} onClose={() => session.openPerkTree(null)} />}
       {levelUp && <LevelUpPopup session={session} up={levelUp} />}
       {session.timelapse && <TimeLapseClock lapse={session.timelapse} />}
+      <StoryCardPopup
+        session={session}
+        onJournal={() => {
+          setJournalSection("reserve");
+          setJournalOpen(true);
+        }}
+      />
+      <ConfirmDialog session={session} />
       <div class="notices">
         {session.notices.map((n) => (
           <div key={n.id} class={`notice notice-${n.kind}`}>

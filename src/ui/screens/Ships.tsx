@@ -171,7 +171,13 @@ function ShipCard({ session, ship, index }: { session: GameSession; ship: ShipSt
             disabled={!berthedHere(state, ship)}
             title={berthedHere(state, ship) ? `The yards pay ${cr(value)}: half the hull and its fittings.` : `She's berthed at ${berthName(state, ship)}: sell her there.`}
             onClick={() => {
-              if (confirm(`Sell the ${ship.name} for ${cr(value)}? Her fittings, fuel and probes go with her.`)) session.act((s) => sellShip(s, index));
+              session.confirm({
+                title: `Sell the ${ship.name}?`,
+                text: `${cr(value)}. Her fittings, fuel and probes go with her.`,
+                confirmLabel: "Sell her",
+                tone: "danger",
+                onConfirm: () => session.act((s) => sellShip(s, index)),
+              });
             }}
           >
             Sell {cr(value)}

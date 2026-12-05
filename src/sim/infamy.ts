@@ -10,11 +10,12 @@
  *    in a far system.
  * 4. Her log: an Exchange salvage cutter is already working the ghost ship. Beat it, board her, and Harrow's last
  *    log names the world and the region where the reserve is buried.
- * 5. The reserve: land there and raise it. That ends the career, rich and infamous (src/sim/ending.ts).
+ * 5. The reserve: land there, drive the rover to the spot the log marks (AW-324), and raise it. That ends the career,
+ *    rich and infamous (src/sim/ending.ts).
  *
  * Every place is fixed by the seed, near a den (an outlaw has to refuel somewhere) and out of Helm's sight. A universe
  * without a den has no trail: the ending is locked there (2026-11-29; founding outposts may change that one day). One
- * without a Helm station holds the quartermaster aboard a prison transport parked in a quiet system.
+ * without a Helm station holds the quartermaster aboard a prison transport parked on Helm's own charted lanes (AW-326).
  */
 import { BASE_STATS, CLAN_NAMES } from "../data/ship";
 import { PATROL_CAPTAINS, PATROL_CUTTER, SALVAGE_CUTTER, SALVAGE_CAPTAINS } from "../data/combat";
@@ -28,7 +29,10 @@ import { changeRep, tierOf } from "./reputation";
 import { fail, ok, type Result } from "./result";
 import { rngFor } from "./rng";
 import { advanceTime, log, withRng, type GameState } from "./state";
-import { HOUR } from "./units";
+import { HOUR, type Vec2 } from "./units";
+import { findPath } from "./pathfinding";
+import { hexDistance } from "./hex";
+import { TERRAIN_INFO } from "./surface";
 import type { World } from "./world";
 
 export type LeadId = "story" | "charts" | "quartermaster" | "log";
@@ -81,7 +85,7 @@ export interface TrailPlaces {
   /** The Long Goodbye's shuttle, gutted. */
   wreck: string;
   /** Where Helm holds the quartermaster: a patrol station (an outpost id), or, in a universe without one, a prison
-   * transport parked in this system. */
+   * transport parked in this system: a charted one, on Helm's own lanes (AW-326). */
   station?: string;
   brig?: string;
   /** Where the Long Goodbye drifts. */
@@ -134,8 +138,14 @@ export function trailPlaces(world: World): TrailPlaces | null {
     }
     const station = [...stations].sort((a, b) => distanceLy(g, wreck, a.systemId) - distanceLy(g, wreck, b.systemId))[0];
     const brigs = ids.filter((id) => id !== wreck && id !== ghost && id !== hoard?.systemId);
-    if (hoard && ids.length >= 3)
-      out = station ? { wreck, station: station.id, ghost, hoard } : { wreck, brig: brigs.length > 0 ? pick(brigs) : wreck, ghost, hoard };
+    // The transport: Helm keeps to the charted lanes, so the charted system nearest the wreck that the trail isn't using.
+    const used = new Set([wreck, ghost, hoard?.systemId, ...homes]);
+    const lane = g.systems
+      .filter((s) => s.charted && !s.home && !used.has(s.id))
+      .sort((a, b) => distanceLy(g, wreck, a.id) - distanceLy(g, wreck, b.id) || a.id.localeCompare(b.id))[0];
+    // (The old pick still draws from the stream, so nothing after it moves.)
+    const quietBrig = brigs.length > 0 ? pick(brigs) : wreck;
+    if (hoard && ids.length >= 3) out = station ? { wreck, station: station.id, ghost, hoard } : { wreck, brig: lane?.id ?? quietBrig, ghost, hoard };
   }
   placesMemo.set(world, out);
   return out;
@@ -339,18 +349,87 @@ export function trailFightTaker(step: LeadId | undefined): string {
 
 // --- 5. the reserve -----------------------------------------------------------------------------
 
-/** Landed in the log's region, log in hand. */
-export function hoardHere(state: GameState, world: World): boolean {
+const spotMemo = new WeakMap<World, Vec2 | null>();
+
+/**
+ * The hex where the reserve is buried (AW-324), in planet-wide coordinates: open ground in the log's region, a short
+ * drive from where a ship sets down there, that a stock rover can reach without climbing.
+ */
+export function hoardSpot(world: World): Vec2 | null {
+  if (spotMemo.has(world)) return spotMemo.get(world) ?? null;
+  const p = trailPlaces(world);
+  let spot: Vec2 | null = null;
+  if (p) {
+    const surface = world.surface(p.hoard.bodyId);
+    const landing = surface.landing(p.hoard.region);
+    const rng = rngFor(world.seed, "harrow-spot");
+    const o = surface.origin(p.hoard.region);
+    for (let tries = 0; tries < 400 && !spot; tries++) {
+      const c = { x: o.x + rng.int(2, 45), y: o.y + rng.int(2, 45) };
+      const d = hexDistance(c, landing);
+      // The farther tries relax the distance, so a cramped region still gets a spot.
+      if (d < (tries < 300 ? 6 : 3) || d > (tries < 300 ? 14 : 24)) continue;
+      if (surface.regionAt(c.x, c.y) !== p.hoard.region) continue;
+      const t = surface.terrainAt(c.x, c.y);
+      if (t === null || TERRAIN_INFO[t].passable !== "yes") continue;
+      if (findPath(surface, landing, c, false)) spot = c;
+    }
+    spot ??= landing;
+  }
+  spotMemo.set(world, spot);
+  return spot;
+}
+
+/** Landed in the log's region, log in hand: the spot is on the map. */
+export function hoardRegionHere(state: GameState, world: World): boolean {
   const p = trailPlaces(world);
   const loc = state.location;
   return !!p && hasLead(state, "log") && loc.kind === "surface" && loc.bodyId === p.hoard.bodyId && loc.region === p.hoard.region;
 }
 
+/** The rover on the spot (AW-324): the reserve can come up. */
+export function hoardHere(state: GameState, world: World): boolean {
+  const loc = state.location;
+  const spot = hoardSpot(world);
+  if (!spot || !hoardRegionHere(state, world) || loc.kind !== "surface") return false;
+  const at = loc.rover ?? loc.ship;
+  return !!at && at.x === spot.x && at.y === spot.y;
+}
+
 export function hoardBlockers(state: GameState, world: World): string[] {
   if (state.ending) return ["This career is over."];
   if (state.encounter) return ["You have company already."];
-  if (!hoardHere(state, world)) return ["The reserve isn't here."];
+  if (!hoardRegionHere(state, world)) return ["The reserve isn't here."];
+  if (!hoardHere(state, world)) return ["Drive the rover onto the spot the log marks (the ✕ on the map)."];
   return [];
+}
+
+/** What springing the quartermaster attacks, in words (AW-323): the patrol station, or Helm's prison transport. */
+export function quartermasterTarget(world: World): string {
+  const p = trailPlaces(world);
+  const st = p ? stationOf(world, p) : undefined;
+  return st ? `${st.name}, a Helm patrol station` : "a Helm prison transport";
+}
+
+/** Where the story paths point on the star map (AW-325): Harrow's next lead, by system. */
+export function trailTarget(state: GameState, world: World): { systemId: string; text: string } | null {
+  const p = trailPlaces(world);
+  if (!p || state.ending || !hasLead(state, "story")) return null;
+  const text = trailHint(state, world) ?? "";
+  switch (nextLead(state)) {
+    case "charts":
+      return { systemId: p.wreck, text };
+    case "quartermaster": {
+      const st = stationOf(world, p);
+      return { systemId: st ? st.systemId : (p.brig as string), text };
+    }
+    case "log":
+      return { systemId: p.ghost, text };
+    case null:
+      return { systemId: p.hoard.systemId, text };
+    default:
+      return null;
+  }
 }
 
 /** A story path's own page in the journal (AW-320), like the Covenant's dossier: each step found, and what's next. */
@@ -402,7 +481,7 @@ export function trailHint(state: GameState, world: World): string | null {
       return `Find the Long Goodbye in ${sysName(world, p.ghost)}.`;
     case null: {
       const { body, detail } = world.body(p.hoard.bodyId);
-      return `Land on ${body.name} in ${detail.system.name}, region ${p.hoard.region + 1}, and raise the reserve.`;
+      return `Land on ${body.name} in ${detail.system.name}, region ${p.hoard.region + 1}, drive the rover to the spot the log marks, and raise the reserve.`;
     }
   }
 }

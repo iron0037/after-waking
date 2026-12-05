@@ -52,7 +52,7 @@ import {
 import { useSession, type GameSession } from "../session";
 import { RescuePanel } from "../Rescue";
 import { HuntDialog, HuntReport, huntWarned, OutlawRescue, runHunt } from "../Piracy";
-import { alienPlace, boardGhostShip, breakoutBlockers, breakoutHere, ghostHere, hasRealGuns, huntBlockers, quartermasterHere, searchWreck, springQuartermaster, startBreakout, weekOdds, WRECK_SEARCH_HOURS, wreckHere } from "../../sim";
+import { alienPlace, boardGhostShip, breakoutBlockers, breakoutHere, ghostHere, hasRealGuns, huntBlockers, quartermasterHere, quartermasterTarget, searchWreck, springQuartermaster, startBreakout, weekOdds, WRECK_SEARCH_HOURS, wreckHere } from "../../sim";
 import { DeepSweepPanel } from "../DeepSweep";
 import { Canvas } from "../Canvas";
 import { drawOrrery, type FlightOverlay, type HitTarget, type Route } from "./system/draw";
@@ -595,9 +595,14 @@ function SystemScreen({ session, systemId }: { session: GameSession; systemId: s
                         label: "Break them out",
                         detail: "Come in over the patrol station. Its cutter will fight; beat it and spring the den's people. Helm will know who did it.",
                         blocked: breakoutBlockers(state, world)[0] ?? null,
-                        onClick: () => {
-                          if (confirm("Attack a Helm patrol station? Helm will treat you as an outlaw for this.")) session.act((s, w) => startBreakout(s, w));
-                        },
+                        onClick: () =>
+                          session.confirm({
+                            title: "Attack a Helm patrol station?",
+                            text: "Its cutter will fight, and Helm will treat you as an outlaw for this.",
+                            confirmLabel: "Attack",
+                            tone: "danger",
+                            onConfirm: () => session.act((s, w) => startBreakout(s, w)),
+                          }),
                       },
                     ]
                   : []),
@@ -620,10 +625,15 @@ function SystemScreen({ session, systemId }: { session: GameSession; systemId: s
                         icon: "hunt" as const,
                         tone: "danger" as const,
                         label: "Spring the quartermaster",
-                        detail: "Come in over the patrol station for Ivo Brandt. Its cutter will fight. Helm will know who did it.",
-                        onClick: () => {
-                          if (confirm("Attack a Helm patrol station? Helm will treat you as an outlaw for this.")) session.act((s, w) => springQuartermaster(s, w));
-                        },
+                        detail: `Come in over ${quartermasterTarget(world)} for Ivo Brandt. Its cutter will fight. Helm will know who did it.`,
+                        onClick: () =>
+                          session.confirm({
+                            title: `Attack ${quartermasterTarget(world)}?`,
+                            text: "Its cutter will fight, and Helm will treat you as an outlaw for this.",
+                            confirmLabel: "Attack",
+                            tone: "danger",
+                            onConfirm: () => session.act((s, w) => springQuartermaster(s, w)),
+                          }),
                       },
                     ]
                   : []),

@@ -1,0 +1,77 @@
+/* The game's own dialogs (AW-322, AW-323): a confirm, and the story card. */
+.dialog-overlay {
+  z-index: 60;
+  background: #000b;
+}
+.dialog {
+  width: min(460px, 92vw);
+  padding: 18px 22px 16px;
+  background: var(--panel);
+  border: 1px solid var(--border-bright);
+  border-radius: 8px;
+  box-shadow: 0 8px 30px #000a;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dialog.dialog-danger {
+  border-color: var(--danger);
+  box-shadow: 0 0 28px #ff6b6b30, 0 8px 30px #000a;
+}
+.dialog-title {
+  margin: 0;
+  font-size: 16px;
+}
+.dialog-danger .dialog-title {
+  color: var(--danger);
+}
+.dialog-text {
+  margin: 0;
+  line-height: 1.5;
+}
+.dialog-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+/* The story card: Harrow's Reserve in the Freebooters' brass, the Covenant in violet. */
+.story-card {
+  width: min(520px, 92vw);
+}
+.story-kicker {
+  font-size: 11px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+}
+.story-next {
+  padding: 8px 12px;
+  border-left: 3px solid currentColor;
+  border-radius: 3px;
+}
+.story-next-label {
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.story-next p {
+  margin: 4px 0 0;
+}
+.story-harrow {
+  border-color: #a8742f;
+  background: radial-gradient(ellipse at 50% 0%, #2a1f10 0%, var(--panel) 65%);
+  box-shadow: 0 0 30px #e0a85826, 0 8px 30px #000a;
+}
+.story-harrow .story-kicker,
+.story-harrow .story-next-label,
+.story-harrow .dialog-title {
+  color: #e0a858;
+}
+.story-harrow .story-next {
+  color: #e0a858;
+  background: #221a10;
+}
+.story-harrow .story-next p {
+  color: #f3e2c4;
+}

@@ -92,6 +92,10 @@ import {
   HOARD_VALUE,
   hoardBlockers,
   hoardHere,
+  hoardRegionHere,
+  hoardSpot,
+  hasLead,
+  trailPlaces,
   raiseHoard,
   outpostOnHex,
   outpostTitle,
@@ -184,6 +188,7 @@ import {
   tileCenter,
   viewCenter,
   visibleRegions,
+  drawTreasure,
   type DepositMark,
   type EnergyPreview,
   type FloraMark,
@@ -908,6 +913,9 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
     // The alien outpost (AW-279), once a survey has found it.
     const alien = alienPlace(session.world);
     if (alien && alien.bodyId === loc.bodyId && state.aliens?.regionKnown !== undefined) drawOutpost(ctx, L, alien.pad, alien.species);
+    // Harrow's Reserve (AW-324): the spot her log marks, once the log is in hand.
+    const reserve = hasLead(state, "log") && !state.ending && trailPlaces(session.world)?.hoard.bodyId === loc.bodyId ? hoardSpot(session.world) : null;
+    if (reserve) drawTreasure(ctx, L, reserve, t);
     drawShipBeacon(ctx, L, ship, t);
     drawShip(ctx, L, ship, state.ship.hull ?? "freighter");
     // Flagged but unidentified: a "?" until the sensors get close (the sweep in progress identifies some).
@@ -1632,19 +1640,25 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
             {
               // Harrow's Reserve (AW-297): the pirate's ending, buried in this region.
               label: "Harrow's Reserve",
-              actions: hoardHere(state, world)
+              actions: hoardRegionHere(state, world)
                 ? [
                     {
                       id: "hoard",
                       icon: "drill" as const,
                       tone: "danger" as const,
                       label: "Raise Harrow's Reserve",
-                      detail: `Dig out the first-year plicite reserve (${HOARD_VALUE.toLocaleString()} cr) and retire on it. This ends your career.`,
+                      detail: hoardHere(state, world)
+                        ? `Dig out the first-year plicite reserve (${HOARD_VALUE.toLocaleString()} cr) and retire on it. This ends your career.`
+                        : "Harrow's log marks the spot: the brass ✕ on the map. Drive the rover onto it.",
                       blocked: hoardBlockers(state, world)[0] ?? null,
-                      onClick: () => {
-                        if (confirm("Raise the reserve and retire? This ends your career: the game ends with your career report and a place in the hall of fame."))
-                          session.act((s, w) => raiseHoard(s, w), { timelapse: false });
-                      },
+                      onClick: () =>
+                        session.confirm({
+                          title: "Raise the reserve and retire?",
+                          text: "This ends your career: the game ends with your career report and a place in the hall of fame.",
+                          confirmLabel: "Raise it and retire",
+                          tone: "danger",
+                          onConfirm: () => session.act((s, w) => raiseHoard(s, w), { timelapse: false }),
+                        }),
                     },
                   ]
                 : [],

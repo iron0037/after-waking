@@ -1,5 +1,5 @@
 /** The navigator's chart of the Verge: pick a star, read the plan, fold. */
-import { bodyNickname, bodyProgress, callTow, covenantErrands, drivesDead, researchWants, towBlockers, towTerms } from "../../sim";
+import { bodyNickname, bodyProgress, callTow, drivesDead, storyMarks, type StoryPath, researchWants, towBlockers, towTerms } from "../../sim";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
   prepareFold,
@@ -140,6 +140,10 @@ interface Paint {
 }
 
 /** System ids that hold a target of an active contract, with the contracts pointing there. */
+/** The story paths' colors and names on the map (AW-325). */
+const STORY_COLOR: Record<StoryPath, string> = { covenant: UI.covenant, harrow: "#e0a858" };
+const STORY_LABEL: Record<StoryPath, string> = { covenant: "Covenant", harrow: "Harrow's Reserve" };
+
 function contractTargets(session: GameSession): Map<string, Contract[]> {
   return contractTargetsBySystem(session.state);
 }
@@ -154,9 +158,8 @@ export function StarMap({ session }: { session: GameSession }) {
   /** The clans' outposts the captain knows of, by star (AW-23). */
   const outpostStars = new Map<string, Outpost[]>();
   for (const o of knownOutposts(state, world)) outpostStars.set(o.systemId, [...(outpostStars.get(o.systemId) ?? []), o]);
-  /** Stars where an active Covenant errand waits: system id -> what it asks. */
-  const covenantStars = new Map<string, string>();
-  for (const o of covenantErrands(state, world)) if (o.state?.status === "active" && o.systemId) covenantStars.set(o.systemId, o.title);
+  /** Where the story paths point (AW-325): the Covenant's errands, Harrow's next lead. */
+  const storyStars = storyMarks(state, world);
   const paint = new Map<string, Paint>();
   for (const s of world.galaxy.systems) {
     if (!s.charted && !state.visitedSystems.includes(s.id)) continue;
@@ -989,23 +992,25 @@ export function StarMap({ session }: { session: GameSession }) {
       drawOutpostIcon(ctx, x + r + 8, y + r + 8, 7);
     }
 
-    if (covenantStars.has(n.id)) {
-      // The Covenant's mark: a faint dotted violet ring with a dot, understated.
+    // Story paths (AW-325): a "!" in the path's color, lower left (contract work has the upper left).
+    (storyStars.get(n.id) ?? []).forEach((mark, i) => {
+      const mx = x - r - 9 - i * 18;
+      const my = y + r + 9;
       ctx.save();
-      ctx.strokeStyle = UI.covenant;
-      ctx.fillStyle = UI.covenant;
-      ctx.lineWidth = 1;
-      ctx.globalAlpha = 0.8;
       ctx.beginPath();
-      ctx.arc(x, y, r + 15, 0, Math.PI * 2);
-      ctx.setLineDash([2, 3]);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.beginPath();
-      ctx.arc(x + r + 15, y, 2, 0, Math.PI * 2);
+      ctx.arc(mx, my, 8, 0, Math.PI * 2);
+      ctx.fillStyle = STORY_COLOR[mark.path];
       ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = UI.space;
+      ctx.stroke();
+      ctx.fillStyle = UI.space;
+      ctx.font = `bold 12px ${FONT}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("!", mx, my + 0.5);
       ctx.restore();
-    }
+    });
 
     if (state.visitedSystems.includes(n.id)) {
       const mx = x + r + 4;
@@ -1086,8 +1091,7 @@ export function StarMap({ session }: { session: GameSession }) {
       lines.push({ text: `Raiders: ${intel.label}`, color: INTEL_COLOR[intel.level] });
     }
     for (const o of outpostStars.get(n.id) ?? []) lines.push({ text: `Outpost: ${outpostTitle(o)}`, color: UI.outpost });
-    const covenantAsk = covenantStars.get(n.id);
-    if (covenantAsk) lines.push({ text: `◌ Covenant: ${covenantAsk}`, color: UI.covenant });
+    for (const mark of storyStars.get(n.id) ?? []) lines.push({ text: `! ${STORY_LABEL[mark.path]}: ${mark.text}`, color: STORY_COLOR[mark.path] });
     const jobs = targets.get(n.id) ?? [];
     for (const job of jobs.slice(0, 3)) lines.push({ text: `! ${job.title}`, color: UI.accent });
     if (jobs.length > 3) lines.push({ text: `! +${jobs.length - 3} more jobs here`, color: UI.accent });
@@ -1264,11 +1268,11 @@ export function StarMap({ session }: { session: GameSession }) {
                     {n.name}
                     {n.star?.home && <span class="good" title="Home system"> ⌂</span>}
                     {state.visitedSystems.includes(n.id) && <span class="good" title="Visited"> ◆</span>}
-                    {covenantStars.has(n.id) && (
-                      <span class="sm-covenant" title={`The Covenant's errand: ${covenantStars.get(n.id)}`}>
-                        ◌
+                    {(storyStars.get(n.id) ?? []).map((mark, i) => (
+                      <span key={i} class={`sm-bang sm-bang-${mark.path}`} title={`${STORY_LABEL[mark.path]}: ${mark.text}`}>
+                        !
                       </span>
-                    )}
+                    ))}
                     {targets.has(n.id) && (
                       <span class="sm-bang" title={`Contract work here: ${(targets.get(n.id) ?? []).map((c) => c.title).join("; ")}`}>
                         !

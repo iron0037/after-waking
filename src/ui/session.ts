@@ -33,6 +33,7 @@ import {
   type GameState,
   type Orders,
   type Result,
+  reserveLog,
 } from "../sim";
 
 export const SAVE_KEY = "after-waking/save";
@@ -87,6 +88,25 @@ export interface Notice {
   kind: "error" | "info" | "covenant";
 }
 
+/** A yes/no question in the game's own dialog (AW-323), not the browser's. */
+export interface ConfirmRequest {
+  title: string;
+  text: string;
+  confirmLabel: string;
+  cancelLabel?: string;
+  tone?: "danger";
+  onConfirm: () => void;
+}
+
+/** A story path moved on (AW-322): the card that says so. */
+export interface StoryCard {
+  path: "harrow";
+  kicker: string;
+  title: string;
+  text: string;
+  next: string | null;
+}
+
 export class GameSession {
   view: View;
   notices: Notice[] = [];
@@ -111,6 +131,10 @@ export class GameSession {
   orders: Orders = { ...DEFAULT_ORDERS };
   /** Whose perk tree is open (UI only; any screen can open it). */
   perkTree: Station | null = null;
+  /** A question waiting on the captain (AW-323). */
+  pendingConfirm: ConfirmRequest | null = null;
+  /** A story beat waiting to be read (AW-322). */
+  storyCard: StoryCard | null = null;
   /** Set by "go to the hiring hall"; the Hub picks it up (switching to the Crew tab and scrolling) and clears it. */
   hallRequested = false;
   /** Screens showing something the Archive explains (AW-24): trigger -> how many mounted components raise it. */
@@ -149,7 +173,14 @@ export class GameSession {
     const encounterBefore = this.state.encounter;
     const combatLogBefore = encounterBefore?.log.length ?? 0;
     const cluesBefore = clueCount(this.state);
+    const leadsBefore = this.state.infamy?.leads.length ?? 0;
     const result = fn(this.state, this.world);
+    // A new lead on Harrow's trail gets its own card (AW-322).
+    if ((this.state.infamy?.leads.length ?? 0) > leadsBefore) {
+      const page = reserveLog(this.state, this.world);
+      const lead = page?.found.at(-1);
+      if (page && lead) this.storyCard = { path: "harrow", kicker: `Harrow's Reserve · lead ${page.found.length} of ${page.total}`, title: lead.title, text: lead.text, next: page.next };
+    }
     const encounterAfter = this.state.encounter;
     // An encounter that ended during this action: keep its story for the debrief.
     if (encounterBefore && !encounterAfter && this.state.lastEncounter) {
@@ -285,6 +316,24 @@ export class GameSession {
     if (this.state.location.kind !== "intrepid") return;
     this.hallRequested = true;
     this.view = "hub";
+    this.emit();
+  }
+
+  /** Ask before something that can't be taken back (AW-323). */
+  confirm(request: ConfirmRequest): void {
+    this.pendingConfirm = request;
+    this.emit();
+  }
+
+  resolveConfirm(yes: boolean): void {
+    const ask = this.pendingConfirm;
+    this.pendingConfirm = null;
+    this.emit();
+    if (yes && ask) ask.onConfirm();
+  }
+
+  closeStoryCard(): void {
+    this.storyCard = null;
     this.emit();
   }
 

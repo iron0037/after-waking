@@ -14,9 +14,11 @@ const KINDS: { kind: JournalKind; label: string }[] = [
   { kind: "info", label: "Other" },
 ];
 
-export function Journal({ session, onClose }: { session: GameSession; onClose: () => void }) {
+export type JournalSection = "log" | "archive" | "dossier" | "reserve";
+
+export function Journal({ session, section: initial = "log", onClose }: { session: GameSession; section?: JournalSection; onClose: () => void }) {
   useSession(session);
-  const [section, setSection] = useState<"log" | "archive" | "dossier" | "reserve">("log");
+  const [section, setSection] = useState<JournalSection>(initial);
   const [query, setQuery] = useState("");
   const [hidden, setHidden] = useState<Set<JournalKind>>(new Set());
   const entries = useMemo(() => {

@@ -10,7 +10,11 @@ import {
   newGame,
   outposts,
   raiseHoard,
+  hoardBlockers,
+  hoardSpot,
+  type RoverState,
   reserveLog,
+  storyMarks,
   reputation,
   searchWreck,
   springQuartermaster,
@@ -47,7 +51,14 @@ describe("Harrow's Reserve (AW-297)", () => {
       expect(p, `seed ${seed}`).not.toBeNull();
       expect(new Set([p!.wreck, p!.ghost, p!.hoard.systemId]).size).toBe(3);
       if (p!.station) expect(outposts(w).find((o) => o.id === p!.station)?.clan).toBe("helm");
-      else expect(p!.brig).toBeTruthy();
+      else {
+        // Helm's prison transport keeps to the charted lanes (AW-326).
+        const brig = w.galaxy.systems.find((x) => x.id === p!.brig)!;
+        expect(brig.charted && !brig.home, `seed ${seed}`).toBe(true);
+      }
+      // The reserve's spot (AW-324): in the log's region, reachable from the landing without climbing.
+      const spot = hoardSpot(w)!;
+      expect(w.surface(p!.hoard.bodyId).regionAt(spot.x, spot.y), `seed ${seed}`).toBe(p!.hoard.region);
     }
     expect(withDen).toBeGreaterThan(0);
   });
@@ -75,6 +86,8 @@ describe("Harrow's Reserve (AW-297)", () => {
     expect(page.found.map((f) => f.id)).toEqual(["story"]);
     expect(page.found[0]!.text).toContain(wreckName);
     expect(page.next).toContain(wreckName);
+    // ...and a brass "!" on the star map (AW-325).
+    expect(storyMarks(s, w).get(p.wreck)?.map((m) => m.path)).toEqual(["harrow"]);
     // A save from before the text was kept finds it in the journal.
     delete s.infamy!.leads[0]!.text;
     expect(reserveLog(s, w)!.found[0]!.text).toContain(wreckName);
@@ -106,6 +119,11 @@ describe("Harrow's Reserve (AW-297)", () => {
     s.ship.fuel = 60;
     expect(landingBlockers(s, w, p.hoard.region)).toEqual([]);
     expect(land(s, w, p.hoard.region).ok).toBe(true);
+    // Not from the ship: the rover has to stand on the spot the log marks (AW-324).
+    expect(hoardBlockers(s, w).join(" ")).toMatch(/spot the log marks/);
+    const spot = hoardSpot(w)!;
+    (s.location as unknown as { rover: RoverState }).rover = { x: spot.x, y: spot.y, energy: 100, cargo: {} } as RoverState;
+    expect(hoardBlockers(s, w)).toEqual([]);
     const before = s.credits;
     const r = raiseHoard(s, w);
     expect(r.ok).toBe(true);

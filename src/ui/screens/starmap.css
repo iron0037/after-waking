@@ -246,3 +246,11 @@
   max-height: 240px;
   overflow-y: auto;
 }
+
+/* Story paths (AW-325): the same "!" in the path's color. */
+.sm-bang.sm-bang-covenant {
+  background: var(--covenant);
+}
+.sm-bang.sm-bang-harrow {
+  background: #e0a858;
+}
