@@ -1,4 +1,5 @@
 import { useMemo, useState } from "preact/hooks";
+import { reserveLog, type TrailLog } from "../sim";
 import { baseSeed, peopleOf, settingsLine, universeOf, archiveRead, archiveText, awakenFinaleReached, clueCount, covenantErrands, dossier, formatDate, guidanceOn, hasClue, reportFutureLog, resetArchive, setGuidance, type JournalKind } from "../sim";
 import { CLUES, FINALE_TEXT } from "../data/clues";
 import { useSession, type GameSession } from "./session";
@@ -15,7 +16,7 @@ const KINDS: { kind: JournalKind; label: string }[] = [
 
 export function Journal({ session, onClose }: { session: GameSession; onClose: () => void }) {
   useSession(session);
-  const [section, setSection] = useState<"log" | "archive" | "dossier">("log");
+  const [section, setSection] = useState<"log" | "archive" | "dossier" | "reserve">("log");
   const [query, setQuery] = useState("");
   const [hidden, setHidden] = useState<Set<JournalKind>>(new Set());
   const entries = useMemo(() => {
@@ -28,6 +29,8 @@ export function Journal({ session, onClose }: { session: GameSession; onClose: (
 
   const { state } = session;
   const showDossier = clueCount(state) > 0 || covenantErrands(state, session.world).length > 0;
+  // Harrow's Reserve (AW-320): the pirate trail gets its own page once the first lead is in.
+  const reserve = reserveLog(state, session.world);
   // The impossible entry sits above the rest, newest of all (its date has not happened yet).
   const future = state.futureLog;
   const futureShown = !!future && (!query.trim() || future.text.toLowerCase().includes(query.trim().toLowerCase()));
@@ -73,11 +76,18 @@ export function Journal({ session, onClose }: { session: GameSession; onClose: (
               Dossier ({clueCount(state)}/{CLUES.length})
             </button>
           )}
+          {reserve && (
+            <button role="tab" aria-selected={section === "reserve"} class={`chip chip-reserve ${section === "reserve" ? "active" : ""}`} onClick={() => setSection("reserve")}>
+              {reserve.title} ({reserve.found.length}/{reserve.total})
+            </button>
+          )}
         </div>
         {section === "archive" ? (
           <ArchiveSection session={session} />
         ) : section === "dossier" && showDossier ? (
           <DossierSection session={session} />
+        ) : section === "reserve" && reserve ? (
+          <TrailSection log={reserve} />
         ) : (
           <>
             <div class="chips">
@@ -153,6 +163,35 @@ function DossierSection({ session }: { session: GameSession }) {
             </li>
           ),
         )}
+      </ul>
+    </div>
+  );
+}
+
+/** A story path's page (AW-320): where to go next, then every step found so far, oldest first. */
+function TrailSection({ log }: { log: TrailLog }) {
+  return (
+    <div class="dossier trail">
+      {log.next && (
+        <div class="dossier-finale">
+          <span class="dossier-finale-label">Next</span>
+          <p>{log.next}</p>
+        </div>
+      )}
+      <div class="dossier-count">
+        {log.found.length} of {log.total}
+        <span class="muted small"> leads found</span>
+      </div>
+      <ul class="dossier-list">
+        {log.found.map((f) => (
+          <li key={f.id} class="dossier-clue found">
+            <div class="dossier-head">
+              <h4>{f.title}</h4>
+              <span class="when">{formatDate(f.t)}</span>
+            </div>
+            <p>{f.text}</p>
+          </li>
+        ))}
       </ul>
     </div>
   );

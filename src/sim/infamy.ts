@@ -35,7 +35,8 @@ export type LeadId = "story" | "charts" | "quartermaster" | "log";
 export const LEAD_ORDER: readonly LeadId[] = ["story", "charts", "quartermaster", "log"];
 
 export interface InfamyTrail {
-  leads: { id: LeadId; t: number }[];
+  /** Each lead found, and what it said (the text since AW-320; older saves find it in the journal). */
+  leads: { id: LeadId; t: number; text?: string }[];
 }
 
 /** The infamy that gets the old hands talking. */
@@ -70,7 +71,7 @@ export function nextLead(state: GameState): LeadId | null {
 function addLead(state: GameState, id: LeadId, text: string): void {
   state.infamy ??= { leads: [] };
   if (hasLead(state, id)) return;
-  state.infamy.leads.push({ id, t: state.time });
+  state.infamy.leads.push({ id, t: state.time, text });
   log(state, "discovery", `Harrow's Reserve: ${text}`);
 }
 
@@ -350,6 +351,36 @@ export function hoardBlockers(state: GameState, world: World): string[] {
   if (state.encounter) return ["You have company already."];
   if (!hoardHere(state, world)) return ["The reserve isn't here."];
   return [];
+}
+
+/** A story path's own page in the journal (AW-320), like the Covenant's dossier: each step found, and what's next. */
+export interface TrailLog {
+  title: string;
+  found: { id: string; title: string; t: number; text: string }[];
+  total: number;
+  /** Where to go now, or null when there's nothing more to do. */
+  next: string | null;
+}
+
+const LEAD_TITLES: Record<LeadId, string> = {
+  story: "The old hand's story",
+  charts: `${HARROW}'s charts`,
+  quartermaster: `${QUARTERMASTER}, the quartermaster`,
+  log: "The Long Goodbye's log",
+};
+
+/** Harrow's Reserve, as the journal shows it: null until the first lead. */
+export function reserveLog(state: GameState, world: World): TrailLog | null {
+  const leads = state.infamy?.leads ?? [];
+  if (leads.length === 0) return null;
+  const found = LEAD_ORDER.flatMap((id) => {
+    const lead = leads.find((l) => l.id === id);
+    if (!lead) return [];
+    // Saves from before the text was kept: the journal has it.
+    const text = lead.text ?? state.journal.find((e) => e.t === lead.t && e.text.startsWith("Harrow's Reserve: "))?.text.slice("Harrow's Reserve: ".length) ?? "";
+    return [{ id, title: LEAD_TITLES[id], t: lead.t, text }];
+  });
+  return { title: "Harrow's Reserve", found, total: LEAD_ORDER.length, next: state.ending ? null : trailHint(state, world) };
 }
 
 /** The trail's journal for the den's panel: each lead found, and where the next one points. */

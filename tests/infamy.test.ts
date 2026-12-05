@@ -10,6 +10,7 @@ import {
   newGame,
   outposts,
   raiseHoard,
+  reserveLog,
   reputation,
   searchWreck,
   springQuartermaster,
@@ -67,6 +68,16 @@ describe("Harrow's Reserve (AW-297)", () => {
     s.stats.merchantsTaken = TRAIL_OPENS_AT;
     expect(infamy(s)).toBeGreaterThanOrEqual(TRAIL_OPENS_AT);
     expect(hearTheStory(s, w).ok).toBe(true);
+
+    // Its page in the journal (AW-320): the lead in full, and where to go next.
+    const wreckName = w.galaxy.systems.find((x) => x.id === p.wreck)!.name;
+    const page = reserveLog(s, w)!;
+    expect(page.found.map((f) => f.id)).toEqual(["story"]);
+    expect(page.found[0]!.text).toContain(wreckName);
+    expect(page.next).toContain(wreckName);
+    // A save from before the text was kept finds it in the journal.
+    delete s.infamy!.leads[0]!.text;
+    expect(reserveLog(s, w)!.found[0]!.text).toContain(wreckName);
 
     // 2. The shuttle's wreck.
     s.location = { kind: "space", systemId: p.wreck, pos: { x: 2, y: 0 }, orbiting: null };

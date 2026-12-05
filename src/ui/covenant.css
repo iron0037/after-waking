@@ -235,3 +235,30 @@
   border-color: var(--covenant-dim);
   color: #e4daf8;
 }
+
+/* A story path's page (AW-320): the dossier's layout in the Freebooters' brass. */
+.chip-reserve.active {
+  border-color: #c8893a;
+  color: #f0c27a;
+}
+.trail .dossier-count,
+.trail .dossier-finale-label {
+  color: #e0a858;
+}
+.trail .dossier-finale {
+  background: #221a10;
+  border-color: #6b4a22;
+  border-left-color: #e0a858;
+  box-shadow: 0 0 18px #e0a8581a;
+}
+.trail .dossier-finale p {
+  color: #f3e2c4;
+}
+.trail .dossier-clue {
+  background: #17120c;
+  border-color: #3a2c1a;
+  border-left-color: #a8742f;
+}
+.trail .dossier-head h4 {
+  color: #f0d3a2;
+}
