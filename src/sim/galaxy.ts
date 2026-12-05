@@ -12,8 +12,9 @@ export type SpectralClass = "M" | "K" | "G" | "F" | "A";
 
 export interface StarSystem {
   id: string;
-  /** Given name for charted stars, catalog number otherwise. */
+  /** The star's name: the first scouts' for charted stars, the clans' for the rest (AW-321). */
   name: string;
+  /** Its Intrepid Verge catalog number, shown beside the name of an uncharted star. */
   catalog: string;
   pos: Vec2;
   spectral: SpectralClass;
@@ -101,6 +102,9 @@ export function generateGalaxy(seed: number, options: GalaxyOptions = galaxyOpti
   // Nearest stars get charted and named first.
   positions.sort((a, b) => dist(a, INTREPID_POS) - dist(b, INTREPID_POS));
   const names = shuffled(rng, gen >= 6 ? STAR_NAMES_V2 : STAR_NAMES);
+  // The far stars (AW-321): names the charted stars don't use, in their own stream so nothing else moves.
+  const taken = new Set(positions.slice(0, options.chartedCount).map((_, i) => names[i % names.length]));
+  const farNames = shuffled(rngFor(seed, "far-star-names"), STAR_NAMES_V2.filter((n) => !taken.has(n)));
 
   const systems = positions.map((pos, i): StarSystem => {
     const starRng = rngFor(seed, "star", i);
@@ -115,7 +119,7 @@ export function generateGalaxy(seed: number, options: GalaxyOptions = galaxyOpti
     const catalog = catalogName(i);
     return {
       id: `s${i}`,
-      name: charted ? (names[i % names.length] as string) : catalog,
+      name: charted ? (names[i % names.length] as string) : (farNames[i - options.chartedCount] ?? catalog),
       catalog,
       pos: { x: round2(pos.x), y: round2(pos.y) },
       spectral,

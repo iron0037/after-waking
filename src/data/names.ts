@@ -1,6 +1,7 @@
 /**
  * Naming. The first scouts named the nearest stars after things they'd lost: people, cities,
- * rivers, songs. Everything farther out still carries an Intrepid Verge catalog number.
+ * rivers, songs. The clans named the rest as they pushed out, in the same habit, but kept their
+ * records to themselves; the Intrepid Verge catalog number stays on the books (AW-321).
  */
 
 export const STAR_NAMES = [

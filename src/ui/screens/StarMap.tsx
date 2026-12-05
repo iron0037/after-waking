@@ -1344,6 +1344,7 @@ export function StarMap({ session }: { session: GameSession }) {
                   {target.star ? (
                     <>
                       <span class={`tag ${target.star.charted ? "" : "sm-uncharted"}`}>{target.star.charted ? "Charted" : "Uncharted"}</span>{" "}
+                      {!target.star.charted && <span class="muted small">{target.star.catalog} </span>}
                       {state.visitedSystems.includes(target.id) && <span class="tag good">Visited</span>}
                     </>
                   ) : (

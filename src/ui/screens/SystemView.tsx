@@ -761,6 +761,7 @@ function SystemScreen({ session, systemId }: { session: GameSession; systemId: s
         >
           <div class="sys-star muted small">
             <span class="sys-star-dot" style={{ background: SPECTRAL[sys.spectral].color }} />
+            {!sys.charted && `${sys.catalog} · `}
             {SPECTRAL[sys.spectral].label} · class {sys.spectral} ·{" "}
             {foldEdgeFraction(state) < 0.9
               ? `edge ${fmtAU(detail.edgeAU)} AU, folds from ${fmtAU(detail.edgeAU * foldEdgeFraction(state))} AU`
