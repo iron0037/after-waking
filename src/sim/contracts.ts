@@ -7,7 +7,7 @@
  */
 import { changeRep, clanRefuses, contractRepGain, REP_LAPSE, repPayMult, TIER_INFO } from "./reputation";
 import { fuelPriceFor, NEW_SPECIES_BONUS } from "./actions";
-import { specimenJob } from "./specimenjobs";
+import { specimenJob, specimenJobPossible } from "./specimenjobs";
 import { contractSignedHere, contractTurnInHere, PASSENGER_T, passengerJob } from "./outpostjobs";
 import { CRATE_T, cratesAboardT } from "./denjobs";
 import { currentOutpost } from "./outpostservices";
@@ -27,7 +27,8 @@ import { distanceLy } from "./galaxy";
 import { World } from "./world";
 
 export type ContractKind = "deliver" | "specimens" | "survey" | "probe" | "passengers" | "hunt" | "raid" | "prize" | "smuggle" | "breakout";
-export type ContractStatus = "offered" | "active" | "done" | "failed";
+/** "withdrawn": taken off the board before anyone took it on (AW-319). */
+export type ContractStatus = "offered" | "active" | "done" | "failed" | "withdrawn";
 
 export interface Contract {
   id: string;
@@ -376,6 +377,12 @@ export const HAULAGE_PER_T = 35;
 export function tickContracts(state: GameState): void {
   state.contracts ??= [];
   for (const c of state.contracts) {
+    // A specimen job nobody's taken, that the worlds it names can no longer fill, comes off the board (AW-319).
+    // Checked once the ship's off the ground, not at every step of a rover's drive.
+    if (c.status === "offered" && c.kind === "specimens" && state.location.kind !== "surface" && !c.starter && !specimenJobPossible(state, worldFor(state.seed, state.worldGen ?? 1), c)) {
+      c.status = "withdrawn";
+      continue;
+    }
     if (c.status === "active" && c.deadline !== null && state.time > c.deadline) {
       c.status = "failed";
       // Favors Owed (comms): each clan lets one lapse slide.

@@ -125,6 +125,13 @@ function live(state: GameState, bodyId: string, spawn: SurfaceCreature): LiveCre
   };
 }
 
+/** Is this creature still to be had (AW-319)? Not taken, and not a downed one left past DOWNED_DAYS. */
+export function creatureAbout(state: GameState, bodyId: string, key: SiteKey): boolean {
+  const f = state.fauna?.[bodyId]?.[key];
+  if (f?.gone) return false;
+  return f?.downAt === undefined || state.time - f.downAt <= DOWNED_DAYS * DAY;
+}
+
 /** Every creature still about within `radius` hexes of `center` (downed ones included, until they expire). */
 export function creaturesNear(state: GameState, world: World, bodyId: string, center: Vec2, radius: number): LiveCreature[] {
   const surface = world.surface(bodyId);

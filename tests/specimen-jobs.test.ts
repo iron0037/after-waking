@@ -15,6 +15,7 @@ import {
   SPECIMEN_PRICE,
   specimenHolds,
   specimenJob,
+  specimenJobPossible,
   specimenOpportunities,
   speciesCaptureChance,
   World,
@@ -100,5 +101,44 @@ describe("Lyceum specimen jobs (AW-242)", () => {
     const open = s.contracts.filter((c) => c.kind === "specimens" && !c.starter && (c.status === "offered" || c.status === "active"));
     expect(open.length).toBe(1);
     expect(s.contracts.some((c) => c.id === "starter-meadow")).toBe(true);
+  });
+});
+
+describe("real counts (AW-319)", () => {
+  /** The land animals of one species on a world, by site key. */
+  function animals(bodyId: string, species: string): string[] {
+    const { body } = world.body(bodyId);
+    const surface = world.surface(bodyId);
+    const out: string[] = [];
+    for (let r = 0; r < body.regions; r++) for (const c of surface.creatures(r)) if (CREATURES_BY_NAME.get(species)?.id === c.species) out.push(c.key);
+    return out;
+  }
+
+  it("every world a creature job names holds the whole count", () => {
+    const s = newGame({ seed: SEED });
+    s.ship.upgrades.push("stunGun", "netLauncher", "tangleCannon", "roverLaser", "roverArmour", "roverMotors");
+    const fauna = jobs(s).filter((j) => CREATURES_BY_NAME.has(j.species ?? ""));
+    expect(fauna.length).toBeGreaterThan(0);
+    for (const j of fauna) for (const id of j.bodyIds ?? []) expect(animals(id, j.species!).length).toBeGreaterThanOrEqual(j.count ?? 1);
+  });
+
+  it("an offered job comes off the board once its worlds can't fill it; an active one stays", () => {
+    const s = newGame({ seed: SEED });
+    s.ship.upgrades.push("stunGun", "netLauncher", "tangleCannon", "roverLaser", "roverArmour", "roverMotors");
+    const job = jobs(s).find((j) => CREATURES_BY_NAME.has(j.species ?? ""))!;
+    const taken = { ...job, id: "taken", status: "active" as const, deadline: s.time + 100 * DAY };
+    s.contracts.push(job, taken);
+    expect(specimenJobPossible(s, world, job)).toBe(true);
+    // Every one of them on the named worlds caught and gone.
+    s.fauna ??= {};
+    for (const id of job.bodyIds ?? []) for (const key of animals(id, job.species!)) (s.fauna[id] ??= {})[key] = { x: 0, y: 0, gone: true };
+    expect(specimenJobPossible(s, world, job)).toBe(false);
+    // ...unless they're aboard.
+    s.ship.specimens = { [`${job.bodyIds![0]}|${job.species}`]: job.count ?? 1 };
+    expect(specimenJobPossible(s, world, job)).toBe(true);
+    s.ship.specimens = {};
+    advanceTime(s, 60);
+    expect(job.status).toBe("withdrawn");
+    expect(taken.status).toBe("active");
   });
 });

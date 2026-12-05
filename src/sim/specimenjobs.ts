@@ -3,8 +3,15 @@
  * and only one it knows can be done: the species lives on worlds the Intrepid knows (charted stars and
  * the ones you've visited) that your ship can set down on, in enough numbers to fill it. A creature job
  * is posted only if the rover's gear as fitted gives a fair chance of taking one.
+ *
+ * The counts are real (AW-319): every plant site and animal actually on the world, less those already
+ * sampled or taken. A job names only worlds that hold the whole count, and one that can no longer be
+ * done from the worlds it names is withdrawn from the board.
  */
 import { CREATURES_BY_ID, CREATURES_BY_NAME } from "../data/creatures";
+import { creatureAbout } from "./creatures";
+import { contractSpecimens } from "./contracts";
+import type { SiteKey } from "./bodysurface";
 import { FLORA_BY_NAME } from "../data/catalog";
 import { landingAccess } from "./environment";
 import { distanceLy } from "./galaxy";
@@ -12,11 +19,11 @@ import { effectiveStats, shipSpecimenSlots } from "./perks";
 import type { Rng } from "./rng";
 import { speciesCaptureChance } from "./creatures";
 import { SPECIMEN_PRICE } from "./actions";
-import { allLandCreatures, bodySpecies, regionFlora } from "./surface";
-import { universeOf } from "./settings";
+import { allLandCreatures, bodySpecies, regionFlora, regionKey } from "./surface";
 import type { Contract } from "./contracts";
 import type { GameState } from "./state";
 import type { World } from "./world";
+import type { Body } from "./bodies";
 
 /** A creature job needs at least this chance of a capture with the gear aboard. */
 export const SPECIMEN_JOB_MIN_CAPTURE = 0.5;
@@ -34,45 +41,91 @@ export interface SpecimenOpportunity {
   bodyIds: string[];
   /** Light-years from the Intrepid to the nearest of them. */
   nearestLy: number;
+  /** Every such world, nearest first, with how many it still holds. */
+  perBody: { id: string; ly: number; n: number }[];
+}
+
+/** Where each land animal of a world starts out, by species name: the surface is built once per world and kept. */
+const spawnMemo = new Map<string, Map<string, SiteKey[]>>();
+function landAnimals(seed: number, world: World, body: Body): Map<string, SiteKey[]> {
+  const memoKey = `${seed}:${body.id}`;
+  let m = spawnMemo.get(memoKey);
+  if (m) return m;
+  m = new Map();
+  const land = new Set(allLandCreatures(seed, body));
+  const surface = world.surface(body.id);
+  for (let r = 0; r < body.regions; r++) {
+    for (const c of surface.creatures(r)) {
+      if (!land.has(c.species)) continue;
+      const name = CREATURES_BY_ID.get(c.species)?.name;
+      if (!name) continue;
+      const keys = m.get(name) ?? [];
+      keys.push(c.key);
+      m.set(name, keys);
+    }
+  }
+  if (spawnMemo.size > 200) spawnMemo.clear();
+  spawnMemo.set(memoKey, m);
+  return m;
+}
+
+/** How many of each species a world still holds: plant sites not yet sampled, animals not yet taken. */
+function speciesLeft(state: GameState, world: World, body: Body): Map<string, number> {
+  const out = new Map<string, number>();
+  if (bodySpecies(state.seed, body).length > 0) {
+    for (let r = 0; r < body.regions; r++) {
+      const sampled = state.regions?.[regionKey(body.id, r)]?.floraSampled ?? [];
+      for (const f of regionFlora(state.seed, body, r)) if (!sampled.includes(f.id)) out.set(f.species, (out.get(f.species) ?? 0) + 1);
+    }
+  }
+  for (const [name, keys] of landAnimals(state.seed, world, body)) {
+    const n = keys.filter((k) => creatureAbout(state, body.id, k)).length;
+    if (n > 0) out.set(name, (out.get(name) ?? 0) + n);
+  }
+  return out;
 }
 
 /** What the Lyceum could fairly ask for right now. */
 export function specimenOpportunities(state: GameState, world: World): SpecimenOpportunity[] {
   const ratings = effectiveStats(state).ratings;
   const visited = new Set(state.visitedSystems);
-  const life = universeOf(state.seed).life;
-  const perRegion = life === "scarce" ? 2 : life === "plentiful" ? 4.5 : 3;
-  const found = new Map<string, SpecimenOpportunity & { near: { id: string; ly: number }[] }>();
+  const found = new Map<string, SpecimenOpportunity>();
   const note = (species: string, kind: "flora" | "fauna", rarity: number, n: number, bodyId: string, ly: number) => {
     if (n <= 0) return;
     let o = found.get(species);
-    if (!o) found.set(species, (o = { species, kind, rarity, available: 0, bodyIds: [], nearestLy: Infinity, near: [] }));
+    if (!o) found.set(species, (o = { species, kind, rarity, available: 0, bodyIds: [], nearestLy: Infinity, perBody: [] }));
     o.available += n;
-    o.near.push({ id: bodyId, ly });
+    o.perBody.push({ id: bodyId, ly, n });
   };
   for (const sys of world.galaxy.systems) {
     if (!sys.charted && !visited.has(sys.id)) continue;
     const ly = distanceLy(world.galaxy, "intrepid", sys.id);
     for (const body of world.system(sys.id).bodies) {
       if (!body.life || body.regions <= 0 || !landingAccess(body, ratings).ok) continue;
-      // Plants: the sites can be counted without building the surface.
-      const counts = new Map<string, number>();
-      if (bodySpecies(state.seed, body).length > 0) {
-        for (let r = 0; r < body.regions; r++) for (const f of regionFlora(state.seed, body, r)) counts.set(f.species, (counts.get(f.species) ?? 0) + 1);
-      }
-      for (const [name, n] of counts) note(name, "flora", FLORA_BY_NAME.get(name)?.rarity ?? 1, n, body.id, ly);
-      // Land animals: each region holds a few, shared among the world's species.
-      const land = allLandCreatures(state.seed, body);
-      for (const id of land) {
-        const entry = CREATURES_BY_ID.get(id);
-        if (entry) note(entry.name, "fauna", entry.rarity, Math.floor((body.regions * perRegion) / land.length), body.id, ly);
+      for (const [name, n] of speciesLeft(state, world, body)) {
+        const flora = FLORA_BY_NAME.get(name);
+        const entry = CREATURES_BY_NAME.get(name);
+        if (flora) note(name, "flora", flora.rarity, n, body.id, ly);
+        else if (entry) note(name, "fauna", entry.rarity, n, body.id, ly);
       }
     }
   }
-  return [...found.values()].map(({ near, ...o }) => {
-    near.sort((a, b) => a.ly - b.ly);
-    return { ...o, bodyIds: [...new Set(near.map((n) => n.id))].slice(0, 3), nearestLy: near[0]?.ly ?? 0 };
+  return [...found.values()].map((o) => {
+    o.perBody.sort((a, b) => a.ly - b.ly);
+    return { ...o, bodyIds: o.perBody.slice(0, 3).map((b) => b.id), nearestLy: o.perBody[0]?.ly ?? 0 };
   });
+}
+
+/**
+ * Can this specimen job still be done from the worlds it names (AW-319)? What's aboard that counts, plus what's
+ * left on those worlds. A job for a species from anywhere (no worlds named) is always taken to be possible.
+ */
+export function specimenJobPossible(state: GameState, world: World, c: Contract): boolean {
+  if (c.kind !== "specimens" || !c.species || !c.bodyIds?.length) return true;
+  const rover = state.location.kind === "surface" ? state.location.rover?.specimens : undefined;
+  let have = contractSpecimens(state.ship.specimens, c) + contractSpecimens(rover, c);
+  for (const id of c.bodyIds) have += speciesLeft(state, world, world.body(id).body).get(c.species) ?? 0;
+  return have >= (c.count ?? 1);
 }
 
 /** How many the Lyceum asks for: fewer of the rare ones, fewer animals than plants. */
@@ -81,14 +134,20 @@ function wanted(o: SpecimenOpportunity, rng: Rng): number {
   return o.rarity >= 3 ? rng.int(2, 3) : o.rarity === 2 ? 4 : rng.int(5, 6);
 }
 
-/** A specimen job the Lyceum can fairly post, or null if there's nothing it could ask for. */
-export function specimenJob(state: GameState, world: World, rng: Rng, serial: number): Contract | null {
+/**
+ * A specimen job the Lyceum can fairly post, or null if there's nothing it could ask for. `scale` asks for more
+ * (an outpost's own board asks half again as many); the worlds named must hold the scaled count.
+ */
+export function specimenJob(state: GameState, world: World, rng: Rng, serial: number, scale = 1): Contract | null {
   const racks = shipSpecimenSlots(state);
-  const options = specimenOpportunities(state, world).flatMap((o) => {
-    const count = wanted(o, rng);
-    const size = o.kind === "fauna" ? (CREATURES_BY_NAME.get(o.species)?.size ?? 1) : 1;
+  const options = specimenOpportunities(state, world).flatMap((base) => {
+    const count = Math.max(1, Math.round(wanted(base, rng) * scale));
+    const size = base.kind === "fauna" ? (CREATURES_BY_NAME.get(base.species)?.size ?? 1) : 1;
     if (count * size > racks) return [];
-    if (o.available < count * (o.kind === "fauna" ? FAUNA_MARGIN : FLORA_MARGIN)) return [];
+    // Only worlds that hold the whole count are named, and between them they hold plenty to spare.
+    const holders = base.perBody.filter((b) => b.n >= count);
+    const o = { ...base, available: holders.reduce((n, b) => n + b.n, 0), bodyIds: holders.slice(0, 3).map((b) => b.id), nearestLy: holders[0]?.ly ?? 0 };
+    if (holders.length === 0 || o.available < count * (o.kind === "fauna" ? FAUNA_MARGIN : FLORA_MARGIN)) return [];
     if (o.kind === "fauna") {
       const entry = CREATURES_BY_NAME.get(o.species);
       if (!entry || speciesCaptureChance(state, entry) < SPECIMEN_JOB_MIN_CAPTURE) return [];

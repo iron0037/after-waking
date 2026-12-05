@@ -184,9 +184,9 @@ function outpostJob(state: GameState, world: World, o: Outpost, rng: Rng, serial
   if (o.clan === "helm" && roll < 0.6) return huntJob(world, o, rng, serial);
   if (o.clan === "midshipmen" && roll < 0.3) return huntJob(world, o, rng, serial);
   if (o.clan === "lyceum" && roll < 0.6) {
-    const job = specimenJob(state, world, rng, serial);
+    const job = specimenJob(state, world, rng, serial, 1.5);
     if (job) {
-      const count = Math.max(1, Math.round((job.count ?? 1) * 1.5));
+      const count = job.count ?? 1;
       return {
         ...job,
         id: `outpost-${serial}`,
