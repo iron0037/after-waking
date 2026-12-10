@@ -11,13 +11,19 @@ import {
   CHARTS_HOURS,
   chartsToShare,
   effectiveStats,
+  alienPatience,
+  answerPhrase,
+  nextPhrase,
   nextTopic,
   openTopics,
+  patienceBackIn,
+  PATIENCE_MAX,
+  phraseView,
   shareCharts,
   speciesOf,
-  talkGain,
-  talkWithAliens,
   TALK_HOURS,
+  topicDone,
+  waitWithAliens,
 } from "../../sim";
 import { cr } from "../format";
 import { useSession, type GameSession } from "../session";
@@ -108,45 +114,134 @@ export function AlienHub({ session }: { session: GameSession }) {
 
 function Contact({ session }: { session: GameSession }) {
   const { state, world } = session;
+  const sp = speciesOf(world);
   const a = state.aliens;
   const u = a?.understanding ?? 0;
   const topics = openTopics(state, world);
   const next = nextTopic(state, world);
+  const patience = alienPatience(state);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [said, setSaid] = useState<{ right: boolean; text: string } | null>(null);
+  // The topic in conversation: the one picked, if it still has something to say.
+  const topic = topics.find((t) => t.id === picked && !topicDone(state, t)) ?? null;
+  const phrase = topic ? nextPhrase(state, topic) : null;
+  const view = phrase ? phraseView(state, world, phrase) : null;
+  const answer = (option: number) => {
+    if (!phrase) return;
+    const r = session.act((s, w) => answerPhrase(s, w, phrase.id, option));
+    if (!r.ok) return;
+    const { right, learned, told } = r.value;
+    setSaid(
+      right
+        ? { right, text: `"${phrase.meaning}" They brighten when you get it.${learned > 0 ? ` ${learned} new word${learned === 1 ? "" : "s"}.` : ""}${told ? ` ${told}` : ""}` }
+        : { right, text: "They go still, then patiently say it again. Not that." },
+    );
+  };
   return (
     <div class="hub-grid">
       <section class="panel hub-wide alien-understanding">
         <img
           class="alien-envoy"
-          src={`./assets/${speciesOf(world)?.id ?? "remnant"}-envoy.png`}
+          src={`./assets/${sp?.id ?? "remnant"}-envoy.png`}
           alt="Their envoy"
           onError={(e) => ((e.currentTarget as HTMLImageElement).style.display = "none")}
         />
         <div class="hub-section-head">
           <h2>Understanding</h2>
-          <span class="muted">{Math.round(u)} / 100</span>
+          <span class="muted">
+            {(a?.words ?? []).length} of {sp?.words.length ?? 0} words · {Math.round(u)} / 100
+          </span>
         </div>
         <div class="bar hub-fuelbar">
           <span style={{ width: `${Math.min(100, u)}%` }} />
         </div>
         <p class="muted small">
-          Every conversation takes {TALK_HOURS} hours and teaches the crew a little more of the language: faster with a good comms officer, slower on
-          ground you've already covered. Each one is recorded; the Lyceum's linguists aboard the Intrepid will pay for the recordings and send back
-          what they learn.
-          {next ? ` At ${next.at}, you'll have the words for something new.` : " You can follow nearly everything they say."}
+          They speak in light. Each conversation, they show you a phrase and wait to see if you follow it: pick what it means. A right reading teaches
+          its words, and words you know show translated from then on. A good comms officer rules wrong readings out. Each attempt takes {TALK_HOURS}{" "}
+          hours, and their patience runs out after a few.
+          {next ? ` At ${next.at}, you'll have the words for something new.` : ""}
         </p>
+        <div class="alien-patience small">
+          Patience{" "}
+          {Array.from({ length: PATIENCE_MAX }, (_, k) => (
+            <span key={k} class={`alien-pip ${k < patience ? "on" : ""}`} />
+          ))}{" "}
+          {patience > 0 ? (
+            <span class="muted">
+              {patience} more attempt{patience === 1 ? "" : "s"} before they need a rest
+            </span>
+          ) : (
+            <>
+              <span class="muted">They've withdrawn for now; one more attempt in about {patienceBackIn(state)} hours.</span>{" "}
+              <button class="btn" onClick={() => session.act((s, w) => waitWithAliens(s, w))}>
+                Wait with them a day
+              </button>
+            </>
+          )}
+        </div>
       </section>
+      {topic && view && (
+        <section class="panel hub-wide alien-phrase">
+          <div class="hub-section-head">
+            <h2>{topic.title}</h2>
+            <span class="muted">
+              {topic.phrases.filter((ph) => (a?.solved ?? []).includes(ph.id)).length} of {topic.phrases.length} understood
+            </span>
+          </div>
+          <p class="alien-context">{view.phrase.context}</p>
+          <div class="alien-glyphs">
+            {view.words.map((w, k) => (
+              <span key={k} class="alien-word">
+                <span class="alien-glyph" style={{ color: w.color, textShadow: `0 0 10px ${w.color}` }}>
+                  {w.glyph}
+                </span>
+                <span class={`alien-gloss ${w.gloss ? "" : "muted"}`}>{w.gloss ?? "?"}</span>
+              </span>
+            ))}
+          </div>
+          <div class="alien-options">
+            {view.options.map((o, k) => (
+              <button
+                key={k}
+                class={`btn alien-option ${o.status !== "open" ? "ruled-out" : ""}`}
+                disabled={o.status !== "open" || patience <= 0}
+                title={o.status === "struck" ? `${view.strikeBy ?? "Your comms officer"} shakes their head: not that.` : o.status === "tried" ? "You tried that. Not that." : `${TALK_HOURS} hours`}
+                onClick={() => answer(k)}
+              >
+                {o.text}
+                {o.status === "struck" && <span class="muted small"> ({view.strikeBy ?? "comms"}: not that)</span>}
+              </button>
+            ))}
+          </div>
+          {said && <p class={`small ${said.right ? "good" : "muted"}`}>{said.text}</p>}
+        </section>
+      )}
+      {!topic && said && (
+        <section class="panel hub-wide">
+          <p class={`small ${said.right ? "good" : "muted"}`}>{said.text}</p>
+        </section>
+      )}
       {topics.map((t) => {
-        const done = (a?.topics ?? []).includes(t.id);
+        const done = topicDone(state, t);
+        const solved = t.phrases.filter((ph) => (a?.solved ?? []).includes(ph.id)).length;
         return (
-          <section key={t.id} class={`panel hub-card ${done ? "installed" : ""}`}>
+          <section key={t.id} class={`panel hub-card ${done ? "installed" : ""} ${topic?.id === t.id ? "alien-topic-active" : ""}`}>
             <div class="hub-card-head">
               <strong>{t.title}</strong>
-              {!done && <span class="tag accent-tag">new</span>}
+              {done ? <span class="tag good">told</span> : <span class="tag accent-tag">{solved} / {t.phrases.length}</span>}
             </div>
-            {done ? <p class="small">{t.text}</p> : <p class="muted small">Something you have the words for now.</p>}
-            <button class="btn" onClick={() => session.act((s, w) => talkWithAliens(s, w, t.id))} title={`${TALK_HOURS} hours`}>
-              {done ? "Talk about it again" : "Talk about it"} <span class="muted">(+{talkGain(state, t.id)})</span>
-            </button>
+            {done ? <p class="small">{t.text}</p> : <p class="muted small">Something you have the words to start on.</p>}
+            {!done && topic?.id !== t.id && (
+              <button
+                class="btn"
+                onClick={() => {
+                  setPicked(t.id);
+                  setSaid(null);
+                }}
+              >
+                Talk about it
+              </button>
+            )}
           </section>
         );
       })}
@@ -156,7 +251,7 @@ function Contact({ session }: { session: GameSession }) {
             <strong class="muted">???</strong>
             <span class="tag">at {next.at}</span>
           </div>
-          <p class="muted small">There's more they want to say. Keep talking.</p>
+          <p class="muted small">There's more they want to say. Learn more of their words.</p>
         </section>
       )}
     </div>

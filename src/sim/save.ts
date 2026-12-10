@@ -7,6 +7,8 @@ import { ensureCrew } from "./crew";
 import { LEGACY_PEOPLE } from "./settings";
 import { specimensCollected } from "./ending";
 import { SAVE_VERSION, type GameState } from "./state";
+import { migrateLanguage } from "./aliens";
+import { SPECIES } from "../data/aliens";
 
 export function serialize(state: GameState): string {
   return JSON.stringify(state);
@@ -80,5 +82,7 @@ export function deserialize(json: string): GameState {
     data.market.mult[id] ??= 1;
     data.market.glut[id] ??= 0;
   }
+  // The aliens' language (AW-327): topics already raised count as understood.
+  if (data.aliens) migrateLanguage(data.aliens, SPECIES[data.aliens.species]);
   return data;
 }

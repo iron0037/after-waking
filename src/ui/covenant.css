@@ -262,3 +262,24 @@
 .trail .dossier-head h4 {
   color: #f0d3a2;
 }
+
+/* The aliens' language page (AW-327): their teal. */
+.chip-language.active {
+  border-color: #7fe3d2;
+  color: #a8f0e4;
+}
+.language .dossier-count,
+.language .dossier-finale-label,
+.language .dossier-head h4 {
+  color: #7fe3d2;
+}
+.language .dossier-finale {
+  background: #0c1d1d;
+  border-color: #2a5a55;
+  border-left-color: #7fe3d2;
+}
+.language .dossier-clue {
+  background: #0b1517;
+  border-color: #1f3a3a;
+  border-left-color: #3f8f85;
+}

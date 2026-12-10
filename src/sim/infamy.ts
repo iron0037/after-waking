@@ -435,8 +435,11 @@ export function trailTarget(state: GameState, world: World): { systemId: string;
 /** A story path's own page in the journal (AW-320), like the Covenant's dossier: each step found, and what's next. */
 export interface TrailLog {
   title: string;
-  found: { id: string; title: string; t: number; text: string }[];
+  /** Each step, with when it happened if that's worth saying. */
+  found: { id: string; title: string; t?: number; text: string }[];
   total: number;
+  /** What the count counts ("leads found" unless said otherwise). */
+  unit?: string;
   /** Where to go now, or null when there's nothing more to do. */
   next: string | null;
 }

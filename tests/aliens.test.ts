@@ -15,14 +15,25 @@ import {
   scanBody,
   shareCharts,
   surveyBody,
-  talkGain,
-  talkWithAliens,
+  alienPatience,
+  answerPhrase,
+  deserialize,
+  nextPhrase,
+  PATIENCE_MAX,
+  phraseView,
+  RECORDING_PAY,
+  serialize,
+  speciesOf,
+  strikeChance,
+  topicDone,
+  waitWithAliens,
   universeOf,
   universeSeed,
   World,
   DEFAULT_UNIVERSE,
   type GameState,
 } from "../src/sim";
+import type { AlienPhrase } from "../src/data/aliens";
 
 describe("the aliens setting (AW-279)", () => {
   it("is on by default, for old seeds too, and can be turned off", () => {
@@ -80,36 +91,92 @@ describe("finding them (AW-279)", () => {
   });
 });
 
-describe("talking with them (AW-279)", () => {
+describe("talking with them (AW-279, AW-327)", () => {
   function landed(): { s: GameState; w: World } {
     const { s, w } = overTheirWorld();
     scanBody(s, w);
     expect(land(s, w, alienPlace(w)!.region).ok).toBe(true);
     return { s, w };
   }
+  const rightIndex = (s: GameState, w: World, ph: AlienPhrase) => phraseView(s, w, ph).options.findIndex((o) => o.text === ph.meaning);
+  const wrongIndex = (s: GameState, w: World, ph: AlienPhrase) => phraseView(s, w, ph).options.findIndex((o) => o.text !== ph.meaning && o.status === "open");
+  /** Plenty of patience, so a test can talk as long as it likes. */
+  const rested = (s: GameState) => {
+    s.aliens!.patience = PATIENCE_MAX;
+    s.aliens!.patienceAt = s.time;
+  };
 
-  it("each conversation adds understanding and a recording, and more topics open as it grows", () => {
+  it("a right reading teaches its words; understanding is the share of their language known; a topic is told when every phrase is understood", () => {
     const { s, w } = landed();
+    const sp = speciesOf(w)!;
     expect(openTopics(s, w).map((t) => t.id)).toEqual(["greeting"]);
+    const greeting = openTopics(s, w)[0]!;
+    const first = nextPhrase(s, greeting)!;
+    expect(phraseView(s, w, first).words.every((x) => x.gloss === null)).toBe(true);
     const before = s.time;
-    expect(talkWithAliens(s, w, "greeting").ok).toBe(true);
+    const r = answerPhrase(s, w, first.id, rightIndex(s, w, first));
+    expect(r.ok && r.value.right).toBe(true);
     expect(s.time).toBeGreaterThan(before);
-    expect(s.aliens!.understanding).toBeGreaterThan(0);
+    expect(s.aliens!.words).toEqual(expect.arrayContaining(first.words));
+    expect(s.aliens!.understanding).toBe(Math.round((100 * new Set(first.words).size) / sp.words.length));
     expect(s.aliens!.recordings).toBe(1);
-    expect(talkWithAliens(s, w, "names").ok).toBe(false);
-    for (let i = 0; i < 60 && s.aliens!.understanding < 30; i++) talkWithAliens(s, w, openTopics(s, w).at(-1)!.id);
-    expect(openTopics(s, w).map((t) => t.id)).toContain("trade");
+    // Words they know show translated in later phrases.
+    const later = nextPhrase(s, greeting)!;
+    const shared = later.words.filter((x) => first.words.includes(x));
+    for (const x of phraseView(s, w, later).words) expect(x.gloss !== null).toBe(shared.includes(x.id));
+    // The rest of the greeting: the topic is told, and the next one opens.
+    for (let k = 0; k < 10 && !topicDone(s, greeting); k++) {
+      rested(s);
+      const ph = nextPhrase(s, greeting)!;
+      expect(answerPhrase(s, w, ph.id, rightIndex(s, w, ph)).ok).toBe(true);
+    }
+    expect(topicDone(s, greeting)).toBe(true);
+    expect(s.aliens!.topics).toContain("greeting");
+    expect(openTopics(s, w).map((t) => t.id)).toContain("names");
   });
 
-  it("a better comms officer learns faster; old ground teaches less", () => {
+  it("a wrong reading teaches nothing and is ruled out next time", () => {
+    const { s, w } = landed();
+    const ph = nextPhrase(s, openTopics(s, w)[0]!)!;
+    const wrong = wrongIndex(s, w, ph);
+    const r = answerPhrase(s, w, ph.id, wrong);
+    expect(r.ok && r.value.right).toBe(false);
+    expect(s.aliens!.words ?? []).toEqual([]);
+    expect(s.aliens!.recordings).toBe(0);
+    expect(phraseView(s, w, ph).options[wrong]!.status).toBe("tried");
+    expect(answerPhrase(s, w, ph.id, wrong).ok).toBe(false);
+  });
+
+  it("their patience runs out after a few attempts, and comes back a day at a time", () => {
+    const { s, w } = landed();
+    const ph = nextPhrase(s, openTopics(s, w)[0]!)!;
+    for (let k = 0; k < PATIENCE_MAX; k++) {
+      const pick = phraseView(s, w, ph).options.findIndex((o) => o.status === "open" && o.text !== ph.meaning);
+      // Two wrong readings, then the right one: three attempts. Then on to the next phrase.
+      const target = pick >= 0 ? ph : nextPhrase(s, openTopics(s, w)[0]!)!;
+      const idx = pick >= 0 ? pick : rightIndex(s, w, target);
+      expect(answerPhrase(s, w, target.id, idx).ok).toBe(true);
+    }
+    expect(alienPatience(s)).toBe(0);
+    const any = nextPhrase(s, openTopics(s, w)[0]!)!;
+    expect(answerPhrase(s, w, any.id, rightIndex(s, w, any)).ok).toBe(false);
+    expect(waitWithAliens(s, w).ok).toBe(true);
+    expect(alienPatience(s)).toBe(1);
+  });
+
+  it("a seasoned comms officer rules wrong readings out more often than a green one", () => {
     const { s, w } = landed();
     const comms = s.crew!.find((c) => c.station === "comms")!;
+    const phrases = speciesOf(w)!.topics.flatMap((t) => t.phrases);
     comms.xp = 0;
-    const green = talkGain(s, "greeting");
-    comms.xp = 5000;
-    expect(talkGain(s, "greeting")).toBeGreaterThan(green);
-    talkWithAliens(s, w, "greeting");
-    expect(talkGain(s, "greeting")).toBeLessThan(talkGain(s, "names"));
+    const green = phrases.filter((ph) => phraseView(s, w, ph).options.some((o) => o.status === "struck")).length;
+    comms.xp = 50_000;
+    expect(strikeChance(s)).toBeGreaterThan(0.3);
+    const seasoned = phrases.filter((ph) => phraseView(s, w, ph).options.some((o) => o.status === "struck"));
+    expect(seasoned.length).toBeGreaterThan(green);
+    expect(seasoned.length).toBeGreaterThan(0);
+    // Never the right one.
+    for (const ph of seasoned) expect(phraseView(s, w, ph).options.find((o) => o.status === "struck")!.text).not.toBe(ph.meaning);
   });
 
   it("charts please them once they understand what charts are", () => {
@@ -124,20 +191,40 @@ describe("talking with them (AW-279)", () => {
     expect(shareCharts(s, w).ok).toBe(false);
   });
 
-  it("they sell fuel from the start, and the Lyceum buys the recordings", () => {
+  it("they sell fuel from the start, and the Lyceum buys the recordings and works out words from them", () => {
     const { s, w } = landed();
     s.ship.fuel = 10;
     expect(buyAlienFuel(s, w, 20).ok).toBe(true);
     expect(s.ship.fuel).toBe(30);
-    talkWithAliens(s, w, "greeting");
-    const u = s.aliens!.understanding;
+    const greeting = openTopics(s, w)[0]!;
+    for (let k = 0; k < 2; k++) {
+      rested(s);
+      const ph = nextPhrase(s, greeting)!;
+      answerPhrase(s, w, ph.id, rightIndex(s, w, ph));
+    }
+    const known = s.aliens!.words!.length;
     expect(handInRecordings(s).ok).toBe(false);
     s.location = { kind: "intrepid" };
     const credits = s.credits;
     expect(handInRecordings(s).ok).toBe(true);
-    expect(s.credits).toBeGreaterThan(credits);
-    expect(s.aliens!.understanding).toBeGreaterThan(u);
+    expect(s.credits).toBe(credits + 2 * RECORDING_PAY);
+    expect(s.aliens!.words!.length).toBe(known + 1);
     expect(s.aliens!.recordings).toBe(0);
+  });
+
+  it("a save from before the language keeps its understanding: raised topics count as told", () => {
+    const { s, w } = landed();
+    const old = s.aliens!;
+    old.topics = ["greeting", "names"];
+    old.understanding = 50;
+    delete old.words;
+    delete old.solved;
+    const back = deserialize(serialize(s));
+    expect(back.aliens!.understanding).toBeGreaterThanOrEqual(50);
+    const sp = speciesOf(w)!;
+    for (const ph of sp.topics.find((t) => t.id === "names")!.phrases) expect(back.aliens!.solved).toContain(ph.id);
+    // Everyone else is still to talk to.
+    expect(back.aliens!.solved).not.toContain(sp.topics.find((t) => t.id === "trade")!.phrases[0]!.id);
   });
 });
 

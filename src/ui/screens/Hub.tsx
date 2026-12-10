@@ -365,7 +365,7 @@ function Market({ session }: { session: GameSession }) {
             <button class="btn" onClick={() => session.act((s) => handInRecordings(s))}>
               Hand in {state.aliens!.recordings} recording{state.aliens!.recordings === 1 ? "" : "s"} of the aliens ({cr(state.aliens!.recordings * RECORDING_PAY)})
             </button>
-            <span class="muted small">The Lyceum's linguists pay for them, and send back what they learn: your crew's understanding grows.</span>
+            <span class="muted small">The Lyceum's linguists pay for them, and work out a word of their language for every two.</span>
           </div>
         )}
       </section>

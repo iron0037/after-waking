@@ -5,12 +5,13 @@
  * survey of that world marks the region. Hints are optional nudges toward the star: a rumor on long shore leave or a
  * long trip home, the Covenant's listeners, and specimens the Lyceum finds out of place.
  *
- * Talking builds understanding (0–100): each conversation takes hours, goes faster with a good comms officer, and
- * leaves a recording the Lyceum's linguists can work on. Understanding opens topics; reputation (what they think of
- * you) rises with new topics and shared star charts.
+ * Talking is reading them (AW-327): they show a phrase in their glyph-language and you pick what it means. A right
+ * reading teaches its words; understanding is the share of their language the crew know, and it opens topics. Each
+ * attempt takes hours and some of their patience; a good comms officer rules wrong readings out. Right readings leave
+ * recordings the Lyceum's linguists can work on. Reputation rises with understood phrases, told topics and charts.
  */
 import { BASE_STATS } from "../data/ship";
-import { SPECIES, type AlienTopic, type Species, type SpeciesId } from "../data/aliens";
+import { SPECIES, type AlienPhrase, type AlienTopic, type Species, type SpeciesId } from "../data/aliens";
 import { fuelPriceFor } from "./actions";
 import { awardXp, levelForXp, officerAt } from "./crew";
 import { effectiveStats } from "./perks";
@@ -24,6 +25,7 @@ import { universeOf } from "./settings";
 import { advanceTime, log, type GameState } from "./state";
 import { DAY, HOUR, type Vec2 } from "./units";
 import type { World } from "./world";
+import type { TrailLog } from "./infamy";
 
 export interface AlienState {
   species: SpeciesId;
@@ -44,6 +46,15 @@ export interface AlienState {
   recordings: number;
   /** Hints heard (rumor, covenant, lyceum). */
   hints: string[];
+  /** Their language (AW-327): words the crew know, phrases understood, and readings already tried, by phrase. */
+  words?: string[];
+  solved?: string[];
+  tried?: Record<string, number[]>;
+  /** Recordings the Lyceum has worked on toward its next word. */
+  wordCredit?: number;
+  /** Their patience when last spent, and when. */
+  patience?: number;
+  patienceAt?: number;
 }
 
 /** Hours a conversation takes. */
@@ -54,9 +65,9 @@ export const CHARTS_HOURS = 2;
 export const CHARTS_AT = 25;
 /** Recordings the ship can keep before the oldest are overwritten. */
 export const MAX_RECORDINGS = 10;
-/** What the Lyceum pays for a recording, and what its linguists add to the crew's understanding. */
+/** What the Lyceum pays for a recording; its linguists work out a word for every RECORDINGS_PER_WORD of them. */
 export const RECORDING_PAY = 400;
-export const RECORDING_UNDERSTANDING = 3;
+export const RECORDINGS_PER_WORD = 2;
 /** Their plicite costs this much over the Intrepid's price: they haven't much to spare. */
 export const ALIEN_FUEL_MARKUP = 1.6;
 
@@ -117,7 +128,8 @@ export function speciesOf(world: World): Species | null {
 function alienState(state: GameState, world: World): AlienState | null {
   const p = alienPlace(world);
   if (!p) return null;
-  state.aliens ??= { species: p.species, understanding: 0, rep: 0, topics: [], shared: [], recordings: 0, hints: [] };
+  state.aliens ??= { species: p.species, understanding: 0, rep: 0, topics: [], shared: [], recordings: 0, hints: [], words: [], solved: [] };
+  migrateLanguage(state.aliens, SPECIES[p.species]);
   return state.aliens;
 }
 
@@ -196,12 +208,50 @@ export function aliensOnLanding(state: GameState, world: World, bodyId: string, 
   awardXp(state, "comms", 40);
 }
 
-// --- talking ----------------------------------------------------------------------------------------
+// --- talking (AW-327: their language, a phrase at a time) -----------------------------------------
 
-/** The comms officer's level, which speeds learning the language (0 with nobody at the desk). */
+/** The comms officer's level, which helps read them (0 with nobody at the desk). */
 function commsLevel(state: GameState): number {
   const o = officerAt(state, "comms");
   return o ? levelForXp(o.xp ?? 0) : 0;
+}
+
+/** Their language as the crew know it: the share of its words they've learned, 0–100. */
+export function understandingOf(sp: Species, words: readonly string[]): number {
+  return Math.round((100 * words.length) / sp.words.length);
+}
+
+/** Learn words (once each), and recompute understanding. Returns how many were new. */
+function learnWords(a: AlienState, sp: Species, words: readonly string[]): number {
+  a.words ??= [];
+  let fresh = 0;
+  for (const w of words) {
+    if (a.words.includes(w)) continue;
+    a.words.push(w);
+    fresh++;
+  }
+  a.understanding = understandingOf(sp, a.words);
+  return fresh;
+}
+
+/**
+ * Saves from before the language (AW-327): topics already raised count as understood, and enough more words (in the
+ * order the phrases teach them) to keep the understanding they had.
+ */
+export function migrateLanguage(a: AlienState, sp: Species): void {
+  if (a.words) return;
+  const had = a.understanding;
+  a.words = [];
+  a.solved = [];
+  for (const t of sp.topics) {
+    if (!a.topics.includes(t.id)) continue;
+    for (const ph of t.phrases) {
+      a.solved.push(ph.id);
+      learnWords(a, sp, ph.words);
+    }
+  }
+  for (const t of sp.topics) for (const ph of t.phrases) if (a.understanding < had) learnWords(a, sp, ph.words);
+  a.understanding = understandingOf(sp, a.words);
 }
 
 /** Topics open at this understanding. */
@@ -218,31 +268,194 @@ export function nextTopic(state: GameState, world: World): AlienTopic | null {
   return sp?.topics.find((t) => t.at > u) ?? null;
 }
 
-/** Understanding a conversation adds: more with a better comms officer, less as the easy words run out, half for old ground. */
-export function talkGain(state: GameState, topicId: string): number {
-  const u = state.aliens?.understanding ?? 0;
-  const base = (3 + 1.2 * commsLevel(state)) * Math.max(0.1, 1 - u / 110);
-  return Math.round(base * ((state.aliens?.topics ?? []).includes(topicId) ? 0.5 : 1) * 10) / 10;
+/** A topic is told once every phrase in it is understood. */
+export function topicDone(state: GameState, topic: AlienTopic): boolean {
+  const solved = state.aliens?.solved ?? [];
+  return topic.phrases.every((ph) => solved.includes(ph.id));
 }
 
-/** Talk with them about a topic: hours of patient work, a little more of the language, and a recording. */
-export function talkWithAliens(state: GameState, world: World, topicId: string): Result<string> {
+/** The next phrase of a topic still to understand, or null when it's told. */
+export function nextPhrase(state: GameState, topic: AlienTopic): AlienPhrase | null {
+  const solved = state.aliens?.solved ?? [];
+  return topic.phrases.find((ph) => !solved.includes(ph.id)) ?? null;
+}
+
+const GLYPHS = ["◐", "◑", "◒", "◓", "◆", "◇", "◈", "▲", "△", "▼", "▽", "◀", "▶", "■", "□", "▣", "◢", "◣", "◤", "◥", "●", "○", "◎", "◉", "⬟", "⬢", "⬡", "✦", "✧", "✶", "✷", "❖", "⬖", "⬗", "⬘", "⬙"];
+const GLYPH_COLORS = ["#7fe3d2", "#a8f0e4", "#c9a8ff", "#8fd0ff", "#ffd28f", "#b4f08c"];
+
+/** Each word's glyph and color in this universe: the language looks different every Verge. */
+export function glyphOf(seed: number, sp: Species, wordId: string): { glyph: string; color: string } {
+  const rng = rngFor(seed, "alien-glyphs", sp.id);
+  const order = [...GLYPHS];
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = rng.int(0, i);
+    [order[i], order[j]] = [order[j] as string, order[i] as string];
+  }
+  const idx = Math.max(0, sp.words.findIndex((w) => w.id === wordId));
+  return { glyph: order[idx % order.length] as string, color: GLYPH_COLORS[(idx * 7) % GLYPH_COLORS.length] as string };
+}
+
+export interface PhraseWord {
+  id: string;
+  glyph: string;
+  color: string;
+  /** The meaning, if the crew know this word. */
+  gloss: string | null;
+}
+
+export interface PhraseOption {
+  text: string;
+  /** "tried": already guessed wrong; "struck": the comms officer rules it out. */
+  status: "open" | "tried" | "struck";
+}
+
+export interface PhraseView {
+  phrase: AlienPhrase;
+  words: PhraseWord[];
+  options: PhraseOption[];
+  /** Who struck an option out, for the screen. */
+  strikeBy: string | null;
+}
+
+/** The three readings of a phrase, in this universe's order. */
+function readings(seed: number, ph: AlienPhrase): string[] {
+  const out = [ph.meaning, ...ph.decoys];
+  const rng = rngFor(seed, "alien-readings", ph.id);
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = rng.int(0, i);
+    [out[i], out[j]] = [out[j] as string, out[i] as string];
+  }
+  return out;
+}
+
+/** The comms officer's chance to rule out a wrong reading: 8% a level, at most 60%. */
+export function strikeChance(state: GameState): number {
+  return Math.min(0.6, 0.08 * commsLevel(state));
+}
+
+/** A phrase as the captain sees it: its glyphs (glossed where known), and the readings still in play. */
+export function phraseView(state: GameState, world: World, ph: AlienPhrase): PhraseView {
+  const sp = speciesOf(world) as Species;
+  const known = new Set(state.aliens?.words ?? []);
+  const tried = state.aliens?.tried?.[ph.id] ?? [];
+  const texts = readings(state.seed, ph);
+  // Settled by the seed and how many tries this phrase has had: the same screen every time it's opened.
+  const officer = officerAt(state, "comms");
+  const struck =
+    officer && rngFor(state.seed, "alien-strike", ph.id, tried.length).next() < strikeChance(state)
+      ? texts.findIndex((t, i) => t !== ph.meaning && !tried.includes(i))
+      : -1;
+  return {
+    phrase: ph,
+    words: ph.words.map((id) => ({ id, ...glyphOf(state.seed, sp, id), gloss: known.has(id) ? (sp.words.find((w) => w.id === id)?.gloss ?? id) : null })),
+    options: texts.map((text, i) => ({ text, status: tried.includes(i) ? "tried" : i === struck ? "struck" : "open" })),
+    strikeBy: struck >= 0 && officer ? officer.name : null,
+  };
+}
+
+/** How long they'll keep at it before they need a rest, and how fast it comes back. */
+export const PATIENCE_MAX = 4;
+
+/** Their patience now: one back for every day since it was last spent. */
+export function alienPatience(state: GameState): number {
+  const a = state.aliens;
+  if (!a || a.patience === undefined) return PATIENCE_MAX;
+  return Math.min(PATIENCE_MAX, a.patience + Math.floor((state.time - (a.patienceAt ?? state.time)) / DAY));
+}
+
+/** Hours until the next point of patience comes back (0 when full). */
+export function patienceBackIn(state: GameState): number {
+  const a = state.aliens;
+  if (!a || alienPatience(state) >= PATIENCE_MAX) return 0;
+  const since = (state.time - (a.patienceAt ?? state.time)) % DAY;
+  return Math.ceil((DAY - since) / HOUR);
+}
+
+function spendPatience(state: GameState, a: AlienState): void {
+  const now = alienPatience(state);
+  // Keep the part of a day already waited toward the next point.
+  const carried = a.patience === undefined ? 0 : (state.time - (a.patienceAt ?? state.time)) % DAY;
+  a.patience = now - 1;
+  a.patienceAt = state.time - (now >= PATIENCE_MAX ? 0 : carried);
+}
+
+export interface AnswerReport {
+  right: boolean;
+  /** Words learned from it. */
+  learned: number;
+  /** The topic's story, when this phrase finished it. */
+  told: string | null;
+}
+
+/** Give your reading of one of their phrases (AW-327). Six hours, and a little of their patience, either way. */
+export function answerPhrase(state: GameState, world: World, phraseId: string, option: number): Result<AnswerReport> {
   if (!alienOutpostHere(state, world)) return fail("They're not here.");
   const a = alienState(state, world) as AlienState;
-  const topic = openTopics(state, world).find((t) => t.id === topicId);
+  const sp = speciesOf(world) as Species;
+  const topic = openTopics(state, world).find((t) => t.phrases.some((ph) => ph.id === phraseId));
   if (!topic) return fail("You haven't the words for that yet.");
-  const gain = talkGain(state, topicId);
-  const first = !a.topics.includes(topicId);
+  const ph = topic.phrases.find((x) => x.id === phraseId) as AlienPhrase;
+  if ((a.solved ?? []).includes(ph.id)) return fail("You understood that one already.");
+  if (alienPatience(state) <= 0) return fail(`They've withdrawn for now. They'll talk again in about ${patienceBackIn(state)} hours.`);
+  const view = phraseView(state, world, ph);
+  const pick = view.options[option];
+  if (!pick || pick.status !== "open") return fail("That reading's already ruled out.");
   advanceTime(state, TALK_HOURS * HOUR);
-  a.understanding = Math.min(100, Math.round((a.understanding + gain) * 10) / 10);
+  spendPatience(state, a);
+  if (pick.text !== ph.meaning) {
+    a.tried ??= {};
+    a.tried[ph.id] = [...(a.tried[ph.id] ?? []), option];
+    awardXp(state, "comms", 4);
+    log(state, "info", `You try "${pick.text}" on them. They go still, then patiently say it again. Not that.`);
+    return ok({ right: false, learned: 0, told: null });
+  }
+  a.solved = [...(a.solved ?? []), ph.id];
+  const learned = learnWords(a, sp, ph.words);
   a.recordings = Math.min(MAX_RECORDINGS, a.recordings + 1);
-  awardXp(state, "comms", first ? 15 : 6);
-  if (first) {
-    a.topics.push(topicId);
+  a.rep = Math.min(100, a.rep + 1);
+  awardXp(state, "comms", 15);
+  log(state, "discovery", `"${ph.meaning}" They brighten when you get it.${learned > 0 ? ` ${learned} new word${learned === 1 ? "" : "s"} for the glossary.` : ""}`);
+  let told: string | null = null;
+  if (topicDone(state, topic) && !a.topics.includes(topic.id)) {
+    a.topics.push(topic.id);
     a.rep = Math.min(100, a.rep + 2);
+    told = topic.text;
     log(state, "discovery", `${topic.title}: ${topic.text}`);
-  } else log(state, "info", `${TALK_HOURS} more hours on "${topic.title.toLowerCase()}". The crew follow a little more of it.`);
-  return ok(first ? topic.text : `You go over "${topic.title.toLowerCase()}" again. Understanding +${gain}.`);
+  }
+  return ok({ right: true, learned, told });
+}
+
+/** Their language as the journal keeps it (AW-327): every word the crew know, and where it came from. */
+export function languageLog(state: GameState, world: World): TrailLog | null {
+  const sp = speciesOf(world);
+  const a = state.aliens;
+  if (!sp || !a || a.met === undefined) return null;
+  const known = new Set(a.words ?? []);
+  const solved = sp.topics.flatMap((t) => t.phrases).filter((ph) => (a.solved ?? []).includes(ph.id));
+  const found = sp.words
+    .filter((w) => known.has(w.id))
+    .map((w) => {
+      const from = solved.find((ph) => ph.words.includes(w.id));
+      const { glyph } = glyphOf(state.seed, sp, w.id);
+      return { id: w.id, title: `${glyph}  ${w.gloss}`, text: from ? `From "${from.meaning}"` : "Worked out by the Lyceum's linguists." };
+    });
+  const p = alienPlace(world) as AlienPlace;
+  const where = `${sp.outpostName}, on ${world.body(p.bodyId).body.name} in ${sysName(world, p.systemId)}`;
+  return {
+    title: a.topics.includes("names") ? sp.selfName.replace(/^the /, "The ") : sp.name.replace(/^the /, "The "),
+    found,
+    total: sp.words.length,
+    unit: "words known",
+    next: found.length < sp.words.length ? `Talk with them at ${where}. Recordings handed to the Lyceum aboard the Intrepid work out words too.` : null,
+  };
+}
+
+/** Wait a day with them: patience comes back. */
+export function waitWithAliens(state: GameState, world: World): Result<void> {
+  if (!alienOutpostHere(state, world)) return fail("They're not here.");
+  advanceTime(state, DAY);
+  log(state, "info", "A day beside the Echo. The crew rest; their hosts come and go about their own business.");
+  return ok(undefined);
 }
 
 /** Star charts they haven't had: every system the captain has visited. */
@@ -261,7 +474,6 @@ export function shareCharts(state: GameState, world: World): Result<number> {
   advanceTime(state, CHARTS_HOURS * HOUR);
   a.shared.push(...fresh);
   a.rep = Math.min(100, a.rep + fresh.length);
-  a.understanding = Math.min(100, Math.round((a.understanding + fresh.length * 0.5) * 10) / 10);
   log(state, "discovery", `You go over the charts of ${fresh.length} system${fresh.length === 1 ? "" : "s"} with them. They study each one for a long time.`);
   return ok(fresh.length);
 }
@@ -293,11 +505,24 @@ export function handInRecordings(state: GameState): Result<number> {
   if (clanRefuses(state, "lyceum")) return fail("The Lyceum won't deal with you.");
   const n = a.recordings;
   const pay = n * RECORDING_PAY;
+  const sp = SPECIES[a.species];
+  migrateLanguage(a, sp);
   a.recordings = 0;
-  a.understanding = Math.min(100, a.understanding + n * RECORDING_UNDERSTANDING);
+  // The linguists work out words, the ones the crew will need next first (AW-327).
+  a.wordCredit = (a.wordCredit ?? 0) + n;
+  const want = sp.topics.flatMap((t) => t.phrases.flatMap((ph) => ph.words)).filter((w, i, all) => all.indexOf(w) === i && !(a.words ?? []).includes(w));
+  const worked = want.slice(0, Math.floor(a.wordCredit / RECORDINGS_PER_WORD));
+  a.wordCredit -= worked.length * RECORDINGS_PER_WORD;
+  learnWords(a, sp, worked);
   state.credits += pay;
   state.stats.earned += pay;
-  log(state, "trade", `The Lyceum's linguists take ${n} recording${n === 1 ? "" : "s"} of ${SPECIES[a.species].name} and pay ${pay.toLocaleString()} cr. They send back notes your comms officer pores over.`);
+  const glossed = worked.map((w) => `"${sp.words.find((x) => x.id === w)?.gloss ?? w}"`);
+  log(
+    state,
+    "trade",
+    `The Lyceum's linguists take ${n} recording${n === 1 ? "" : "s"} of ${sp.name} and pay ${pay.toLocaleString()} cr.` +
+      (glossed.length > 0 ? ` Their notes work out ${glossed.length === 1 ? "a word" : `${glossed.length} words`}: ${glossed.join(", ")}.` : " Their notes don't crack any new words yet."),
+  );
   return ok(pay);
 }
 

@@ -110,8 +110,8 @@ When the strip-fleet is rolled and the time-pressure setting is on, they hunt fo
      learned at understanding 15.
    - **Topics:** Greeting (0), Names (15), Trade (25, and charts), Their past (45), The fragments (65, phase 2's hook),
      The Intrepid (85).
-   - **Understanding:** a conversation takes 6 hours and adds about 3 + 1.2 × the comms officer's level, less as it
-     grows and half on old ground. Each one leaves a recording; the Lyceum pays 400 cr apiece and adds 3 understanding.
+   - **Understanding (reworked in AW-327, 2026-12-10, below):** the original meter (a click per conversation) proved
+     shallow in play.
    - **Trade:** their plicite at 1.6× the Intrepid's price (up to 30% off as they warm to you), sold from the first
      landing so nobody is stranded. Charts of every visited system they haven't seen: +1 reputation each.
    - **Hints:** a week's shore leave at an outpost (50%), docking at the Intrepid after 60+ days away (25%), the Covenant
@@ -124,7 +124,22 @@ When the strip-fleet is rolled and the time-pressure setting is on, they hunt fo
    - The hints.
    - The outpost on the existing outpost screens with alien flavor: trade, and their own goods.
    - The understanding meter, and first conversations.
-2. **A New Home (AW-312):** the remnant's wants (relics on surfaces), its test, the named world, the council, and the ending
+1b. **The phrase puzzle (AW-327), built 2026-12-10 [DECIDED]:** talking is reading them.
+   - **Their language:** 30 glyph-words (src/data/aliens.ts). The glyphs and colors are seeded per universe; the meanings are fixed.
+     Each topic has 3–4 phrases, 20 in all. A phrase is a run of words plus a line of context (a gesture, an object).
+   - **A conversation:** pick what the phrase means from three readings. A right reading teaches its words (known words
+     show translated from then on), leaves a recording and gives +1 rep. A wrong reading is crossed out for next time and teaches nothing.
+     Understanding every phrase of a topic tells its story (+2 rep).
+   - **Understanding** is the share of the 30 words known. The topic thresholds are unchanged.
+   - **The comms officer** rules a wrong reading out 8% of the time per level, up to 60%.
+   - **Patience:** 4 attempts, each taking 6 hours, coming back at 1 a day. "Wait with them a day" passes the time.
+   - **The Lyceum** pays 400 cr a recording and works out a word for every two.
+   - **Journal:** the "The Remnant" page (later "The Velesh") lists the words known.
+   - **Old saves:** raised topics count as told.
+2. **A New Home (AW-312), decided 2026-12-10:** understanding stops at 45 and 65 until deeds are done out in the Verge.
+   Relic ruins lie on 3–5 worlds within about 10 ly of their star. Their test is a relic from their dead homeworld. They then
+   name a garden world. A **majority** of the clans must approve at the council (try it and see), with the Covenant warning
+   it's a trap. Then the ending and its film. Also: the remnant's wants (relics on surfaces), its test, the named world, the council, and the ending
    with its cinematic.
 3. **The strip-fleet (AW-315):** hostile contact, crippling rather than destroying, the clock and the bad ending. Needs the
    time-pressure setting (AW-314); the difficulty presets are AW-313.

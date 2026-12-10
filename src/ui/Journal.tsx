@@ -1,5 +1,5 @@
 import { useMemo, useState } from "preact/hooks";
-import { reserveLog, type TrailLog } from "../sim";
+import { languageLog, reserveLog, type TrailLog } from "../sim";
 import { baseSeed, peopleOf, settingsLine, universeOf, archiveRead, archiveText, awakenFinaleReached, clueCount, covenantErrands, dossier, formatDate, guidanceOn, hasClue, reportFutureLog, resetArchive, setGuidance, type JournalKind } from "../sim";
 import { CLUES, FINALE_TEXT } from "../data/clues";
 import { useSession, type GameSession } from "./session";
@@ -14,7 +14,7 @@ const KINDS: { kind: JournalKind; label: string }[] = [
   { kind: "info", label: "Other" },
 ];
 
-export type JournalSection = "log" | "archive" | "dossier" | "reserve";
+export type JournalSection = "log" | "archive" | "dossier" | "reserve" | "language";
 
 export function Journal({ session, section: initial = "log", onClose }: { session: GameSession; section?: JournalSection; onClose: () => void }) {
   useSession(session);
@@ -33,6 +33,8 @@ export function Journal({ session, section: initial = "log", onClose }: { sessio
   const showDossier = clueCount(state) > 0 || covenantErrands(state, session.world).length > 0;
   // Harrow's Reserve (AW-320): the pirate trail gets its own page once the first lead is in.
   const reserve = reserveLog(state, session.world);
+  // The aliens' language (AW-327), once you've met them.
+  const language = languageLog(state, session.world);
   // The impossible entry sits above the rest, newest of all (its date has not happened yet).
   const future = state.futureLog;
   const futureShown = !!future && (!query.trim() || future.text.toLowerCase().includes(query.trim().toLowerCase()));
@@ -83,6 +85,11 @@ export function Journal({ session, section: initial = "log", onClose }: { sessio
               {reserve.title} ({reserve.found.length}/{reserve.total})
             </button>
           )}
+          {language && (
+            <button role="tab" aria-selected={section === "language"} class={`chip chip-language ${section === "language" ? "active" : ""}`} onClick={() => setSection("language")}>
+              {language.title} ({language.found.length}/{language.total})
+            </button>
+          )}
         </div>
         {section === "archive" ? (
           <ArchiveSection session={session} />
@@ -90,6 +97,8 @@ export function Journal({ session, section: initial = "log", onClose }: { sessio
           <DossierSection session={session} />
         ) : section === "reserve" && reserve ? (
           <TrailSection log={reserve} />
+        ) : section === "language" && language ? (
+          <TrailSection log={language} variant="language" />
         ) : (
           <>
             <div class="chips">
@@ -171,9 +180,9 @@ function DossierSection({ session }: { session: GameSession }) {
 }
 
 /** A story path's page (AW-320): where to go next, then every step found so far, oldest first. */
-function TrailSection({ log }: { log: TrailLog }) {
+function TrailSection({ log, variant = "trail" }: { log: TrailLog; variant?: "trail" | "language" }) {
   return (
-    <div class="dossier trail">
+    <div class={`dossier ${variant}`}>
       {log.next && (
         <div class="dossier-finale">
           <span class="dossier-finale-label">Next</span>
@@ -182,14 +191,14 @@ function TrailSection({ log }: { log: TrailLog }) {
       )}
       <div class="dossier-count">
         {log.found.length} of {log.total}
-        <span class="muted small"> leads found</span>
+        <span class="muted small"> {log.unit ?? "leads found"}</span>
       </div>
       <ul class="dossier-list">
         {log.found.map((f) => (
           <li key={f.id} class="dossier-clue found">
             <div class="dossier-head">
               <h4>{f.title}</h4>
-              <span class="when">{formatDate(f.t)}</span>
+              {f.t !== undefined && <span class="when">{formatDate(f.t)}</span>}
             </div>
             <p>{f.text}</p>
           </li>

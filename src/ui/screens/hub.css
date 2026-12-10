@@ -336,3 +336,65 @@ table.data tbody tr.hub-subhead:first-child th {
   border: 1px solid var(--border-bright);
   border-radius: 4px;
 }
+
+/* Their language (AW-327): a phrase in glyphs, and three readings. */
+.alien-patience {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.alien-pip {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid #7fe3d2;
+}
+.alien-pip.on {
+  background: #7fe3d2;
+  box-shadow: 0 0 6px #7fe3d2;
+}
+.alien-context {
+  font-style: italic;
+  color: var(--muted);
+  margin: 4px 0 10px;
+}
+.alien-glyphs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 10px 12px;
+  background: #0a1220;
+  border: 1px solid var(--border-bright);
+  border-radius: 6px;
+}
+.alien-word {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 44px;
+}
+.alien-glyph {
+  font-size: 30px;
+  line-height: 1.1;
+}
+.alien-gloss {
+  font-size: 12px;
+}
+.alien-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+.alien-option {
+  text-align: left;
+}
+.alien-option.ruled-out {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+.hub-card.alien-topic-active {
+  border-color: #7fe3d2;
+}
