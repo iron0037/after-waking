@@ -34,6 +34,9 @@ import {
   type Orders,
   type Result,
   reserveLog,
+  newHomeHint,
+  RELIC_STORY,
+  type RelicId,
 } from "../sim";
 
 export const SAVE_KEY = "after-waking/save";
@@ -100,7 +103,7 @@ export interface ConfirmRequest {
 
 /** A story path moved on (AW-322): the card that says so. */
 export interface StoryCard {
-  path: "harrow";
+  path: "harrow" | "remnant";
   kicker: string;
   title: string;
   text: string;
@@ -174,12 +177,25 @@ export class GameSession {
     const combatLogBefore = encounterBefore?.log.length ?? 0;
     const cluesBefore = clueCount(this.state);
     const leadsBefore = this.state.infamy?.leads.length ?? 0;
+    const relicsBefore = this.state.aliens?.home?.returned.length ?? 0;
     const result = fn(this.state, this.world);
     // A new lead on Harrow's trail gets its own card (AW-322).
     if ((this.state.infamy?.leads.length ?? 0) > leadsBefore) {
       const page = reserveLog(this.state, this.world);
       const lead = page?.found.at(-1);
       if (page && lead) this.storyCard = { path: "harrow", kicker: `Harrow's Reserve · lead ${page.found.length} of ${page.total}`, title: lead.title, text: lead.text, next: page.next };
+    }
+    // A relic of the Velesh, brought home (AW-312): their history, a piece at a time.
+    const returned = this.state.aliens?.home?.returned ?? [];
+    if (returned.length > relicsBefore) {
+      const id = returned[returned.length - 1] as RelicId;
+      this.storyCard = {
+        path: "remnant",
+        kicker: `A New Home · relic ${returned.length} of 4`,
+        title: RELIC_STORY[id].title,
+        text: RELIC_STORY[id].text,
+        next: newHomeHint(this.state, this.world)?.text ?? null,
+      };
     }
     const encounterAfter = this.state.encounter;
     // An encounter that ended during this action: keep its story for the debrief.

@@ -10,6 +10,7 @@ import { RESEARCH } from "../data/research";
 import { CLAN_NAMES, type ClanId } from "../data/ship";
 import { clueCount } from "./covenant";
 import { HARROW, HOARD_VALUE, hoardBlockers, infamy } from "./infamy";
+import { councilBlockers, councilMajority, councilVotes, COUNCIL_RETRY_DAYS, newHomePlaces, relicsReturned, type CouncilVote } from "./newhome";
 import { compendiumTotals } from "./compendium";
 import { awardXp, levelForXp } from "./crew";
 import { atEdge, siteHere } from "./deepspace";
@@ -23,7 +24,7 @@ import { peopleOf, universeOf, type GameSettings } from "./settings";
 import { HOUR, YEAR } from "./units";
 import type { World } from "./world";
 
-export type EndingId = "return" | "awaken" | "infamy";
+export type EndingId = "return" | "awaken" | "infamy" | "newhome";
 
 /** What a career came to, frozen when it ends (for the ending screen and the hall of fame). */
 export interface CareerReport {
@@ -55,6 +56,9 @@ export interface CareerReport {
   merchantsTaken?: number;
   infamy?: number;
   hoard?: number;
+  /** A New Home (AW-312): the Velesh's relics brought home, and the council's vote. */
+  relics?: number;
+  councilYes?: number;
   /** The clan that thinks best of you. */
   bestClan: { clan: ClanId; value: number; tier: string } | null;
 }
@@ -180,6 +184,39 @@ export function raiseHoard(state: GameState, world: World): Result<EndingState> 
   return ok(endCareer(state, world, "infamy"));
 }
 
+export interface CouncilResult {
+  passed: boolean;
+  votes: CouncilVote[];
+  ending?: EndingState;
+}
+
+/**
+ * Put A New Home to the council (AW-312): a majority of the clans must back it. Passed, the Velesh carry the Intrepid
+ * to the garden and the career ends; voted down, it can come back in COUNCIL_RETRY_DAYS.
+ */
+export function putToCouncil(state: GameState, world: World): Result<CouncilResult> {
+  const why = councilBlockers(state, world);
+  if (why.length > 0) return fail(why[0] as string);
+  const votes = councilVotes(state);
+  const yes = votes.filter((v) => v.yes);
+  advanceTime(state, 6 * HOUR);
+  if (yes.length >= councilMajority()) {
+    log(state, "discovery", `The council votes ${yes.length} to ${votes.length - yes.length}: the Intrepid goes to the Velesh's world.`);
+    return ok({ passed: true, votes, ending: endCareer(state, world, "newhome") });
+  }
+  const h = state.aliens?.home;
+  if (h) h.councilFailedAt = state.time;
+  log(
+    state,
+    "warning",
+    `The council votes it down, ${yes.length} to ${votes.length - yes.length}. Against: ${votes
+      .filter((v) => !v.yes)
+      .map((v) => CLAN_NAMES[v.clan])
+      .join(", ")}. Win more of the clans over and bring it back in ${COUNCIL_RETRY_DAYS} days.`,
+  );
+  return ok({ passed: false, votes });
+}
+
 // --- endings ------------------------------------------------------------------------------------
 
 function endCareer(state: GameState, world: World, id: EndingId): EndingState {
@@ -227,6 +264,8 @@ export function careerReport(state: GameState, ending: EndingId): CareerReport {
     merchantsTaken: state.stats.merchantsTaken ?? 0,
     infamy: infamy(state),
     hoard: ending === "infamy" ? HOARD_VALUE : 0,
+    relics: relicsReturned(state),
+    councilYes: ending === "newhome" ? councilVotes(state).filter((v) => v.yes).length : undefined,
     crewLevel: Math.round((crew.reduce((n, m) => n + levelForXp(m.xp ?? 0), 0) / Math.max(1, crew.length)) * 10) / 10,
     bestClan: best ? { ...best, tier: repTier(best.value) } : null,
   };
@@ -246,7 +285,7 @@ export function returnCoda(state: GameState): "covenant" | "plain" {
   return clueCount(state) >= 3 ? "covenant" : "plain";
 }
 
-export function endingText(state: GameState, id: EndingId): EndingText {
+export function endingText(state: GameState, id: EndingId, world?: World): EndingText {
   const ship = state.ship.name;
   const n = (state.crew ?? []).length;
   const officers = ["", "your one officer", "your two officers", "your three officers", "your four officers", "your five officers", "your six officers"][n] ?? `your ${n} officers`;
@@ -279,6 +318,22 @@ export function endingText(state: GameState, id: EndingId): EndingText {
         "The young captains come in hungry and full of questions. You tell them the story, and you let them buy the round.",
       ],
       coda: `On the Intrepid, they still say your name the way they used to say hers. The quest for a permanent home awaits another captain.`,
+    };
+  }
+  if (id === "newhome") {
+    const p = world ? newHomePlaces(world) : null;
+    const garden = p && world ? world.body(p.garden.bodyId).body.name : "the Velesh's world";
+    const yes = state.ending?.report.councilYes ?? councilVotes(state).filter((v) => v.yes).length;
+    return {
+      title: "A New Home",
+      kicker: "The Velesh keep their word",
+      paragraphs: [
+        `The council voted ${yes} clans to ${CLAN_IDS.length - yes}. The Covenant's listeners walked out before the count was read, and the rest of the chamber stood up anyway.`,
+        "The Velesh came in a long, slow line of light: dozens of their ships, more than anyone had known they had. They spun a lattice of glowing threads around the Intrepid, and for three days the old hull sang like a struck bell.",
+        `Then they folded it. Ten thousand freighters' worth of mass, two million sleepers and wakers, carried across the dark in one long breath, and set down in a high, calm orbit around ${garden}.`,
+        `${ship} was the first ship down. ${checklist.replace("ran the checklist twice", "ran the landing checklist twice")} The air smelled of rain.`,
+      ],
+      coda: "Thirty years after the Waking, the Intrepid has a sky of its own. The Velesh visit often. They say it feels like coming home.",
     };
   }
   // Awaken: the seam opens, and the captain wakes where they have always been.

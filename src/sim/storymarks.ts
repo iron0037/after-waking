@@ -4,10 +4,11 @@
  */
 import { covenantErrands } from "./covenant";
 import { trailTarget } from "./infamy";
+import { newHomeHint } from "./newhome";
 import type { GameState } from "./state";
 import type { World } from "./world";
 
-export type StoryPath = "covenant" | "harrow";
+export type StoryPath = "covenant" | "harrow" | "remnant";
 
 export interface StoryMark {
   path: StoryPath;
@@ -21,5 +22,7 @@ export function storyMarks(state: GameState, world: World): Map<string, StoryMar
   for (const o of covenantErrands(state, world)) if (o.state?.status === "active" && o.systemId) add(o.systemId, { path: "covenant", text: o.title });
   const trail = trailTarget(state, world);
   if (trail) add(trail.systemId, { path: "harrow", text: trail.text });
+  const home = newHomeHint(state, world);
+  if (home?.systemId) add(home.systemId, { path: "remnant", text: home.text });
   return out;
 }

@@ -1,6 +1,7 @@
 /** The Intrepid: market, shipyard, Exchange counter and the way out. */
 import { audio } from "../audio/engine";
 import { CouncilPanel } from "../Ending";
+import { NewHomeCouncil } from "../NewHomeCouncil";
 import { MAX_ACTIVE_RESEARCH, RESEARCH } from "../../data/research";
 import { acceptErrand, covenantErrands, covenantWhisper, handInRecordings, RECORDING_PAY, recorderFolds, RECORDER_FOLDS, type ErrandOffer } from "../../sim";
 import { fitBlocker, hullOf, turnInOutpost, yardStatus } from "../../sim";
@@ -185,6 +186,7 @@ export function Hub({ session }: { session: GameSession }) {
       </header>
       <p class="hub-blurb muted">{TAB_BLURB[tab]}</p>
       <CouncilPanel session={session} />
+      <NewHomeCouncil session={session} />
       <div class="hub-body">
         {tab === "market" && <Market session={session} />}
         {tab === "jobs" && <Jobs session={session} />}

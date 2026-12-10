@@ -178,7 +178,7 @@ function Game({ session, onQuit }: { session: GameSession; onQuit: () => void })
       <StoryCardPopup
         session={session}
         onJournal={() => {
-          setJournalSection("reserve");
+          setJournalSection(session.storyCard?.path === "remnant" ? "language" : "reserve");
           setJournalOpen(true);
         }}
       />

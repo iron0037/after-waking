@@ -26,6 +26,7 @@ import { advanceTime, log, type GameState } from "./state";
 import { DAY, HOUR, type Vec2 } from "./units";
 import type { World } from "./world";
 import type { TrailLog } from "./infamy";
+import { newHomeAsks, newHomeHint, type NewHomeState } from "./newhome";
 
 export interface AlienState {
   species: SpeciesId;
@@ -52,6 +53,8 @@ export interface AlienState {
   tried?: Record<string, number[]>;
   /** Recordings the Lyceum has worked on toward its next word. */
   wordCredit?: number;
+  /** A New Home (AW-312): their lost places, the relics, the garden, the council. */
+  home?: NewHomeState;
   /** Their patience when last spent, and when. */
   patience?: number;
   patienceAt?: number;
@@ -254,18 +257,21 @@ export function migrateLanguage(a: AlienState, sp: Species): void {
   a.understanding = understandingOf(sp, a.words);
 }
 
-/** Topics open at this understanding. */
+/** Is a topic open: enough of the language, and (AW-312) enough of their relics brought home? */
+function topicOpen(a: AlienState | undefined, t: AlienTopic): boolean {
+  return (a?.understanding ?? 0) >= t.at && (a?.home?.returned.length ?? 0) >= (t.relics ?? 0);
+}
+
+/** Topics open now. */
 export function openTopics(state: GameState, world: World): AlienTopic[] {
   const sp = speciesOf(world);
-  const u = state.aliens?.understanding ?? 0;
-  return sp ? sp.topics.filter((t) => t.at <= u) : [];
+  return sp ? sp.topics.filter((t) => topicOpen(state.aliens, t)) : [];
 }
 
 /** The next topic still out of reach, for the screen's "keep talking" hint. */
 export function nextTopic(state: GameState, world: World): AlienTopic | null {
   const sp = speciesOf(world);
-  const u = state.aliens?.understanding ?? 0;
-  return sp?.topics.find((t) => t.at > u) ?? null;
+  return sp?.topics.find((t) => !topicOpen(state.aliens, t)) ?? null;
 }
 
 /** A topic is told once every phrase in it is understood. */
@@ -421,6 +427,7 @@ export function answerPhrase(state: GameState, world: World, phraseId: string, o
     a.rep = Math.min(100, a.rep + 2);
     told = topic.text;
     log(state, "discovery", `${topic.title}: ${topic.text}`);
+    newHomeAsks(state, world);
   }
   return ok({ right: true, learned, told });
 }
@@ -446,7 +453,9 @@ export function languageLog(state: GameState, world: World): TrailLog | null {
     found,
     total: sp.words.length,
     unit: "words known",
-    next: found.length < sp.words.length ? `Talk with them at ${where}. Recordings handed to the Lyceum aboard the Intrepid work out words too.` : null,
+    next:
+      newHomeHint(state, world)?.text ??
+      (found.length < sp.words.length ? `Talk with them at ${where}. Recordings handed to the Lyceum aboard the Intrepid work out words too.` : null),
   };
 }
 
@@ -510,7 +519,11 @@ export function handInRecordings(state: GameState): Result<number> {
   a.recordings = 0;
   // The linguists work out words, the ones the crew will need next first (AW-327).
   a.wordCredit = (a.wordCredit ?? 0) + n;
-  const want = sp.topics.flatMap((t) => t.phrases.flatMap((ph) => ph.words)).filter((w, i, all) => all.indexOf(w) === i && !(a.words ?? []).includes(w));
+  // Only from what they've been willing to say: the words of topics still closed (AW-312) stay out of reach.
+  const want = sp.topics
+    .filter((t) => topicOpen(a, t))
+    .flatMap((t) => t.phrases.flatMap((ph) => ph.words))
+    .filter((w, i, all) => all.indexOf(w) === i && !(a.words ?? []).includes(w));
   const worked = want.slice(0, Math.floor(a.wordCredit / RECORDINGS_PER_WORD));
   a.wordCredit -= worked.length * RECORDINGS_PER_WORD;
   learnWords(a, sp, worked);

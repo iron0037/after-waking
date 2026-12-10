@@ -11,6 +11,8 @@ export interface AlienTopic {
   title: string;
   /** Understanding (0–100) needed to raise it. */
   at: number;
+  /** Relics returned to them first (AW-312): what they'll only talk about once you've shown you care. */
+  relics?: number;
   /** What the conversation comes to, once every phrase of it is understood. */
   text: string;
   /** The phrases they use about it (AW-327): understand them all and the topic is told. */
@@ -139,6 +141,7 @@ export const REMNANT: Species = {
       id: "fragments",
       title: "The fragments",
       at: 65,
+      relics: 1,
       text: "They describe the fragments: worked stone and glass, buried under worlds with their kind of sky. Whoever finds one, they say, would be owed more than they know how to give.",
       phrases: [
         { id: "f-stones", words: ["lost", "stone", "buried"], context: "It shows you a carved shard of glass and stone, worn smooth.", meaning: "Lost stones, buried.", decoys: ["Bury your dead under stones.", "The stones were lost on purpose."] },
@@ -150,6 +153,7 @@ export const REMNANT: Species = {
       id: "intrepid",
       title: "The Intrepid",
       at: 85,
+      relics: 3,
       text: "They ask about the Intrepid and listen for a long time. \"You also woke somewhere you did not choose,\" your comms officer translates at last. \"We know that place.\"",
       phrases: [
         { id: "i-great", words: ["you", "great", "ship", "sky"], context: "It points up, toward where the Intrepid would be, far beyond sight.", meaning: "Your great ship, in the sky.", decoys: ["Your sky is falling.", "Great ships frighten us."] },

@@ -93,6 +93,11 @@ import {
   hoardBlockers,
   hoardHere,
   hoardRegionHere,
+  relicSitesHere,
+  relicHere,
+  digBlockers,
+  digRelic,
+  DIG_HOURS,
   hoardSpot,
   hasLead,
   trailPlaces,
@@ -916,6 +921,8 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
     // Harrow's Reserve (AW-324): the spot her log marks, once the log is in hand.
     const reserve = hasLead(state, "log") && !state.ending && trailPlaces(session.world)?.hoard.bodyId === loc.bodyId ? hoardSpot(session.world) : null;
     if (reserve) drawTreasure(ctx, L, reserve, t);
+    // The Velesh's lost places (AW-312): where a relic is buried, once a scan has shown it.
+    for (const site of relicSitesHere(state, session.world)) drawTreasure(ctx, L, site.spot, t, "#7fe3d2");
     drawShipBeacon(ctx, L, ship, t);
     drawShip(ctx, L, ship, state.ship.hull ?? "freighter");
     // Flagged but unidentified: a "?" until the sensors get close (the sweep in progress identifies some).
@@ -1636,6 +1643,25 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
                         },
                       ]
                     : [],
+            },
+            {
+              // A relic of the Velesh (AW-312), buried in this region.
+              label: "Velesh relic",
+              actions:
+                relicSitesHere(state, world).length > 0
+                  ? [
+                      {
+                        id: "relic",
+                        icon: "drill" as const,
+                        label: "Dig up the relic",
+                        detail: relicHere(state, world)
+                          ? `Dig out what the Velesh left here and stow it aboard (${DIG_HOURS} hours).`
+                          : "Their lost place is marked on the map: the teal ✕. Drive the rover onto it.",
+                        blocked: digBlockers(state, world)[0] ?? null,
+                        onClick: () => session.act((s, w) => digRelic(s, w)),
+                      },
+                    ]
+                  : [],
             },
             {
               // Harrow's Reserve (AW-297): the pirate's ending, buried in this region.

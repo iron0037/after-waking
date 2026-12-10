@@ -320,7 +320,7 @@ function outpostSprite(clan: string): HTMLImageElement | null {
 
 
 /** Where Harrow's Reserve is buried (AW-324): a brass X on a dark disc, breathing a little so it catches the eye. */
-export function drawTreasure(ctx: CanvasRenderingContext2D, L: Layout, at: Vec2, timeMs: number): void {
+export function drawTreasure(ctx: CanvasRenderingContext2D, L: Layout, at: Vec2, timeMs: number, color = "#e0a858"): void {
   const x = cx(L, at.x, at.y);
   const y = cy(L, at.x, at.y);
   const r = Math.max(7, L.tw * 0.75);
@@ -329,14 +329,16 @@ export function drawTreasure(ctx: CanvasRenderingContext2D, L: Layout, at: Vec2,
   ctx.setLineDash([]);
   ctx.beginPath();
   ctx.arc(x, y, r * 1.7, 0, Math.PI * 2);
-  ctx.fillStyle = `rgba(224, 168, 88, ${glow * 0.35})`;
+  ctx.globalAlpha = glow * 0.35;
+  ctx.fillStyle = color;
   ctx.fill();
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(20, 14, 6, 0.85)";
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = "rgba(10, 12, 14, 0.85)";
   ctx.fill();
   ctx.lineWidth = Math.max(1.5, r * 0.12);
-  ctx.strokeStyle = "#e0a858";
+  ctx.strokeStyle = color;
   ctx.stroke();
   const k = r * 0.5;
   ctx.lineWidth = Math.max(2, r * 0.28);

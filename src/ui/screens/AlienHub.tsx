@@ -24,14 +24,19 @@ import {
   TALK_HOURS,
   topicDone,
   waitWithAliens,
+  newHomeHint,
+  relicsAboard,
+  relicsAsked,
+  relicSite,
+  RELIC_STORY,
+  returnRelics,
 } from "../../sim";
 import { cr } from "../format";
 import { useSession, type GameSession } from "../session";
 import "./hub.css";
 
-type AlienTab = "contact" | "trade" | "depart";
-const TABS: AlienTab[] = ["contact", "trade", "depart"];
-const LABEL: Record<AlienTab, string> = { contact: "Contact", trade: "Trade", depart: "Depart" };
+type AlienTab = "contact" | "relics" | "trade" | "depart";
+const LABEL: Record<AlienTab, string> = { contact: "Contact", relics: "Relics", trade: "Trade", depart: "Depart" };
 
 /** What they think of you, in words. */
 function repWords(rep: number): string {
@@ -48,6 +53,8 @@ export function AlienHub({ session }: { session: GameSession }) {
   const place = alienOutpostHere(state, world);
   const sp = speciesOf(world);
   const [tab, setTab] = useState<AlienTab>("contact");
+  // The Relics tab (AW-312), once they've asked about their lost places.
+  const TABS: AlienTab[] = state.aliens?.home?.colonyAsk !== undefined ? ["contact", "relics", "trade", "depart"] : ["contact", "trade", "depart"];
 
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
@@ -58,7 +65,7 @@ export function AlienHub({ session }: { session: GameSession }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [TABS.length]);
 
   if (!place || !sp) return null;
   const a = state.aliens;
@@ -95,6 +102,7 @@ export function AlienHub({ session }: { session: GameSession }) {
       </header>
       <div class="hub-body">
         {tab === "contact" && <Contact session={session} />}
+        {tab === "relics" && <Relics session={session} />}
         {tab === "trade" && <Trade session={session} />}
         {tab === "depart" && (
           <div class="hub-grid">
@@ -119,6 +127,8 @@ function Contact({ session }: { session: GameSession }) {
   const u = a?.understanding ?? 0;
   const topics = openTopics(state, world);
   const next = nextTopic(state, world);
+  // Past the words, a topic can wait on relics brought home (AW-312).
+  const needsRelics = !!next && u >= next.at && (a?.home?.returned.length ?? 0) < (next.relics ?? 0);
   const patience = alienPatience(state);
   const [picked, setPicked] = useState<string | null>(null);
   const [said, setSaid] = useState<{ right: boolean; text: string } | null>(null);
@@ -159,7 +169,7 @@ function Contact({ session }: { session: GameSession }) {
           They speak in light. Each conversation, they show you a phrase and wait to see if you follow it: pick what it means. A right reading teaches
           its words, and words you know show translated from then on. A good comms officer rules wrong readings out. Each attempt takes {TALK_HOURS}{" "}
           hours, and their patience runs out after a few.
-          {next ? ` At ${next.at}, you'll have the words for something new.` : ""}
+          {next ? (needsRelics ? " They won't say more until you bring back something of theirs." : ` At ${next.at}, you'll have the words for something new.`) : ""}
         </p>
         <div class="alien-patience small">
           Patience{" "}
@@ -249,9 +259,59 @@ function Contact({ session }: { session: GameSession }) {
         <section class="panel hub-card">
           <div class="hub-card-head">
             <strong class="muted">???</strong>
-            <span class="tag">at {next.at}</span>
+            <span class="tag">{needsRelics ? `${next.relics} relic${next.relics === 1 ? "" : "s"}` : `at ${next.at}`}</span>
           </div>
-          <p class="muted small">There's more they want to say. Learn more of their words.</p>
+          <p class="muted small">{needsRelics ? "There's more they want to say, once you've shown you care: bring back their relics." : "There's more they want to say. Learn more of their words."}</p>
+        </section>
+      )}
+    </div>
+  );
+}
+
+/** Their lost places (AW-312): what they've asked for, what's aboard, and what each relic told them. */
+function Relics({ session }: { session: GameSession }) {
+  const { state, world } = session;
+  const h = state.aliens?.home;
+  const aboard = relicsAboard(state);
+  const hint = newHomeHint(state, world);
+  if (!h) return null;
+  const sysName = (id: string) => world.galaxy.systems.find((x) => x.id === id)?.name ?? id;
+  return (
+    <div class="hub-grid">
+      <section class="panel hub-wide">
+        <div class="hub-section-head">
+          <h2>Their lost places</h2>
+          <span class="muted">{h.returned.length} of 4 brought home</span>
+        </div>
+        {hint && <p class="small accent">Next: {hint.text}</p>}
+        {aboard.length > 0 && (
+          <button class="btn primary" onClick={() => session.act((s, w) => returnRelics(s, w))}>
+            Return {aboard.length === 1 ? "the relic" : `${aboard.length} relics`} to them
+          </button>
+        )}
+      </section>
+      {relicsAsked(state).map((id) => {
+        const site = relicSite(world, id);
+        const back = h.returned.includes(id);
+        const status = back ? "home" : h.found.includes(id) ? "aboard" : h.seen.includes(id) ? "found from orbit" : "lost";
+        return (
+          <section key={id} class={`panel hub-card ${back ? "installed" : ""}`}>
+            <div class="hub-card-head">
+              <strong>{back ? RELIC_STORY[id].title : id === "homeworld" ? "Their first world" : "A lost colony"}</strong>
+              <span class={`tag ${back ? "good" : "accent-tag"}`}>{status}</span>
+            </div>
+            <p class="small">{back ? RELIC_STORY[id].text : site ? `Somewhere at ${sysName(site.systemId)}.` : ""}</p>
+          </section>
+        );
+      })}
+      {h.gardenNamed !== undefined && (
+        <section class="panel hub-wide">
+          <h2>The world on their map</h2>
+          <p class="small">
+            {h.gardenSurveyed !== undefined
+              ? "Surveyed, and everything they promised. Put A New Home to the council aboard the Intrepid."
+              : "They've shown you where it lies. Survey it in detail from orbit."}
+          </p>
         </section>
       )}
     </div>

@@ -141,8 +141,8 @@ interface Paint {
 
 /** System ids that hold a target of an active contract, with the contracts pointing there. */
 /** The story paths' colors and names on the map (AW-325). */
-const STORY_COLOR: Record<StoryPath, string> = { covenant: UI.covenant, harrow: "#e0a858" };
-const STORY_LABEL: Record<StoryPath, string> = { covenant: "Covenant", harrow: "Harrow's Reserve" };
+const STORY_COLOR: Record<StoryPath, string> = { covenant: UI.covenant, harrow: "#e0a858", remnant: "#7fe3d2" };
+const STORY_LABEL: Record<StoryPath, string> = { covenant: "Covenant", harrow: "Harrow's Reserve", remnant: "A New Home" };
 
 function contractTargets(session: GameSession): Map<string, Contract[]> {
   return contractTargetsBySystem(session.state);

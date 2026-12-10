@@ -75,3 +75,21 @@
 .story-harrow .story-next p {
   color: #f3e2c4;
 }
+
+.story-remnant {
+  border-color: #3f8f85;
+  background: radial-gradient(ellipse at 50% 0%, #0f2626 0%, var(--panel) 65%);
+  box-shadow: 0 0 30px #7fe3d226, 0 8px 30px #000a;
+}
+.story-remnant .story-kicker,
+.story-remnant .story-next-label,
+.story-remnant .dialog-title {
+  color: #7fe3d2;
+}
+.story-remnant .story-next {
+  color: #7fe3d2;
+  background: #0c1d1d;
+}
+.story-remnant .story-next p {
+  color: #d8f6f0;
+}

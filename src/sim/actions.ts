@@ -9,6 +9,7 @@ import { changeRep, clanRefuses, reputation } from "./reputation";
 import { arriveDeep, blindFoldFuel, blindFoldRange, deepPointBlockers, isBlindFold } from "./deepspace";
 import { covenantOnDocked, noticeArrival, noticeLanding, noticeScan } from "./covenant";
 import { aliensOnArrival, aliensOnDocked, aliensOnLanding, aliensOnScan, aliensOnSpecimens, aliensOnSurvey } from "./aliens";
+import { newHomeOnScan, newHomeOnSurvey } from "./newhome";
 import { fleetOnDocked } from "./fleet";
 import { denClearanceChance, outpostAt, outpostOnHex, outpostTitle } from "./outposts";
 import { currentOutpost } from "./outpostservices";
@@ -701,6 +702,7 @@ export function surveyBody(state: GameState, world: World): Result<Body> {
   awardXp(state, "science", 25);
   log(state, "discovery", `Detailed survey of ${body.name} complete. Region readings sharpened; rover sensors will reach farther here.`);
   aliensOnSurvey(state, world, body.id);
+  newHomeOnSurvey(state, world, body.id);
   return ok(body);
 }
 
@@ -727,6 +729,7 @@ export function scanBody(state: GameState, world: World): Result<Body> {
       (body.life ? (body.sea ? " Life signs in the seas." : " Life signs detected.") : ""),
   );
   aliensOnScan(state, world, body.id);
+  newHomeOnScan(state, world, body.id);
   return ok(body);
 }
 

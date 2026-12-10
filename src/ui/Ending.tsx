@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from "preact/hooks";
 import { CLAN_NAMES } from "../data/ship";
+import { CLAN_IDS } from "../sim";
 import {
   ANOMALY_PROBE_HOURS,
   COUNCIL_SCENE,
@@ -77,8 +78,8 @@ export function enterHall(report: CareerReport): void {
   }
 }
 
-const ENDING_NAMES: Record<EndingId, string> = { return: "Return", awaken: "Awaken", infamy: "Infamy" };
-const ENDING_ART: Record<EndingId, string> = { return: "./assets/ending-return.png", awaken: "./assets/ending-awaken.png", infamy: "./assets/ending-infamy.png" };
+const ENDING_NAMES: Record<EndingId, string> = { return: "Return", awaken: "Awaken", infamy: "Infamy", newhome: "A New Home" };
+const ENDING_ART: Record<EndingId, string> = { return: "./assets/ending-return.png", awaken: "./assets/ending-awaken.png", infamy: "./assets/ending-infamy.png", newhome: "./assets/ending-newhome.png" };
 
 /** The Return ending's cinematic (AW-277): its panels, with the coda this captain earned. */
 export function returnScenes(coda: "covenant" | "plain"): CinematicScene[] {
@@ -100,6 +101,8 @@ export const FILM_NAMES: Record<EndingFilm, string> = { return: "Return", "retur
 /** Which film an ending plays for this captain (null for an ending without one). */
 export function filmFor(state: GameState, id: EndingId): EndingFilm | null {
   if (id === "infamy") return "infamy";
+  // A New Home's film comes with its art pass (AW-312): the card until then.
+  if (id === "newhome") return null;
   return id === "awaken" ? "awaken" : returnCoda(state) === "covenant" ? "return-covenant" : "return";
 }
 
@@ -295,6 +298,8 @@ function reportRows(r: CareerReport): [string, string][] {
     ...((r.merchantsTaken ?? 0) > 0 ? ([["Merchants taken", (r.merchantsTaken ?? 0).toLocaleString()]] as [string, string][]) : []),
     ...((r.infamy ?? 0) > 0 ? ([["Infamy", (r.infamy ?? 0).toLocaleString()]] as [string, string][]) : []),
     ...((r.hoard ?? 0) > 0 ? ([["Harrow's Reserve", cr(r.hoard ?? 0)]] as [string, string][]) : []),
+    ...((r.relics ?? 0) > 0 ? ([["Velesh relics returned", `${r.relics} of 4`]] as [string, string][]) : []),
+    ...(r.councilYes !== undefined ? ([["Council vote", `${r.councilYes} of ${CLAN_IDS.length} clans`]] as [string, string][]) : []),
     ...(r.bestClan ? ([["Closest clan", `${CLAN_NAMES[r.bestClan.clan]} (${r.bestClan.tier})`]] as [string, string][]) : []),
   ];
 }
@@ -314,13 +319,13 @@ export function EndingScreen({ session, onTitle }: { session: GameSession; onTit
     if (!watching) audio.music(musicUrl("music-title"));
   }, [watching]);
   if (!ending) return null;
-  const text = endingText(session.state, ending.id);
+  const text = endingText(session.state, ending.id, session.world);
   const r = ending.report;
   if (watching && film) return <EndingCinematic film={film} onDone={() => setWatching(false)} />;
   return (
     <div class="ending-screen">
       <div class="ending-card">
-        <img class="ending-art" src={ENDING_ART[ending.id]} alt="" />
+        <img class="ending-art" src={ENDING_ART[ending.id]} alt="" onError={(e) => ((e.currentTarget as HTMLImageElement).style.display = "none")} />
         <div class="ending-kicker">{text.kicker}</div>
         <h1 class="ending-title">{text.title}</h1>
         {!showReport ? (

@@ -141,6 +141,23 @@ When the strip-fleet is rolled and the time-pressure setting is on, they hunt fo
    name a garden world. A **majority** of the clans must approve at the council (try it and see), with the Covenant warning
    it's a trap. Then the ending and its film. Also: the remnant's wants (relics on surfaces), its test, the named world, the council, and the ending
    with its cinematic.
+   **Built 2026-12-10** (src/sim/newhome.ts):
+   - **Places (seeded):**
+     - Three colony worlds a stock ship can land on, within 10 ly of their star (widening if the Verge is sparse).
+     - The homeworld at the farthest uncharted star with a world only better gear can land on.
+     - The garden: the kindest terrestrial or ocean world outside the home systems.
+   - **The colonies:** telling "Their past" makes them ask about the colonies and name the stars. A standard scan shows the
+     ruins and the region. On the surface a teal ✕ marks the site; the rover digs (4 hours).
+   - **Relics** go back at the Echo (Relics tab): each tells a piece of their history in a story card, +8 rep
+     (+15 for the homeworld's).
+   - **The gates:** "The fragments" needs 1 relic returned and "The Intrepid" all 3 colony relics. The Lyceum only works out
+     words of open topics.
+   - **Their test:** once "The Intrepid" is told and the colonies are home, they ask for the homeworld relic. Its return names the
+     garden; a detailed survey confirms it.
+   - **The council:** aboard the Intrepid. A clan votes yes at reputation 20 (friendly); the Covenant always says no.
+     Passing needs a majority (4 of 7). A failed vote can come back after 30 days.
+   - **The ending:** "newhome", with ending text and the career report's relics and council rows.
+   - **Still to do:** the film and the card art (AW-328).
 3. **The strip-fleet (AW-315):** hostile contact, crippling rather than destroying, the clock and the bad ending. Needs the
    time-pressure setting (AW-314); the difficulty presets are AW-313.
 4. **The custodians (AW-316).**
