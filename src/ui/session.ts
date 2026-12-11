@@ -171,7 +171,7 @@ export class GameSession {
   /** Run a sim action. Failures become an on-screen notice. Always re-renders and autosaves. */
   act<T>(fn: (state: GameState, world: World) => Result<T>, options: ActOptions = {}): Result<T> {
     const before = this.state.time;
-    const soundBefore = soundSnapshot(this.state);
+    const soundBefore = soundSnapshot(this.state, this.world);
     const journalBefore = this.state.journal.length;
     const encounterBefore = this.state.encounter;
     const combatLogBefore = encounterBefore?.log.length ?? 0;
@@ -221,7 +221,7 @@ export class GameSession {
     // The sound of what just happened (AW-31, AW-281): a fold, a landing, the rover bay, a call-out. A hail sounds even though the fold failed.
     if (result.ok || (encounterAfter && !encounterBefore)) {
       const entries = this.state.journal.slice(journalBefore);
-      const soundAfter = soundSnapshot(this.state);
+      const soundAfter = soundSnapshot(this.state, this.world);
       // A raider fight's turn has its own sounds; the rest of the action's follow.
       const combatLines = encounterAfter && encounterAfter === encounterBefore ? encounterAfter.log.slice(combatLogBefore) : [];
       const combat = combatSoundsFor(soundBefore, soundAfter, combatLines);

@@ -66,6 +66,9 @@ describe("sound triggers (AW-31)", () => {
     const drove = soundsFor(on({ rover }), on({ rover: { ...rover, x: 9, energy: 6 }, deposits: 5, flora: 3 }), ["discovery"]);
     expect(drove).toEqual(["mineral", "lifeform"]);
     expect(soundSchedule(drove).map((s) => s.delay)).toEqual([0, 1.7]);
+    // A creature coming into view is a lifeform too (AW-330); one already in view is not.
+    expect(soundsFor(on({ rover, creatures: ["0:1"] }), on({ rover: { ...rover, x: 9 }, creatures: ["0:1", "0:2"] }), [])).toEqual(["lifeform"]);
+    expect(soundsFor(on({ rover, creatures: ["0:1"] }), on({ rover: { ...rover, x: 9 }, creatures: ["0:1"] }), [])).toEqual([]);
   });
 
   it("aboard and in orbit: fuel, scans, surveys, probes, a raider's hail (AW-281)", () => {

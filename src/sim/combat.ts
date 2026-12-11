@@ -393,11 +393,14 @@ function willAttack(r: RaiderTemplate, state: GameState, roll: number): boolean 
   return ratio >= 1 || roll <= Math.max(RECKLESS_RAIDERS, ratio * ratio * ratio);
 }
 
+/** Scaled stats to one decimal, so 13 x 1.3 reads 16.9 and not 16.900000000000002 (AW-329). */
+const tenths = (n: number): number => Math.round(n * 10) / 10;
+
 /** A raider's ship as it fights. With a state, the career's pirate strength applies (AW-205). */
 function raiderSide(r: RaiderTemplate, state?: GameState): CombatSide {
   const k = state ? pirateStrengthMult(peopleOf(state)) : 1;
   const hull = Math.round(r.hull * k);
-  return { hull, hullMax: hull, laser: r.laser * k, kinetic: r.kinetic * k, shields: r.shields * k, speed: r.speed, damage: { drives: 0, weapons: 0, sensors: 0 } };
+  return { hull, hullMax: hull, laser: tenths(r.laser * k), kinetic: tenths(r.kinetic * k), shields: tenths(r.shields * k), speed: r.speed, damage: { drives: 0, weapons: 0, sensors: 0 } };
 }
 
 /** Chance your sensors see a raider before it sees you: the array, the science officer, sensor damage. */

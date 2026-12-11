@@ -2,7 +2,7 @@
  * Which sounds an action makes (AW-31, AW-281): worked out from the game before and after it, so the
  * rules in src/sim stay silent. Pure, so it's tested without a browser.
  */
-import { DAY, incidentKindOf, playerSide, type EncounterOutcome, type GameState } from "../../sim";
+import { DAY, incidentKindOf, playerSide, visibleCreatures, type EncounterOutcome, type GameState, type World } from "../../sim";
 import type { SoundId } from "./synth";
 
 export interface SurfaceSnapshot {
@@ -18,6 +18,8 @@ export interface SurfaceSnapshot {
   prospected?: number;
   sampled?: number;
   specimens?: number;
+  /** Creatures in view on swept ground (AW-330): one coming into view is a lifeform found. */
+  creatures?: string[];
 }
 
 /** A fight with raiders in progress (AW-286): both ships' state, to hear what a turn did. */
@@ -125,7 +127,7 @@ const COMBAT_AT: Partial<Record<SoundId, number>> = {
   alarm: 1.8,
 };
 
-function surfaceSnapshot(state: GameState): SurfaceSnapshot | null {
+function surfaceSnapshot(state: GameState, world?: World): SurfaceSnapshot | null {
   const loc = state.location;
   if (loc.kind !== "surface") return null;
   let deposits = 0;
@@ -154,10 +156,11 @@ function surfaceSnapshot(state: GameState): SurfaceSnapshot | null {
     prospected,
     sampled,
     specimens: r ? Object.values(r.specimens ?? {}).reduce((a, b) => a + b, 0) : 0,
+    creatures: world ? visibleCreatures(state, world).map((c) => c.key) : [],
   };
 }
 
-export function soundSnapshot(state: GameState): SoundSnapshot {
+export function soundSnapshot(state: GameState, world?: World): SoundSnapshot {
   const loc = state.location;
   return {
     kind: loc.kind,
@@ -171,7 +174,7 @@ export function soundSnapshot(state: GameState): SoundSnapshot {
     surveyed: state.surveyedBodies?.length ?? 0,
     probing: !!state.probeDive,
     encounter: !!state.encounter,
-    surface: surfaceSnapshot(state),
+    surface: surfaceSnapshot(state, world),
     fight: state.lastFight ? { id: state.lastFight.id, mode: state.lastFight.mode, outcome: state.lastFight.outcome } : null,
     combat: combatSnapshot(state),
     lastOutcome: state.encounter ? null : (state.lastEncounter?.outcome ?? null),
@@ -227,7 +230,8 @@ export function soundsFor(before: SoundSnapshot, after: SoundSnapshot, newJourna
     } else if ((as.sampled ?? 0) > (bs.sampled ?? 0) || (as.specimens ?? 0) > (bs.specimens ?? 0)) out.push("sample");
     // The call-outs: one per kind, however many turned up on the drive.
     if (as.deposits > bs.deposits) out.push("mineral");
-    if (as.flora > bs.flora) out.push("lifeform");
+    const seen = new Set(bs.creatures ?? []);
+    if (as.flora > bs.flora || (as.creatures ?? []).some((k) => !seen.has(k))) out.push("lifeform");
   }
 
   // Aboard and in orbit.
