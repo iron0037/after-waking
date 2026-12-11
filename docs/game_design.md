@@ -168,6 +168,16 @@ difficulty. **Time pressure** levels set how quickly clocks run. "Off" never end
 story progress. The other steps' lengths will be tuned against the career report (docs/balance.md), so that Standard leaves a
 competent captain time for one ending and Brutal leaves almost none.
 
+**Built (AW-313):**
+- **The presets** live in `src/sim/settings.ts` (`PRESETS`, `applyPreset`, `difficultyOf`). They're applied on the new-game page's Rank row.
+- **The rank is never stored.** It's worked out from the career's settings, so older saves get one too.
+- **Where it shows:** the career report's settings line and the hall of fame's Difficulty column.
+- **Wired today:** ore and life, hostile creatures, pirates, crew pace and clan trust, and officer reliability.
+- **Waiting on other work:**
+  - **Time pressure:** on AW-314; there are no clocks yet.
+  - **Alien disposition:** on a second species, since the Remnant are the only one and they're never hostile.
+  - **Saves:** every career already has a single autosave and no way to reload an earlier point, so each rank plays as Ironman for now.
+
 ## Pressure Sources (clocks and crises)
 Use **one main clock per playthrough** **[PROPOSED]**, possibly picked at random or by the story, plus smaller crises as events, so replays feel different.
 

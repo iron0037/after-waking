@@ -184,9 +184,10 @@ export const RELIABILITY: Record<Reliability, ReliabilityRules> = {
   limited: { baseline: 45, longHaulDays: 45, longHaulPerDay: 0.5, loyaltyLossMult: 2, noticeShift: 10 },
 };
 
-/** "22 stars · ore normal · life plentiful · crew xp fast · …": the settings in one line, for reports. */
+/** "Commander · 22 stars · ore normal · …": the preset (or Custom) and the settings in one line, for reports. */
 export function settingsLine(s: GameSettings): string {
   return [
+    DIFFICULTY_LABELS[difficultyOf(s)],
     `${s.stars} stars`,
     `ore ${s.ore}`,
     `life ${s.life}`,
@@ -198,6 +199,55 @@ export function settingsLine(s: GameSettings): string {
     `clan trust ${s.clanTrust}`,
     `pirates ${s.pirates}, ${s.pirateStrength}`,
   ].join(" · ");
+}
+
+// --- difficulty presets (AW-313, docs/game_design.md "Difficulty presets") ---------------------------
+
+/** Five presets, named for naval ranks, from easy to as brutal as possible. */
+export const DIFFICULTIES = ["ensign", "lieutenant", "commander", "captain", "admiral"] as const;
+export type Difficulty = (typeof DIFFICULTIES)[number];
+export const DEFAULT_DIFFICULTY: Difficulty = "commander";
+
+/** The rules a preset sets. Stars, outposts and aliens stay the player's own choice in every preset. */
+export type PresetRules = Pick<UniverseSettings, "ore" | "life" | "hostile"> & PeopleSettings;
+
+export const PRESETS: Record<Difficulty, PresetRules> = {
+  ensign: { ore: "plentiful", life: "plentiful", hostile: "none", crewXp: "fast", clanTrust: "fast", reliability: "unwavering", turnover: true, pirates: "rare", pirateStrength: "easy" },
+  lieutenant: { ore: "normal", life: "normal", hostile: "normal", crewXp: "fast", clanTrust: "fast", reliability: "normal", turnover: true, pirates: "rare", pirateStrength: "normal" },
+  commander: { ore: "normal", life: "normal", hostile: "normal", crewXp: "normal", clanTrust: "normal", reliability: "normal", turnover: true, pirates: "normal", pirateStrength: "normal" },
+  captain: { ore: "normal", life: "normal", hostile: "normal", crewXp: "normal", clanTrust: "normal", reliability: "limited", turnover: true, pirates: "frequent", pirateStrength: "normal" },
+  admiral: { ore: "scarce", life: "scarce", hostile: "plentiful", crewXp: "slow", clanTrust: "slow", reliability: "limited", turnover: true, pirates: "frequent", pirateStrength: "hard" },
+};
+
+export const DIFFICULTY_LABELS: Record<Difficulty | "custom", string> = {
+  ensign: "Ensign",
+  lieutenant: "Lieutenant",
+  commander: "Commander",
+  captain: "Captain",
+  admiral: "Admiral",
+  custom: "Custom",
+};
+
+const PRESET_KEYS = Object.keys(PRESETS.commander) as (keyof PresetRules)[];
+
+/** Apply a preset: its rules over the given settings, leaving stars, outposts and aliens alone. */
+export function applyPreset(d: Difficulty, universe: UniverseSettings): { universe: UniverseSettings; people: PeopleSettings } {
+  const r = PRESETS[d];
+  return {
+    universe: { ...universe, ore: r.ore, life: r.life, hostile: r.hostile },
+    people: { crewXp: r.crewXp, clanTrust: r.clanTrust, reliability: r.reliability, turnover: r.turnover, pirates: r.pirates, pirateStrength: r.pirateStrength },
+  };
+}
+
+/** Which preset these settings are, or "custom" once any one rule differs from every preset. */
+export function difficultyOf(s: Partial<PresetRules>): Difficulty | "custom" {
+  const value = (k: keyof PresetRules) => s[k] ?? (k === "hostile" ? "normal" : undefined);
+  return DIFFICULTIES.find((d) => PRESET_KEYS.every((k) => value(k) === PRESETS[d][k])) ?? "custom";
+}
+
+/** A career's difficulty, from its seed and People settings (older saves work it out the same way). */
+export function difficultyOfState(state: Pick<GameState, "seed" | "settings">): Difficulty | "custom" {
+  return difficultyOf({ ...universeOf(state.seed), ...peopleOf(state) });
 }
 
 // --- labels, for the new-game page and the roster ---------------------------------------------------

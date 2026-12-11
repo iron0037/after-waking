@@ -3,6 +3,11 @@
  */
 import type { ComponentChildren } from "preact";
 import {
+  applyPreset,
+  DIFFICULTIES,
+  DIFFICULTY_LABELS,
+  difficultyOf,
+  type Difficulty,
   SETTING_LABELS,
   STAR_COUNTS,
   type Abundance,
@@ -16,6 +21,16 @@ import {
   type StarCount,
   type UniverseSettings,
 } from "../sim";
+
+/** What each preset means, in a line (AW-313). */
+const PRESET_HINTS: Record<Difficulty | "custom", string> = {
+  ensign: "A gentle Verge: rich seams and crowded living worlds, no dangerous creatures, few and feeble raiders, a quick-learning and steadfast crew, and clans that warm to you fast.",
+  lieutenant: "The usual Verge with a lighter hand: raiders are rare, and your officers and the clans come around quickly.",
+  commander: "The Verge as it was meant to be flown. Every rule at Normal.",
+  captain: "Raiders work the lanes much more often, and your officers won't put up with a poor captain for long.",
+  admiral: "As brutal as it gets: scarce ore and life, hunters everywhere, frequent and tough raiders, a slow-learning crew quick to quit, and clans slow to trust you.",
+  custom: "Your own mix of rules. Pick a rank to start again from one of the presets.",
+};
 
 const HINTS = {
   stars: { 16: "A tight little Verge: 16 stars, 9 of them charted.", 22: "22 stars, 12 of them charted by the first scouts.", 30: "30 stars, 15 charted. More to find, farther to fly.", 40: "40 stars, 18 charted. A career won't see them all." } as Record<StarCount, string>,
@@ -92,6 +107,8 @@ function outpostHint(n: number): string {
   return `${n} of the seven clans keep${n === 1 ? "s" : ""} a small outpost out in the Verge: fuel, a shipyard and harder jobs, far from home.`;
 }
 
+const RANK_CHOICES: SettingChoice<Difficulty>[] = DIFFICULTIES.map((d) => ({ value: d, label: DIFFICULTY_LABELS[d] }));
+
 const STAR_CHOICES: SettingChoice<StarCount>[] = [...STAR_COUNTS].sort((a, b) => a - b).map((n) => ({ value: n, label: String(n) }));
 
 export function NewGameSettings({
@@ -111,9 +128,25 @@ export function NewGameSettings({
 }) {
   const u = <K extends keyof UniverseSettings>(k: K) => (v: UniverseSettings[K]) => onUniverse({ ...universe, [k]: v });
   const p = <K extends keyof PeopleSettings>(k: K) => (v: PeopleSettings[K]) => onPeople({ ...people, [k]: v });
+  const rank = difficultyOf({ ...universe, ...people });
+  const pickRank = (d: Difficulty) => {
+    const next = applyPreset(d, universe);
+    onUniverse(next.universe);
+    onPeople(next.people);
+  };
   return (
     <div class="new-game-settings">
       <p class="muted small">These are fixed for the whole career: choose the Verge you want to fly.</p>
+      <section class="settings-group">
+        <h3>Difficulty</h3>
+        <Row label="Rank" hint={PRESET_HINTS[rank]}>
+          <div class="preset-row">
+            <Segmented name="Difficulty" choices={RANK_CHOICES} value={rank === "custom" ? ("" as Difficulty) : rank} onPick={pickRank} />
+            {rank === "custom" && <span class="preset-custom accent">Custom</span>}
+          </div>
+        </Row>
+        <p class="muted small">A rank sets the rules below at once; change any one of them and the career is Custom. Stars, outposts and aliens are yours to pick at every rank.</p>
+      </section>
       <section class="settings-group">
         <h3>Universe</h3>
         <Row label="Galaxy seed" hint="The same seed lays out the same stars and worlds.">

@@ -202,3 +202,18 @@ Career report (6 seeds, 60 trips), with damaged drives making burns and folds sl
 | Novice | 462k → 560k | 0/6 |
 
 The rise isn't from the damage rules, which only cost time and fuel. It's the changes since the last report: probe jobs now count earlier dives (AW-248), hops count as arriving at outposts (AW-260), and so on. The bot repairs at every docking, so it rarely carries damage between trips. What matters here is that no career spirals: the damage rules bite a captain who keeps flying hurt, not one who goes home to repair.
+
+## Difficulty presets (AW-313, 2026-12-11)
+Run with `BALANCE=1 PRESET=<rank> npx vitest run tests/career.test.ts`. The numbers are 60 trips on 6 seeds. Each cell gives credits at the end, profit per trip over trips 51–60, and careers that ended broke.
+
+| Rank | Competent | Novice | Quits by trip 60 (competent / novice) |
+|---|---|---|---|
+| Ensign | 1,076k · 19.4k · 0/6 | 994k · 15.1k · 0/6 | 0 / 0 |
+| Lieutenant | 900k · 16.1k · 0/6 | 786k · 14.2k · 0/6 | 0.5 / 0.7 |
+| Commander | 691k · 12.3k · 0/6 | 550k · 8.7k · 0/6 | 0 / 1.5 |
+| Captain | 654k · 13.5k · 0/6 | 432k · 3.7k · 0/6 | 22.5 / 62.3 |
+| Admiral | 81k · −0.5k · 1/6 | 35k · −1.9k · 1/6 | 41.3 / 73.5 |
+
+- **The ranks are in the right order.** Ensign through Captain never spiral.
+- **Captain's cost is the crew, not the money.** Limited reliability churns the bot's officers, because the bot never takes shore leave for morale.
+- **Admiral collapses late.** With scarce ore, the bot mines out its worlds, and from about trip 40 each trip loses money while the loan climbs back. A real captain has contracts, specimens and relics that the bot ignores, but this is the rank to watch in playtests.

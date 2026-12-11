@@ -13,6 +13,8 @@ import {
   anomalyProbeBlockers,
   baseSeed,
   settingsLine,
+  DIFFICULTY_LABELS,
+  difficultyOf,
   anomalyStage,
   atAnomaly,
   captainTitle,
@@ -403,6 +405,7 @@ export function HallOfFame({ onBack }: { onBack: () => void }) {
               <tr>
                 <th>Captain</th>
                 <th>Ending</th>
+                <th>Difficulty</th>
                 <th class="num">Years</th>
                 <th class="num">Earned</th>
                 <th class="num">Ore</th>
@@ -418,6 +421,7 @@ export function HallOfFame({ onBack }: { onBack: () => void }) {
                     {captainTitle(e.report.captain)} <span class="muted small">· {e.report.shipName}</span>
                   </td>
                   <td class="accent">{ENDING_NAMES[e.report.ending] ?? e.report.ending}</td>
+                  <td>{e.report.settings ? DIFFICULTY_LABELS[difficultyOf(e.report.settings)] : <span class="muted">—</span>}</td>
                   <td class="num">{e.report.years.toFixed(1)}</td>
                   <td class="num">{cr(e.report.earned)}</td>
                   <td class="num">{Math.round(e.report.tonnesMined).toLocaleString()} t</td>
