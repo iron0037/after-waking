@@ -26,3 +26,4 @@ tools/paths.local.json
 
 # Music made elsewhere, mastered into public/assets/music (master_music.py): the sources stay local
 tools/audio/*.mp3
+tools/shots/frames/
