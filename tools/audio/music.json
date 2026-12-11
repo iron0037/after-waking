@@ -146,6 +146,18 @@
         3
       ],
       "note": "Not used: all three takes came out like a church fugue (see docs/audio.md)."
+    },
+    {
+      "id": "music-ending-newhome",
+      "prompt": "hopeful homecoming finale music, warm swelling strings and soft analog synthesizer pads, gentle piano melody, slowly rising to a radiant major-key crescendo, a long journey's end, a new world at dawn, retro science fiction film soundtrack, 80 BPM",
+      "negative": "low quality, distorted, clipping, speech, voices, vocals, choir, drums",
+      "seconds": 45,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "picked": 1
     }
   ]
 }

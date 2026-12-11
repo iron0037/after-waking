@@ -1,0 +1,77 @@
+{
+  "_comment": "The A New Home ending's cinematic (AW-328). Read by the game (src/ui/Cinematic.tsx) and by tools/audio/narrate.py --script, which renders public/assets/ending-newhome/vo-<id>.ogg. Same format as ending-infamy.json. \"score\" is a recorded music cue (public/assets/music/<score>.ogg) played under the film in place of the synthesized chords; the chords stay as the fallback.",
+  "voice": "bf_emma",
+  "speed": 0.92,
+  "title": "A NEW HOME",
+  "score": "music-ending-newhome",
+  "titleChord": [41, 48, 53, 57, 64],
+  "scenes": [
+    {
+      "id": "1",
+      "image": "nh-1",
+      "text": "The council voted, and the vote carried. The Covenant's listeners walked out before the count was read, and the rest of the chamber stood up anyway.",
+      "chord": [41, 48, 53, 57],
+      "from": { "scale": 1.05, "x": 0, "y": 2 },
+      "to": { "scale": 1.2, "x": 0, "y": -1 }
+    },
+    {
+      "id": "2",
+      "image": "nh-2",
+      "text": "The Velesh came in a long, slow line of light: more ships than anyone had known they had.",
+      "chord": [43, 50, 55, 59],
+      "from": { "scale": 1.2, "x": 3, "y": 0 },
+      "to": { "scale": 1.05, "x": -2, "y": 0 }
+    },
+    {
+      "id": "3",
+      "image": "nh-3",
+      "speaker": "The Velesh, translated",
+      "voice": "af_kore",
+      "text": "You carried our history home. Now we carry yours.",
+      "chord": [45, 52, 57, 60],
+      "from": { "scale": 1.05, "x": 0, "y": 0 },
+      "to": { "scale": 1.22, "x": 0, "y": -2 }
+    },
+    {
+      "id": "4",
+      "image": "nh-4",
+      "text": "They spun a lattice of light around the Intrepid, and for three days the old hull sang like a struck bell.",
+      "chord": [41, 48, 55, 60],
+      "from": { "scale": 1.05, "x": -3, "y": 0 },
+      "to": { "scale": 1.18, "x": 3, "y": 0 }
+    },
+    {
+      "id": "5",
+      "image": "nh-5",
+      "flash": true,
+      "text": "Then they folded it. Ten thousand freighters' worth of mass, and two million people, carried across the dark in one long breath.",
+      "chord": [40, 47, 52, 59],
+      "from": { "scale": 1.05, "x": 0, "y": 0 },
+      "to": { "scale": 1.35, "x": 0, "y": 0 }
+    },
+    {
+      "id": "6",
+      "image": "nh-6",
+      "text": "They set it down in a high, calm orbit around a world of blue seas and white cloud.",
+      "chord": [43, 50, 57, 62],
+      "from": { "scale": 1.25, "x": 0, "y": 0 },
+      "to": { "scale": 1.06, "x": 0, "y": 0 }
+    },
+    {
+      "id": "7",
+      "image": "nh-7",
+      "text": "Your ship was the first one down. You ran the landing checklist twice, and nobody said much. The air smelled of rain.",
+      "chord": [45, 52, 57, 64],
+      "from": { "scale": 1.12, "x": -3, "y": 0 },
+      "to": { "scale": 1.12, "x": 3, "y": 0 }
+    },
+    {
+      "id": "8",
+      "image": "nh-8",
+      "text": "Thirty years after the Waking, the Intrepid has a sky of its own. The Velesh visit often. They say it feels like coming home.",
+      "chord": [41, 48, 53, 60],
+      "from": { "scale": 1.05, "x": 0, "y": 0 },
+      "to": { "scale": 1.22, "x": 0, "y": -2 }
+    }
+  ]
+}

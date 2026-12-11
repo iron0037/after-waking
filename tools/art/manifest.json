@@ -590,6 +590,123 @@
       "cutout": false
     },
     {
+      "id": "ending-newhome",
+      "prompt": "High orbit above a beautiful living planet with deep blue seas, green continents and white clouds. Above it hangs an immensely long, slender generation starship of weathered white and gray segmented plating, tapering at both ends, its bow split horizontally like a slightly open jaw, a long row of tiny amber window lights along its flank, wrapped in fading threads of teal light, with a small procession of smooth, elegant alien ships shaped like long glowing seeds, softly lit from within in teal and pale violet departing into the stars. Triumphant, peaceful, home at last. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, numbers, caption, watermark, border, frame",
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false,
+      "moss_size": [
+        1216,
+        832
+      ],
+      "seed": 3
+    },
+    {
+      "id": "nh-1",
+      "prompt": "A grand council chamber aboard a generation ship: steep curved tiers of seats, the crowd on its feet, many clapping and embracing. At one side a small group in dusty violet robes with hoods walks out through a tall doorway, backs turned, not looking back. In the center, under a shaft of light, a lone starship captain stands before a long table of elders. Momentous, divided, hopeful. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, numbers, caption, watermark, border, frame",
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false,
+      "moss_size": [
+        1344,
+        768
+      ],
+      "seed": 1
+    },
+    {
+      "id": "nh-2",
+      "prompt": "Deep space, a field of stars. A long, slow procession of dozens of smooth, elegant alien ships shaped like long glowing seeds, softly lit from within in teal and pale violet, strung out in a curving line like a river of light, approaching an immensely long, slender generation starship of weathered white and gray segmented plating, tapering at both ends, its bow split horizontally like a slightly open jaw, a long row of tiny amber window lights along its flank, which hangs huge and dark in the foreground. Awe, wonder, quiet. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, numbers, caption, watermark, border, frame",
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false,
+      "moss_size": [
+        1344,
+        768
+      ],
+      "seed": 1
+    },
+    {
+      "id": "nh-3",
+      "prompt": "Inside a softly lit alien hall of frosted glass and pale stone: a tall slender alien with smooth blue-gray skin, a long narrow hairless head, large dark eyes and soft teal bioluminescent patterns on its skin, in layered pale robes, rests one long hand over its heart, facing a human starship captain in a plain flight jacket seen from behind, and a human comms officer with a headset between them translating. Gentle, solemn, a promise being made. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, numbers, caption, watermark, border, frame",
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false,
+      "moss_size": [
+        1344,
+        768
+      ],
+      "seed": 1
+    },
+    {
+      "id": "nh-4",
+      "prompt": "Deep space: an immensely long, slender generation starship of weathered white and gray segmented plating, tapering at both ends, its bow split horizontally like a slightly open jaw, a long row of tiny amber window lights along its flank, wrapped in a vast glowing lattice of thin teal and violet threads of light spun between dozens of small smooth, elegant alien ships shaped like long glowing seeds, softly lit from within in teal and pale violet holding station all around it, like a ship in a web of light. The old hull glows faintly where the threads touch. Beautiful, strange, enormous. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, numbers, caption, watermark, border, frame",
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false,
+      "moss_size": [
+        1344,
+        768
+      ],
+      "seed": 1
+    },
+    {
+      "id": "nh-5",
+      "prompt": "Deep space swallowed by a blinding burst of teal and white light: a vast long dark silhouette of a generation starship at the heart of the glare, wrapped in threads of light, folding out of the universe, streaks of light radiating outward in every direction. Overwhelming, sudden, wondrous. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, numbers, caption, watermark, border, frame",
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false,
+      "moss_size": [
+        1344,
+        768
+      ],
+      "seed": 2
+    },
+    {
+      "id": "nh-6",
+      "prompt": "High orbit above a beautiful living planet with deep blue seas, green continents and swirling white clouds, filling the lower half of the frame, a bright sun rising over its curve. Above it, an immensely long, slender generation starship of weathered white and gray segmented plating, tapering at both ends, its bow split horizontally like a slightly open jaw, a long row of tiny amber window lights along its flank, at peace, with a few small smooth, elegant alien ships shaped like long glowing seeds, softly lit from within in teal and pale violet drifting nearby. Hope, arrival, home. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, numbers, caption, watermark, border, frame",
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false,
+      "moss_size": [
+        1344,
+        768
+      ],
+      "seed": 1
+    },
+    {
+      "id": "nh-7",
+      "prompt": "On a green meadow on an alien world under soft gray rain clouds, a small battered boxy cargo freighter starship with a worn gray hull and faded orange stripes has just landed on its struts, ramp down. A small crew in plain flight suits steps out onto the wet grass, faces turned up to the rain, one with arms spread wide, one kneeling to touch the grass. Distant hills, a silver sea beyond. Joyful, tender, first steps. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, numbers, caption, watermark, border, frame",
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false,
+      "moss_size": [
+        1344,
+        768
+      ],
+      "seed": 3
+    },
+    {
+      "id": "nh-8",
+      "prompt": "Sunset over a young human settlement of simple domes and gardens on the shore of a calm sea on a green world. People walk the shore; children play; a few tall slender blue-gray aliens with softly glowing teal patterns walk among them. High in the golden sky hangs an immensely long, slender generation starship of weathered white and gray segmented plating, tapering at both ends, its bow split horizontally like a slightly open jaw, a long row of tiny amber window lights along its flank, pale and small, like a second moon. Peaceful, warm, a happy ending. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, numbers, caption, watermark, border, frame",
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false,
+      "moss_size": [
+        1344,
+        768
+      ],
+      "seed": 1
+    },
+    {
       "id": "inf-1",
       "prompt": "A crowded smoky bar inside a pirate den dug into the rock of a barren moon: strip lights, salvaged starship parts bolted to the walls, rough spacers in worn flight jackets at battered tables. In the middle, a grizzled old spacer with a gray beard leans across a table, telling a story; across from him, seen from behind in the foreground, a starship captain in a long coat with the collar turned up listens, face hidden. A glass of amber liquor between them. Warm amber and red light, smoky, conspiratorial. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
       "moss_prompt": "A crowded smoky bar inside a pirate den dug into the rock of a barren moon: strip lights, salvaged starship parts bolted to the walls, rough spacers in worn flight jackets at battered tables. In the middle, a grizzled old spacer with a gray beard leans across a table, telling a story; across from him, seen from behind in the foreground, a starship captain in a long coat with the collar turned up listens, face hidden. A glass of amber liquor between them. Warm amber and red light, smoky, conspiratorial. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
