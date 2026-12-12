@@ -450,3 +450,19 @@
 .outpost-icon {
   vertical-align: -2px;
 }
+
+/* A look inside from the star map (AW-346). */
+.sys-peek-banner {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  padding: 3px 12px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  background: #0b1220cc;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  pointer-events: none;
+}

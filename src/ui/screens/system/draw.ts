@@ -58,6 +58,8 @@ export interface Scene {
   selectedId: string | null;
   hoverId: string | null;
   shipReal: Vec2;
+  /** A look in from the star map (AW-346): no ship here to draw, and distances are from the star. */
+  noShip?: boolean;
   route: Route | null;
   flight: FlightOverlay | null;
   heading: number;
@@ -566,9 +568,9 @@ function drawHighlights(ctx: CanvasRenderingContext2D, scene: Scene, pos: Map<st
 
 function drawTooltip(ctx: CanvasRenderingContext2D, scene: Scene, body: Body, p: Vec2, proj: Projection, w: number): void {
   const loc = scene.state.location;
-  const here = loc.kind === "space" && loc.orbiting === body.id;
+  const here = !scene.noShip && loc.kind === "space" && loc.orbiting === body.id;
   const d = dist(scene.shipReal, bodyPosition(scene.detail, body, scene.time));
-  const lines = [body.name, `${shortKind(body.kind)} · ${here ? "in orbit" : `${fmtAU(d)} AU away`}`];
+  const lines = [body.name, `${shortKind(body.kind)} · ${here ? "in orbit" : `${fmtAU(d)} AU ${scene.noShip ? "from the star" : "away"}`}`];
   const prog = scene.progress.get(body.id);
   if (prog && prog.regionsVisited > 0) {
     lines.push(`landed ${prog.regionsVisited}/${prog.regions} regions · ${Math.round(prog.explored * 100)}% mapped`);
@@ -717,7 +719,7 @@ function drawShip(
   heading: number,
 ): void {
   const loc = scene.state.location;
-  if (loc.kind !== "space") return;
+  if (loc.kind !== "space" || scene.noShip) return;
   let p: Vec2;
   let angle = heading;
   if (scene.flight && leg) {

@@ -65,6 +65,7 @@ import { RescuePanel } from "../Rescue";
 import { OutlawRescue, StandOffPanel } from "../Piracy";
 import { useArchiveTopic } from "../ArchivePanel";
 import { drawOutpostIcon, OutpostIcon } from "../OutpostIcon";
+import { SystemPeek } from "./SystemPeek";
 import { ActionRail } from "../ActionRail";
 import { Section } from "../Section";
 import "./starmap.css";
@@ -192,6 +193,8 @@ export function StarMap({ session }: { session: GameSession }) {
     return best?.id ?? null;
   });
   const [hovered, setHovered] = useState<string | null>(null);
+  /** A system opened for a look inside (AW-346), until "Back to star map". */
+  const [peek, setPeek] = useState<string | null>(null);
   /** A point in deep space picked as a blind-fold target (AW-165), in chart coordinates. */
   const [deepPoint, setDeepPoint] = useState<Vec2 | null>(null);
   const pick = (id: string | null) => {
@@ -419,17 +422,24 @@ export function StarMap({ session }: { session: GameSession }) {
   // H = home: center on the ship (the same as the button). A ref so the listener always sees the current position.
   const centerRef = useRef(centerOnShip);
   centerRef.current = centerOnShip;
+  // L = look inside the picked star (AW-346), if anything is known of it.
+  const peekRef = useRef<() => void>(() => undefined);
+  /** While a system is open for a look, its own keys (Esc, H) are its, and the chart keeps its pick. */
+  const peekOpenRef = useRef(false);
 
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
       if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
       const el = ev.target;
       if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) return;
+      if (peekOpenRef.current) return;
       if (ev.key === "Escape") {
         setSelected(null);
         setDeepPoint(null);
       } else if ((ev.key === "h" || ev.key === "H") && !session.state.encounter && !session.encounterDebrief) {
         centerRef.current();
+      } else if (ev.key === "l" || ev.key === "L") {
+        peekRef.current();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -1122,6 +1132,13 @@ export function StarMap({ session }: { session: GameSession }) {
     .map((n) => ({ n, ly: distanceLy(world.galaxy, fromId, n.id) }))
     .sort((a, b) => a.ly - b.ly);
 
+  // A look inside a system (AW-346): its orrery and known worlds, read-only, until "Back to star map".
+  peekRef.current = () => {
+    if (!peek && target?.star && known(target)) setPeek(target.id);
+  };
+  peekOpenRef.current = peek !== null;
+  if (peek) return <SystemPeek session={session} systemId={peek} onBack={() => setPeek(null)} />;
+
   return (
     <>
       <div class="viewport starmap" ref={wrap} onMouseDown={onMouseDown}>
@@ -1181,6 +1198,22 @@ export function StarMap({ session }: { session: GameSession }) {
                       },
                     ]
                   : [],
+            },
+            {
+              label: "Look",
+              actions: target?.star
+                ? [
+                    {
+                      id: "peek",
+                      icon: "survey" as const,
+                      label: `Look inside ${target.name}`,
+                      hotkey: "L",
+                      detail: "Open the system to see its worlds and what you know of them. Nothing changes; come back with Back to star map.",
+                      blocked: known(target) ? null : "Uncharted: no survey data yet.",
+                      onClick: () => setPeek(target.id),
+                    },
+                  ]
+                : [],
             },
             {
               label: "Ship",
@@ -1432,6 +1465,9 @@ export function StarMap({ session }: { session: GameSession }) {
           >
             {known(target) ? (
               <>
+                <button class="btn small sm-peek" onClick={() => setPeek(target.id)} title="Open the system for a closer look (L)">
+                  Look inside ▸
+                </button>
                 <LandableSummary session={session} systemId={target.id} />
                 <BodyList session={session} systemId={target.id} picked={pickedBody} onPick={(id) => setPickedBody(id === pickedBody ? null : id)} />
                 {pickedBody && (

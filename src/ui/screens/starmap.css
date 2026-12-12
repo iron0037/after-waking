@@ -258,3 +258,8 @@
 .sm-bang.sm-bang-remnant {
   background: #7fe3d2;
 }
+
+/* "Look inside" in Known bodies (AW-346). */
+.sm-peek {
+  margin-bottom: 6px;
+}
