@@ -688,9 +688,9 @@ export const UPGRADES: readonly Upgrade[] = [
     category: "sensors",
     name: "Atmospheric probe bay",
     vendor: "lyceum",
-    price: 20_000,
+    price: 25_000,
     description:
-      "Carries 3 atmospheric probes for gas and ice giants, remote-piloted by your science officer down to the deep layers. Probes are sold separately.",
+      "Carries 3 atmospheric probes for gas and ice giants, remote-piloted by your science officer down to the deep layers. Comes with the racks full; replacements are sold at the Shipyard.",
     apply: (s) => {
       s.probeCapacity = Math.max(s.probeCapacity, 3);
       s.probeMaxDepth = Math.max(s.probeMaxDepth, 3);
@@ -703,8 +703,8 @@ export const UPGRADES: readonly Upgrade[] = [
     requires: "probeBay",
     name: "Pressure-rated probe racks",
     vendor: "lyceum",
-    price: 35_000,
-    description: "Room for 6 probes, rated for abyssal dives where the helium-3 is richest.",
+    price: 42_500,
+    description: "Room for 6 probes, rated for abyssal dives where the helium-3 is richest. Comes with the 3 extra probes aboard.",
     apply: (s) => {
       s.probeCapacity = Math.max(s.probeCapacity, 6);
       s.probeMaxDepth = Math.max(s.probeMaxDepth, 4);

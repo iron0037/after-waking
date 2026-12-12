@@ -2,14 +2,28 @@
  * The game's own dialogs, in place of the browser's (AW-322, AW-323): a confirm for choices that can't be taken back,
  * and the story card that comes up when a story path moves on.
  */
-import { useEffect } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { useSession, type GameSession } from "./session";
 import "./dialogs.css";
 
-/** A pending yes/no question, raised with `session.confirm(...)`. */
+/** A pending yes/no question, raised with `session.confirm(...)`; with `input`, it asks for a line of text too (AW-340). */
 export function ConfirmDialog({ session }: { session: GameSession }) {
   useSession(session);
   const ask = session.pendingConfirm;
+  const [text, setText] = useState("");
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    setText(ask?.input?.initial ?? "");
+    // Straight into the field, its text selected, ready to type over.
+    setTimeout(() => {
+      field.current?.focus();
+      field.current?.select();
+    }, 0);
+  }, [ask]);
+  const problem = ask?.input?.validate?.(text) ?? null;
+  const submit = () => {
+    if (!problem) session.resolveConfirm(true, text);
+  };
   useEffect(() => {
     if (!ask) return;
     const onKey = (ev: KeyboardEvent) => {
@@ -18,23 +32,37 @@ export function ConfirmDialog({ session }: { session: GameSession }) {
         session.resolveConfirm(false);
       } else if (ev.key === "Enter") {
         ev.stopPropagation();
-        session.resolveConfirm(true);
+        ev.preventDefault();
+        submit();
       }
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [ask]);
+  }, [ask, text, problem]);
   if (!ask) return null;
   return (
     <div class="overlay dialog-overlay" onClick={() => session.resolveConfirm(false)}>
       <div class={`dialog ${ask.tone === "danger" ? "dialog-danger" : ""}`} role="alertdialog" aria-label={ask.title} onClick={(e) => e.stopPropagation()}>
         <h3 class="dialog-title">{ask.title}</h3>
         <p class="dialog-text">{ask.text}</p>
+        {ask.input && (
+          <>
+            <input
+              ref={field}
+              class="dialog-input"
+              value={text}
+              maxLength={ask.input.maxLength}
+              onInput={(e) => setText((e.target as HTMLInputElement).value)}
+              aria-invalid={problem !== null}
+            />
+            {problem && <div class="dialog-problem small">{problem}</div>}
+          </>
+        )}
         <div class="dialog-buttons">
           <button class="btn" onClick={() => session.resolveConfirm(false)}>
             {ask.cancelLabel ?? "Cancel"}
           </button>
-          <button class={`btn ${ask.tone === "danger" ? "danger" : "primary"}`} autoFocus onClick={() => session.resolveConfirm(true)}>
+          <button class={`btn ${ask.tone === "danger" ? "danger" : "primary"}`} autoFocus={!ask.input} disabled={problem !== null} onClick={submit}>
             {ask.confirmLabel}
           </button>
         </div>

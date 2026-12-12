@@ -3,7 +3,7 @@
  * advances time. Failures return a reason the UI can show verbatim; they never throw.
  */
 import { EMERGENCE_NOTE } from "./deepspace";
-import { giantHaze } from "./probes";
+import { fillProbeRacks, giantHaze, PROBE_GEAR } from "./probes";
 import { SEAS } from "../data/seas";
 import { changeRep, clanRefuses, reputation } from "./reputation";
 import { arriveDeep, blindFoldFuel, blindFoldRange, deepPointBlockers, isBlindFold } from "./deepspace";
@@ -1910,9 +1910,9 @@ export function tickYard(state: GameState): void {
     if (job.kind === "install" && job.upgradeId) {
       if (!state.ship.upgrades.includes(job.upgradeId)) state.ship.upgrades.push(job.upgradeId);
       log(state, "trade", `The yard finished installing the ${job.label}.`);
-      if (job.upgradeId === "probeBay") {
-        state.ship.probes = (state.ship.probes ?? 0) + 1;
-        log(state, "trade", "The Lyceum included one probe with the bay, ready in the rack.");
+      if (PROBE_GEAR.has(job.upgradeId)) {
+        const n = fillProbeRacks(state);
+        if (n > 0) log(state, "trade", `The Lyceum loaded ${n} probe${n === 1 ? "" : "s"} into the racks, ready to launch.`);
       }
     } else if (job.kind === "retrain" && job.station) {
       finishRetraining(state, job.station);

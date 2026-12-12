@@ -9,6 +9,8 @@ import {
   berthName,
   buyHull,
   renameShip,
+  SHIP_NAME_MAX,
+  shipNameProblem,
   suggestedShipName,
   commandBlockers,
   commandShip,
@@ -127,10 +129,17 @@ function ShipCard({ session, ship, index }: { session: GameSession; ship: ShipSt
         <button
           class="btn small ship-rename"
           title="Give her a new name"
-          onClick={() => {
-            const name = prompt(`Rename the ${ship.name}:`, ship.name);
-            if (name !== null && name.trim() !== ship.name) session.act((s) => renameShip(s, index, name));
-          }}
+          onClick={() =>
+            session.confirm({
+              title: `Rename the ${ship.name}`,
+              text: "The crew will paint her new name over the old.",
+              confirmLabel: "Rename",
+              input: { initial: ship.name, maxLength: SHIP_NAME_MAX, validate: (n) => (n.trim() === ship.name ? null : shipNameProblem(state, n, ship)) },
+              onConfirm: (name) => {
+                if (name.trim() !== ship.name) session.act((s) => renameShip(s, index, name));
+              },
+            })
+          }
         >
           Rename
         </button>
@@ -232,9 +241,14 @@ function HullCard({ session, hull }: { session: GameSession; hull: Hull }) {
         disabled={blockers.length > 0}
         title={blockers[0] ?? `Buy for ${cr(price)}. She's berthed here, fueled.`}
         onClick={() => {
-          // Name her (AW-302): the class's next name to start, or the captain's own.
-          const name = prompt(`Name your new ${hull.name.toLowerCase()}:`, suggestedShipName(state, hull));
-          if (name !== null) session.act((s) => buyHull(s, hull.id, name));
+          // Name her (AW-302): the class's next name to start, or the captain's own, in the game's own dialog (AW-340).
+          session.confirm({
+            title: `Name your new ${hull.name.toLowerCase()}`,
+            text: `${cr(price)}, berthed here and fueled.`,
+            confirmLabel: "Buy her",
+            input: { initial: suggestedShipName(state, hull), maxLength: SHIP_NAME_MAX, validate: (n) => shipNameProblem(state, n) },
+            onConfirm: (name) => session.act((s) => buyHull(s, hull.id, name)),
+          });
         }}
       >
         Buy

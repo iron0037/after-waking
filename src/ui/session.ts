@@ -98,7 +98,10 @@ export interface ConfirmRequest {
   confirmLabel: string;
   cancelLabel?: string;
   tone?: "danger";
-  onConfirm: () => void;
+  /** A text field (AW-340), e.g. a ship's name: its starting text, and what's wrong with a value (null when fine). */
+  input?: { initial: string; maxLength?: number; validate?: (text: string) => string | null };
+  /** Gets the field's text when there is one ("" otherwise). */
+  onConfirm: (text: string) => void;
 }
 
 /** A story path moved on (AW-322): the card that says so. */
@@ -341,11 +344,11 @@ export class GameSession {
     this.emit();
   }
 
-  resolveConfirm(yes: boolean): void {
+  resolveConfirm(yes: boolean, text = ""): void {
     const ask = this.pendingConfirm;
     this.pendingConfirm = null;
     this.emit();
-    if (yes && ask) ask.onConfirm();
+    if (yes && ask) ask.onConfirm(text);
   }
 
   closeStoryCard(): void {

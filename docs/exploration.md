@@ -69,7 +69,7 @@ Each body has an **environment profile**, and each vehicle has **ratings** again
 The code is in `src/sim/probes.ts`, with content in `src/data/probes.ts`.
 
 - **Equipment:**
-  - The Lyceum's **probe bay** (20k cr) carries 3 probes and reaches the deep layers.
+  - The Lyceum's **probe bay** (25k cr, delivered with 3 probes aboard, AW-342) carries 3 probes and reaches the deep layers.
   - The **pressure-rated racks** (35k cr) carry 6 and reach the abyss.
   - Probes cost 2,500 cr each and are reused when they come back.
 - **The dive:**

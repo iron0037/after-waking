@@ -91,7 +91,7 @@ The user found no reason to leave the safe, nearby worlds, so the first scouts' 
   - cargo pods: +150 t after the expanded hold, 48k cr,
   - a rover fast charger: 2× charge rate,
   - uprated drive motors: 25% faster,
-  - and the probe bay now includes one probe.
+  - and the probe bay now includes one probe (since AW-342 it arrives full, 3 probes, at 25k).
 
 **Career report after the pass** (6 seeds, 60 trips):
 

@@ -13,6 +13,7 @@ import { worldFor } from "./contracts";
 import { aliensRumor } from "./aliens";
 import { outpostAt, type Outpost } from "./outposts";
 import { effectiveStats } from "./perks";
+import { fillProbeRacks, PROBE_GEAR } from "./probes";
 import { changeRep, clanRefuses } from "./reputation";
 import { fail, ok, type Result } from "./result";
 import { rngFor } from "./rng";
@@ -103,7 +104,7 @@ export function buyOutpostGear(state: GameState, world: World, upgradeId: string
   state.credits -= price;
   advanceTime(state, OUTPOST_INSTALL_DAYS * DAY);
   state.ship.upgrades.push(u.id);
-  if (u.id === "probeBay") state.ship.probes = (state.ship.probes ?? 0) + 1;
+  if (PROBE_GEAR.has(u.id)) fillProbeRacks(state);
   changeRep(state, o.clan, Math.min(5, u.price / 10_000), `Bought the ${u.name} at ${o.name}`);
   log(state, "trade", `${o.name}'s shop fitted the ${u.name} for ${price.toLocaleString()} cr.`);
   return ok(undefined);

@@ -42,12 +42,17 @@ describe("species bonus", () => {
 });
 
 describe("new gear", () => {
-  it("the probe bay comes with one probe", () => {
+  it("the probe bay comes with its racks full (AW-342), and the pressure racks fill up too", () => {
     const state = newGame({ seed: 42 });
-    state.credits = 100_000;
+    state.credits = 200_000;
     expect(buyUpgrade(state, "probeBay").ok).toBe(true);
     advanceTime(state, 3 * DAY);
-    expect(state.ship.probes).toBe(1);
+    expect(state.ship.probes).toBe(3);
+    // The pressure racks (research-gated) top the bay up to six when they go in.
+    state.ship.probes = 1; // two launched
+    state.yard = [{ kind: "install", upgradeId: "probeBay2", label: "Pressure-rated probe racks", readyAt: state.time + 60 }];
+    advanceTime(state, 2 * 60);
+    expect(state.ship.probes).toBe(6);
   });
 
   it("fast charger and drive motors", () => {

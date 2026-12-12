@@ -29,6 +29,21 @@
   margin: 0;
   line-height: 1.5;
 }
+.dialog-input {
+  font: inherit;
+  padding: 6px 10px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border-bright);
+  border-radius: 4px;
+}
+.dialog-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.dialog-problem {
+  color: var(--danger);
+}
 .dialog-buttons {
   display: flex;
   justify-content: flex-end;

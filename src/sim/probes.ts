@@ -357,6 +357,17 @@ function finishDive(state: GameState, world: World): DiveResult {
   return { outcome, gases, hours: dive.hours, newReadings, floater };
 }
 
+/** Probe gear arrives with its racks full (AW-342): fill the bay up to what it holds now. */
+export function fillProbeRacks(state: GameState): number {
+  const capacity = effectiveStats(state).probeCapacity;
+  const n = Math.max(0, capacity - (state.ship.probes ?? 0));
+  state.ship.probes = (state.ship.probes ?? 0) + n;
+  return n;
+}
+
+/** Upgrades that come with probes in the racks. */
+export const PROBE_GEAR = new Set(["probeBay", "probeBay2"]);
+
 /** Buy probes at the Intrepid's Shipyard (up to the bay's capacity). */
 export function buyProbes(state: GameState, count: number): Result<number> {
   if (state.location.kind !== "intrepid") return fail("Probes are sold aboard the Intrepid.");

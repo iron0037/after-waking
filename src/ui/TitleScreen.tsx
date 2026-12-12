@@ -132,10 +132,11 @@ function NewGame({ saved, onStart, onBack }: { saved: boolean; onStart: (s: Game
   // A new career opens with the intro (AW-234); the session is made first, so skipping goes straight in.
   const [begun, setBegun] = useState<GameSession | null>(null);
   const start = () => {
-    const n = Number.parseInt(seed, 10);
+    // An empty seed field rolls a random galaxy (AW-334); the field only takes digits.
+    const n = /^\d+$/.test(seed) ? Number.parseInt(seed, 10) : Math.floor(Math.random() * 1_000_000);
     setBegun(
       GameSession.fresh(
-        Number.isFinite(n) ? Math.abs(n) : 1,
+        n,
         name.trim() || FALLBACK_NAME,
         clan ?? undefined,
         shipName.trim() || DEFAULT_SHIP,

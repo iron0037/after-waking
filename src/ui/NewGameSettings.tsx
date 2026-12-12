@@ -149,8 +149,21 @@ export function NewGameSettings({
       </section>
       <section class="settings-group">
         <h3>Universe</h3>
-        <Row label="Galaxy seed" hint="The same seed lays out the same stars and worlds.">
-          <input class="seed-input" value={seed} onInput={(e) => onSeed((e.target as HTMLInputElement).value)} maxLength={9} inputMode="numeric" />
+        <Row label="Galaxy seed" hint="Digits only. The same seed lays out the same stars and worlds; leave it empty for a random one.">
+          <input
+            class="seed-input"
+            value={seed}
+            placeholder="random"
+            onInput={(e) => {
+              // Digits only (AW-334): a letter never gets into the field.
+              const el = e.target as HTMLInputElement;
+              const digits = el.value.replace(/\D/g, "");
+              if (digits !== el.value) el.value = digits;
+              onSeed(digits);
+            }}
+            maxLength={9}
+            inputMode="numeric"
+          />
         </Row>
         <Row label="Number of stars" hint={HINTS.stars[universe.stars]}>
           <Segmented name="Number of stars" choices={STAR_CHOICES} value={universe.stars} onPick={u("stars")} />

@@ -1246,10 +1246,11 @@ function Shipyard({ session }: { session: GameSession }) {
 // --- research (AW-15) -------------------------------------------------------------------
 
 /** The Research page's filter (AW-272), like the Shipyard's. */
-type ResearchFilter = "all" | "purchasable" | "short" | "completed";
+type ResearchFilter = "all" | "incomplete" | "purchasable" | "short" | "completed";
 
 const RESEARCH_FILTERS: Record<ResearchFilter, string> = {
   all: "All",
+  incomplete: "Incomplete",
   purchasable: "Purchasable",
   short: "Insufficient credits",
   completed: "Completed",
@@ -1268,7 +1269,9 @@ function Research({ session }: { session: GameSession }) {
     setFilterRaw(f);
   };
   const statusOf = new Map(RESEARCH.map((p) => [p.id, researchFilterStatus(state, p.id)]));
-  const shown = filter === "all" ? RESEARCH : RESEARCH.filter((p) => statusOf.get(p.id) === filter);
+  // Incomplete (AW-341): everything not yet finished, under way or not.
+  const matches = (f: ResearchFilter, id: string) => f === "all" || (f === "incomplete" ? statusOf.get(id) !== "completed" : statusOf.get(id) === f);
+  const shown = RESEARCH.filter((p) => matches(filter, p.id));
   return (
     <div class="hub-grid">
       <section class="panel hub-wide">
@@ -1289,7 +1292,7 @@ function Research({ session }: { session: GameSession }) {
           <select id="research-filter" value={filter} onChange={(e) => setFilter((e.currentTarget as HTMLSelectElement).value as ResearchFilter)}>
             {(Object.keys(RESEARCH_FILTERS) as ResearchFilter[]).map((f) => (
               <option key={f} value={f}>
-                {RESEARCH_FILTERS[f]} ({f === "all" ? RESEARCH.length : RESEARCH.filter((p) => statusOf.get(p.id) === f).length})
+                {RESEARCH_FILTERS[f]} ({RESEARCH.filter((p) => matches(f, p.id)).length})
               </option>
             ))}
           </select>
