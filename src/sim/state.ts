@@ -21,13 +21,13 @@ import type { HelmRecord } from "./helm";
 import type { DiveRecord, ProbeDive } from "./probes";
 import type { EndingState } from "./ending";
 import { hasPerk } from "./perks";
-import { DEFAULT_PEOPLE, universeSeed, type PeopleSettings, type UniverseSettings } from "./settings";
+import { DEFAULT_PEOPLE, difficultyOf, stripFleetOdds, universeSeed, type AlienSpeciesId, type PeopleSettings, type UniverseSettings } from "./settings";
 import { tickSentiment } from "./sentiment";
 import { tickResearch, type ResearchRecord } from "./research";
 import type { Encounter, EncounterResult } from "./combat";
 import { dailyWages, ensureCrew, tickRecruits, xpForLevel, type CrewMember, type LevelUp, type Recruit } from "./crew";
 import { newMarket, stepMarket, type MarketState } from "./economy";
-import { Rng } from "./rng";
+import { Rng, rngFor } from "./rng";
 import type { ShipState, Cargo } from "./ship";
 import type { RegionKnowledge } from "./surface";
 import { formatDate, GAME_START } from "./time";
@@ -281,8 +281,19 @@ function numberWord(n: number): string {
   return NUMBER_WORDS[n] ?? String(n);
 }
 
+/**
+ * Which alien species a new universe holds (AW-315), by rank: never the strip-fleet for an Ensign, three times in four
+ * for an Admiral, otherwise even odds. Fixed by the typed seed and the rank, so a shared seed meets the same aliens.
+ */
+export function rollSpecies(base: number, universe: UniverseSettings, people?: Partial<PeopleSettings>): AlienSpeciesId {
+  const rank = difficultyOf({ ...universe, ...DEFAULT_PEOPLE, ...people });
+  return rngFor(Math.abs(Math.floor(base)), "species").next() < stripFleetOdds(rank) ? "stripfleet" : "remnant";
+}
+
 export function newGame({ seed: base, captainName = "Reyes", shipName = "Second Chance", clan, face, guidance = true, universe, people }: NewGameOptions): GameState {
-  const seed = universe ? universeSeed(base, universe) : base;
+  // The species is rolled here unless the caller named one (AW-315).
+  const u = universe && universe.species === undefined && universe.aliens !== false ? { ...universe, species: rollSpecies(base, universe, people) } : universe;
+  const seed = u ? universeSeed(base, u) : base;
   const state: GameState = {
     version: SAVE_VERSION,
     seed,

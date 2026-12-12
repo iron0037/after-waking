@@ -20,6 +20,11 @@ export type Pace = "slow" | "normal" | "fast";
 export type Reliability = "limited" | "normal" | "unwavering";
 export type PirateFrequency = "rare" | "normal" | "frequent";
 export type PirateStrength = "easy" | "normal" | "hard";
+/** Time pressure (AW-314): how hard the clocks run. Off never ends a career on a timer. */
+export type TimePressure = "off" | "relaxed" | "standard" | "tight" | "brutal";
+export const TIME_PRESSURES: readonly TimePressure[] = ["off", "relaxed", "standard", "tight", "brutal"];
+/** The alien species a universe holds (AW-315): rolled at the new game by rank, and packed into the seed. */
+export type AlienSpeciesId = "remnant" | "stripfleet";
 
 /** Star-count choices: the galaxy's size and how many of its stars the first scouts charted. */
 export const STAR_COUNTS = [22, 16, 30, 40] as const;
@@ -35,6 +40,8 @@ export interface UniverseSettings {
   outposts?: number;
   /** An alien civilization (AW-279): on unless turned off. */
   aliens?: boolean;
+  /** Which species (AW-315). Seeds from before it meet the Remnant. Left out, the new game rolls it by rank. */
+  species?: AlienSpeciesId;
 }
 
 export interface PeopleSettings {
@@ -45,6 +52,8 @@ export interface PeopleSettings {
   clanTrust: Pace;
   pirates: PirateFrequency;
   pirateStrength: PirateStrength;
+  /** Time pressure (AW-314); careers from before it count as Standard. */
+  timePressure?: TimePressure;
 }
 
 export type GameSettings = UniverseSettings & PeopleSettings;
@@ -57,6 +66,7 @@ export const DEFAULT_PEOPLE: PeopleSettings = {
   clanTrust: "normal",
   pirates: "normal",
   pirateStrength: "normal",
+  timePressure: "standard",
 };
 /** Saves from before the settings existed: officers then were steadier than the new Normal. */
 export const LEGACY_PEOPLE: PeopleSettings = { ...DEFAULT_PEOPLE, reliability: "unwavering" };
@@ -82,7 +92,9 @@ export function universeSeed(base: number, u: UniverseSettings): number {
     Math.max(0, stars) + 4 * ABUNDANCE_CODE.indexOf(u.ore) + 12 * ABUNDANCE_CODE.indexOf(u.life) + 36 * Math.max(0, HOSTILE_CODE.indexOf(u.hostile ?? "normal")) +
     108 * Math.max(0, OUTPOST_CODE.indexOf(u.outposts ?? OUTPOST_DEFAULT)) +
     // Aliens: code 0 is on (the default), so seeds from before the setting meet them too.
-    864 * (u.aliens === false ? 1 : 0);
+    864 * (u.aliens === false ? 1 : 0) +
+    // The species (AW-315): code 0 is the Remnant, so older seeds keep them.
+    1728 * (u.species === "stripfleet" ? 1 : 0);
   return baseSeed(Math.abs(Math.floor(base))) + code * SEED_SPAN;
 }
 
@@ -96,6 +108,7 @@ export function universeOf(seed: number): UniverseSettings {
     hostile: HOSTILE_CODE[Math.floor(code / 36) % 3] ?? "normal",
     outposts: OUTPOST_CODE[Math.floor(code / 108) % 8] ?? OUTPOST_DEFAULT,
     aliens: Math.floor(code / 864) % 2 === 0,
+    species: Math.floor(code / 1728) % 2 === 1 ? "stripfleet" : "remnant",
   };
 }
 
@@ -142,7 +155,23 @@ export function floraSitesRange(seed: number): [number, number] {
 
 /** The career's People settings (saves from before them play by the legacy rules). */
 export function peopleOf(state: Pick<GameState, "settings">): PeopleSettings {
-  return state.settings ?? LEGACY_PEOPLE;
+  const p = state.settings ?? LEGACY_PEOPLE;
+  return p.timePressure ? p : { ...p, timePressure: "standard" };
+}
+
+/**
+ * Years the strip-fleet's hunt takes to reach the Intrepid for a captain folding at a normal pace (AW-314, AW-315),
+ * by time pressure; null when the clocks are off.
+ */
+export const HUNT_YEARS: Record<TimePressure, number | null> = { off: null, relaxed: 12, standard: 8, tight: 5, brutal: 3 };
+
+export function timePressureOf(state: Pick<GameState, "settings">): TimePressure {
+  return peopleOf(state).timePressure ?? "standard";
+}
+
+/** The chance a new universe holds the strip-fleet rather than the Remnant, by rank (docs/game_design.md). */
+export function stripFleetOdds(d: Difficulty | "custom"): number {
+  return d === "ensign" ? 0 : d === "admiral" ? 0.75 : 0.5;
 }
 
 const PACE_MULT: Record<Pace, number> = { slow: 0.6, normal: 1, fast: 1.6 };
@@ -198,6 +227,7 @@ export function settingsLine(s: GameSettings): string {
     s.turnover ? "turnover on" : "turnover off",
     `clan trust ${s.clanTrust}`,
     `pirates ${s.pirates}, ${s.pirateStrength}`,
+    `time pressure ${s.timePressure ?? "standard"}`,
   ].join(" · ");
 }
 
@@ -212,11 +242,11 @@ export const DEFAULT_DIFFICULTY: Difficulty = "commander";
 export type PresetRules = Pick<UniverseSettings, "ore" | "life" | "hostile"> & PeopleSettings;
 
 export const PRESETS: Record<Difficulty, PresetRules> = {
-  ensign: { ore: "plentiful", life: "plentiful", hostile: "none", crewXp: "fast", clanTrust: "fast", reliability: "unwavering", turnover: true, pirates: "rare", pirateStrength: "easy" },
-  lieutenant: { ore: "normal", life: "normal", hostile: "normal", crewXp: "fast", clanTrust: "fast", reliability: "normal", turnover: true, pirates: "rare", pirateStrength: "normal" },
-  commander: { ore: "normal", life: "normal", hostile: "normal", crewXp: "normal", clanTrust: "normal", reliability: "normal", turnover: true, pirates: "normal", pirateStrength: "normal" },
-  captain: { ore: "normal", life: "normal", hostile: "normal", crewXp: "normal", clanTrust: "normal", reliability: "limited", turnover: true, pirates: "frequent", pirateStrength: "normal" },
-  admiral: { ore: "scarce", life: "scarce", hostile: "plentiful", crewXp: "slow", clanTrust: "slow", reliability: "limited", turnover: true, pirates: "frequent", pirateStrength: "hard" },
+  ensign: { ore: "plentiful", life: "plentiful", hostile: "none", crewXp: "fast", clanTrust: "fast", reliability: "unwavering", turnover: true, pirates: "rare", pirateStrength: "easy", timePressure: "off" },
+  lieutenant: { ore: "normal", life: "normal", hostile: "normal", crewXp: "fast", clanTrust: "fast", reliability: "normal", turnover: true, pirates: "rare", pirateStrength: "normal", timePressure: "relaxed" },
+  commander: { ore: "normal", life: "normal", hostile: "normal", crewXp: "normal", clanTrust: "normal", reliability: "normal", turnover: true, pirates: "normal", pirateStrength: "normal", timePressure: "standard" },
+  captain: { ore: "normal", life: "normal", hostile: "normal", crewXp: "normal", clanTrust: "normal", reliability: "limited", turnover: true, pirates: "frequent", pirateStrength: "normal", timePressure: "tight" },
+  admiral: { ore: "scarce", life: "scarce", hostile: "plentiful", crewXp: "slow", clanTrust: "slow", reliability: "limited", turnover: true, pirates: "frequent", pirateStrength: "hard", timePressure: "brutal" },
 };
 
 export const DIFFICULTY_LABELS: Record<Difficulty | "custom", string> = {
@@ -235,13 +265,13 @@ export function applyPreset(d: Difficulty, universe: UniverseSettings): { univer
   const r = PRESETS[d];
   return {
     universe: { ...universe, ore: r.ore, life: r.life, hostile: r.hostile },
-    people: { crewXp: r.crewXp, clanTrust: r.clanTrust, reliability: r.reliability, turnover: r.turnover, pirates: r.pirates, pirateStrength: r.pirateStrength },
+    people: { crewXp: r.crewXp, clanTrust: r.clanTrust, reliability: r.reliability, turnover: r.turnover, pirates: r.pirates, pirateStrength: r.pirateStrength, timePressure: r.timePressure },
   };
 }
 
 /** Which preset these settings are, or "custom" once any one rule differs from every preset. */
 export function difficultyOf(s: Partial<PresetRules>): Difficulty | "custom" {
-  const value = (k: keyof PresetRules) => s[k] ?? (k === "hostile" ? "normal" : undefined);
+  const value = (k: keyof PresetRules) => s[k] ?? (k === "hostile" ? "normal" : k === "timePressure" ? "standard" : undefined);
   return DIFFICULTIES.find((d) => PRESET_KEYS.every((k) => value(k) === PRESETS[d][k])) ?? "custom";
 }
 
@@ -283,6 +313,13 @@ export const SETTING_LABELS = {
     { value: "normal", label: "Normal" },
     { value: "frequent", label: "Frequent" },
   ] as SettingChoice<PirateFrequency>[],
+  timePressure: [
+    { value: "off", label: "Off" },
+    { value: "relaxed", label: "Relaxed" },
+    { value: "standard", label: "Standard" },
+    { value: "tight", label: "Tight" },
+    { value: "brutal", label: "Brutal" },
+  ] as SettingChoice<TimePressure>[],
   pirateStrength: [
     { value: "easy", label: "Easy" },
     { value: "normal", label: "Normal" },

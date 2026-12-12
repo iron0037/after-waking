@@ -15,6 +15,7 @@ import {
   type PeopleSettings,
   type PirateFrequency,
   type PirateStrength,
+  type TimePressure,
   type Reliability,
   type SettingChoice,
   type HostileLife,
@@ -24,11 +25,11 @@ import {
 
 /** What each preset means, in a line (AW-313). */
 const PRESET_HINTS: Record<Difficulty | "custom", string> = {
-  ensign: "A gentle Verge: rich seams and crowded living worlds, no dangerous creatures, few and feeble raiders, a quick-learning and steadfast crew, and clans that warm to you fast.",
-  lieutenant: "The usual Verge with a lighter hand: raiders are rare, and your officers and the clans come around quickly.",
+  ensign: "A gentle Verge: rich seams and crowded living worlds, no dangerous creatures, few and feeble raiders, a quick-learning and steadfast crew, clans that warm to you fast, no clocks, and only friendly aliens.",
+  lieutenant: "The usual Verge with a lighter hand: raiders are rare, your officers and the clans come around quickly, and the clocks run slowly.",
   commander: "The Verge as it was meant to be flown. Every rule at Normal.",
-  captain: "Raiders work the lanes much more often, and your officers won't put up with a poor captain for long.",
-  admiral: "As brutal as it gets: scarce ore and life, hunters everywhere, frequent and tough raiders, a slow-learning crew quick to quit, and clans slow to trust you.",
+  captain: "Raiders work the lanes much more often, your officers won't put up with a poor captain for long, and the clocks run tight.",
+  admiral: "As brutal as it gets: scarce ore and life, hunters everywhere, frequent and tough raiders, a slow-learning crew quick to quit, clans slow to trust you, brutal clocks, and the hostile species more likely than not.",
   custom: "Your own mix of rules. Pick a rank to start again from one of the presets.",
 };
 
@@ -69,6 +70,13 @@ const HINTS = {
     normal: "Raiders work the lanes as usual.",
     frequent: "Raiders find you 70% more often.",
   } as Record<PirateFrequency, string>,
+  timePressure: {
+    off: "No clocks: nothing ends a career on a timer, and crises wait for you.",
+    relaxed: "Clocks run slowly. A hostile species would need about twelve years to find the Intrepid.",
+    standard: "Clocks as the council fears them: about eight years, sooner if you fold hard and close to home.",
+    tight: "Clocks run fast: about five years. Plan your career around them.",
+    brutal: "About three years. Almost no time for anything but the essentials.",
+  } as Record<TimePressure, string>,
   pirateStrength: {
     easy: "Raider hulls, guns and shields 25% weaker; bounties smaller.",
     normal: "Raiders as Helm's patrol reports describe them.",
@@ -224,6 +232,9 @@ export function NewGameSettings({
         </Row>
         <Row label="Pirate difficulty" hint={HINTS.pirateStrength[people.pirateStrength]}>
           <Segmented name="Pirate difficulty" choices={SETTING_LABELS.pirateStrength} value={people.pirateStrength} onPick={p("pirateStrength")} />
+        </Row>
+        <Row label="Time pressure" hint={HINTS.timePressure[people.timePressure ?? "standard"]}>
+          <Segmented name="Time pressure" choices={SETTING_LABELS.timePressure} value={people.timePressure ?? "standard"} onPick={p("timePressure")} />
         </Row>
       </section>
     </div>
