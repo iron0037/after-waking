@@ -114,6 +114,8 @@ describe("stranded without fuel (playtest 4)", () => {
     expect(foldTo(state, world, "s0").ok).toBe(true);
     expect(rescueQuote(state, world)).toBeNull(); // plenty of fuel
     state.ship.fuel = 0.5;
+    // Broke, so no outpost can sell fuel: the Intrepid is the only haven (gen-10 outposts sit within reach, AW-357).
+    state.credits = 0;
     state.helm = { streak: 0, assists: [], rescueCovered: true }; // Helm's free first rescue is used up
     const quote = rescueQuote(state, world)!;
     expect(quote.fuel).toBeGreaterThan(0);

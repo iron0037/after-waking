@@ -16,6 +16,9 @@ export const BEST_LANDING_RATINGS: Ratings = shipStats({
   cargo: {},
 }).ratings;
 
+/** A stock freighter's landing ratings, with no upgrades (where gen-10 outposts settle, AW-357). */
+export const STARTER_LANDING_RATINGS: Ratings = shipStats({ name: "", upgrades: [], fuel: 0, cargo: {} }).ratings;
+
 export type LandingTier = "now" | "gear" | "never";
 
 /** Can a ship with these ratings land here ("now"), could a better-fitted one ("gear"), or can no ship ("never")? */

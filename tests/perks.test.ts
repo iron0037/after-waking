@@ -456,6 +456,8 @@ describe("captain and comms perks", () => {
     const a = newGame({ seed: 42 });
     expect(fold(a, world, "s0").ok).toBe(true);
     a.ship.fuel = 0.5;
+    // Broke, so no outpost can sell fuel: the Intrepid is the only haven (gen-10 outposts sit within reach, AW-357).
+    a.credits = 0;
     const b = structuredClone(a);
     grant(b, "distress-net");
     const qa = rescueQuote(a, world)!;

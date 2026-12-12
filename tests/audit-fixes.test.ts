@@ -71,10 +71,11 @@ describe("stowing the rover reports samples too (AW-353)", () => {
 
 describe("a haven has to be somewhere the ship can land (AW-354)", () => {
   it("an outpost on a world too hot for the hull doesn't count, so the rescue call stays open", () => {
-    // Find an outpost the starter ship can't set down at.
+    // Find an outpost the starter ship can't set down at (in a gen-9 galaxy: gen 10 doesn't build them, AW-357).
     for (let seed = 1; seed <= 20; seed++) {
       const s = newGame({ seed });
-      const w = new World(s.seed, s.worldGen);
+      s.worldGen = 9;
+      const w = new World(s.seed, 9);
       const o = outposts(w).find((x) => x.clan !== "freebooters" && !landingAccess(w.body(x.bodyId).body, effectiveStats(s).ratings).ok);
       if (!o) continue;
       s.location = { kind: "space", systemId: o.systemId, pos: { x: 0, y: 0 }, orbiting: o.bodyId };

@@ -57,6 +57,8 @@ describe("Helm's Small Operators' Fund", () => {
     const state = newGame({ seed: 42 });
     expect(fold(state, world, "s0").ok).toBe(true);
     state.ship.fuel = 0.5;
+    // Broke, so no outpost can sell fuel: the Intrepid is the only haven (gen-10 outposts sit within reach, AW-357).
+    state.credits = 0;
     const note = state.loan.balance;
     const r = callForRescue(state, world);
     expect(r.ok && r.value.cost).toBe(0);

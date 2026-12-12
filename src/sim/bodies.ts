@@ -126,9 +126,11 @@ interface Ctx {
  * seas (AW-189). 4: thick-air moons (AW-190). 5: continents on terrestrial worlds (AW-210). 6: a bigger pool of
  * star names (AW-223). 7: the home stars picked over, about two seams a region (AW-227). 8: latitude climate on
  * terrestrial and ocean worlds: ice caps and desert belts, with life to match (AW-265). 9: song moss is sure to grow
- * somewhere: on the nearest temperate living world beyond the charted stars (AW-338).
+ * somewhere: on the nearest temperate living world beyond the charted stars (AW-338). 10: outposts settle within reach
+ * of a new captain: charted stars within 10 ly, on worlds a stock freighter can land on, and the Lyceum watches the
+ * Meadow (AW-357).
  */
-export const WORLD_GEN_LATEST = 9;
+export const WORLD_GEN_LATEST = 10;
 
 /** Generation 7 (AW-227): share of seams worked out in the home systems (was 0.2) and the other charted stars (unchanged). */
 export const HOME_SCOUTED = 0.62;

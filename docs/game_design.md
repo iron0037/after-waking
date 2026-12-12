@@ -600,15 +600,20 @@ Small, permanent establishments, from about 40 people to a few hundred. Not citi
 
 | Clan | Outpost | Placed |
 |---|---|---|
-| Lyceum | Research station | A living world, preferring rare life |
+| Lyceum | Research station | The Meadow's system (on the Meadow about one time in five), otherwise a living world |
 | Freebooters | Pirate's den | Isolated: uncharted, far from the Intrepid |
 | Diggers | Refinery | The richest ore world they can find |
 | Exchange | Trading post | A busy charted star with easy landing |
-| Covenant | Telescope array | Remote, airless and quiet, toward the edge |
+| Covenant | Telescope array | Airless and quiet, away from the raiders, toward the edge of near space |
 | Midshipmen | Drydock | A charted system on the main routes |
 | Helm | Patrol station | The charted system worst hit by raiders, where it cuts raids |
 
-- **Where:** on planet surfaces, one per region. Several can share a system or a world. An outpost may sit on a world the starting ship can't land on. Orbital and deep-space outposts come later (AW-238).
+- **Where:** on planet surfaces, one per region. Several can share a system or a world. Orbital and deep-space outposts come later (AW-238).
+- **Within a new captain's reach (AW-357, world gen 10) [DECIDED 2026-12-12]:** placement strongly favors charted stars within
+  10 ly, on worlds a stock freighter can land on with no upgrades. Every clan but the Freebooters keeps to the charted (or home)
+  stars; beyond 10 ly scores ×0.12 and a world needing upgrades ×0.08. The den stays hidden (uncharted, 10–22 ly) but also
+  wants a pad any freighter can use. Over 200 galaxies every non-den outpost met all three, and with the default 3 outposts the
+  Meadow's system had one in 64% of galaxies. Careers on older world generations keep their outposts where they were.
 - **How many:** a new-game universe setting, 0–7, default 3. The seed picks which clans. Careers already under way get the default 3; nothing already generated changes.
 - **On the charts:** every outpost is known from the start except the pirate's den. You find the den by visiting its system, or the Freebooters tell you once you're Friendly.
 - **Getting in:** land in the outpost's region. The ship sets down on its pad and the Outpost panel opens; no rover is needed. From orbit it shows on the region chart.
@@ -630,6 +635,7 @@ Small, permanent establishments, from about 40 people to a few hundred. Not citi
   - **Placement** (`src/sim/outposts.ts`):
     - Each clan scores every surface world for appeal, times 0.6 if the star already has an outpost, times 0.4 beyond 15 atm or 2.2 g, times seeded jitter.
     - Only worlds the best-fitted ship could land on count (a Bulker with struts, pressure hulls, cryo, corrosion and radiation shielding).
+    - From world gen 10 the scores are `appeal10`: the reach rules above on top of each clan's own taste.
     - The pad is the region's landing tile; the buildings stand three hexes east.
   - **Services** (`src/sim/outpostservices.ts`):
     - Fuel ×1.5.
