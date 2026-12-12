@@ -1,9 +1,9 @@
-/** Volume sliders and a mute (AW-31): on the title screen's Options and behind the top bar's Sound button. */
-import { useEffect, useRef, useState } from "preact/hooks";
+/** Volume sliders and a mute (AW-31): on the title screen's Options and in the top bar's Menu. */
+import { useEffect, useState } from "preact/hooks";
 import { audio, type AudioSettings } from "./audio/engine";
 import "./sound.css";
 
-function useAudioSettings(): AudioSettings {
+export function useAudioSettings(): AudioSettings {
   const [s, setS] = useState(audio.get());
   useEffect(() => audio.subscribe(() => setS(audio.get())), []);
   return s;
@@ -45,36 +45,3 @@ export function SoundSettings() {
 }
 
 /** The top bar's Sound button: mute at a glance, the sliders in a drop-down. */
-export function SoundButton() {
-  const s = useAudioSettings();
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  // The top bar scrolls sideways on narrow windows, which clips anything hanging below it (AW-292): the menu
-  // is placed against the window instead, under the button.
-  const [at, setAt] = useState<{ top: number; right: number } | null>(null);
-  const toggle = () => {
-    const r = box.current?.getBoundingClientRect();
-    if (r) setAt({ top: r.bottom + 6, right: Math.max(8, window.innerWidth - r.right) });
-    setOpen(!open);
-  };
-  useEffect(() => {
-    if (!open) return;
-    const away = (ev: MouseEvent) => {
-      if (!box.current?.contains(ev.target as Node)) setOpen(false);
-    };
-    window.addEventListener("mousedown", away);
-    return () => window.removeEventListener("mousedown", away);
-  }, [open]);
-  return (
-    <div class="sound-button" ref={box}>
-      <button class="btn" onClick={toggle} title="Sound: volumes and mute" aria-expanded={open}>
-        {s.muted ? "Sound off" : "Sound"}
-      </button>
-      {open && (
-        <div class="sound-pop panel" style={at ? { top: `${at.top}px`, right: `${at.right}px` } : undefined}>
-          <SoundSettings />
-        </div>
-      )}
-    </div>
-  );
-}

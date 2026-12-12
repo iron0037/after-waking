@@ -29,9 +29,19 @@
   position: relative;
 }
 .sound-pop {
-  /* Fixed, not absolute: the top bar's sideways scroll would clip it (AW-292). Placed by SoundButton. */
+  /* Fixed, not absolute: the top bar's sideways scroll would clip it (AW-292). Placed by the top bar's Menu. */
   position: fixed;
   z-index: 200;
   padding: 12px 14px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.top-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 240px;
+}
+.top-menu > .btn {
+  text-align: left;
 }

@@ -1486,7 +1486,7 @@ export function collectSample(state: GameState, world: World, key: SiteKey): Res
 }
 
 /** Drive-free: the rover must already be at (or next to) the ship. Unloads, recharges, stows. */
-export function stowRover(state: GameState, world: World): Result<{ unloaded: number; jettisoned: number }> {
+export function stowRover(state: GameState, world: World): Result<Unloading> {
   const ctx = surfaceCtx(state, world);
   if (!ctx.ok) return ctx;
   const { rover } = ctx.value;
@@ -1498,14 +1498,34 @@ export function stowRover(state: GameState, world: World): Result<{ unloaded: nu
   return ok(unloadAll(state));
 }
 
+/** What stowing the vehicles moved: tonnes of cargo, and living samples into the racks (AW-353). */
+export interface Unloading {
+  unloaded: number;
+  jettisoned: number;
+  samples: number;
+  samplesReleased: number;
+}
+
+/** The captain's line for a stowing: ore and samples both, or that there was nothing aboard (AW-353). */
+export function unloadingText(u: Unloading): string {
+  const parts: string[] = [];
+  if (u.unloaded >= 0.05) parts.push(`${u.unloaded.toFixed(1)} t into the hold`);
+  if (u.samples > 0) parts.push(`${u.samples} sample${u.samples === 1 ? "" : "s"} into the racks`);
+  let text = parts.length ? `Unloaded ${parts.join(" and ")}.` : "Vehicle stowed. It carried nothing back.";
+  if (u.jettisoned > 0.05) text += ` ${u.jettisoned.toFixed(1)} t left behind: hold full.`;
+  if (u.samplesReleased > 0) text += ` ${u.samplesReleased} sample${u.samplesReleased === 1 ? "" : "s"} released: the racks are full.`;
+  return text;
+}
+
 /** Unload, stow and plug in every vehicle that's out (the boat and the rover on its deck, or the rover). */
-function unloadAll(state: GameState): { unloaded: number; jettisoned: number } {
+function unloadAll(state: GameState): Unloading {
   const loc = state.location as Extract<GameState["location"], { kind: "surface" }>;
   const vehicles = [loc.rover, loc.roverAboard, loc.parkedBoat].filter((v): v is RoverState => !!v);
   const capacity = effectiveStats(state).cargoCapacityT;
   let unloaded = 0;
   let jettisoned = 0;
   let lostSamples = 0;
+  let samples = 0;
   state.ship.specimens ??= {};
   for (const v of vehicles) {
     for (const [id, tonnes] of Object.entries(v.cargo) as [CommodityId, number][]) {
@@ -1517,7 +1537,8 @@ function unloadAll(state: GameState): { unloaded: number; jettisoned: number } {
       const room = shipSpecimenSlots(state) - specimenCount(state.ship.specimens);
       const moved = Math.min(room, n);
       if (moved > 0) state.ship.specimens[key] = (state.ship.specimens[key] ?? 0) + moved;
-      lostSamples += n - moved;
+      samples += Math.max(0, moved);
+      lostSamples += n - Math.max(0, moved);
     }
     if (vehicleOf(v) === "boat") state.ship.boatEnergy = v.energy;
     else state.ship.roverEnergy = v.energy;
@@ -1528,7 +1549,7 @@ function unloadAll(state: GameState): { unloaded: number; jettisoned: number } {
   loc.roverAboard = undefined;
   loc.parkedBoat = undefined;
   if (jettisoned > 0.05) log(state, "warning", `The hold is full. ${jettisoned.toFixed(1)} t of ore left on the ground.`);
-  return { unloaded, jettisoned };
+  return { unloaded, jettisoned, samples, samplesReleased: lostSamples };
 }
 
 /** Move the vehicle's living samples into the ship's racks (as far as they'll go). Returns how many moved. */

@@ -1,11 +1,13 @@
 /** AW-295: fuel to the nearest place to refuel: a friendly outpost counts, and a damaged drive's thirst is priced in. */
 import { describe, expect, it } from "vitest";
-import { fuelToGetHome, fuelToIntrepid, foldPlan, havens, nearestHaven, newGame, outposts, rescueQuote, World, type GameState } from "../src/sim";
+import { effectiveStats, fuelToGetHome, landingAccess, fuelToIntrepid, foldPlan, havens, nearestHaven, newGame, outposts, rescueQuote, World, type GameState } from "../src/sim";
 
 const SEED = 42;
 const world = new World(SEED);
-// An outpost not run by the Freebooters (their dens only clear captains they know).
-const outpost = outposts(world).find((o) => o.clan !== "freebooters")!;
+// An outpost not run by the Freebooters (their dens only clear captains they know), on a world the starter ship can
+// land on (AW-354: a pad it can't reach is no haven).
+const starter = effectiveStats(newGame({ seed: SEED })).ratings;
+const outpost = outposts(world).find((o) => o.clan !== "freebooters" && landingAccess(world.body(o.bodyId).body, starter).ok)!;
 
 /** Parked in orbit of the outpost's world, with money to spare. */
 function besideOutpost(): GameState {

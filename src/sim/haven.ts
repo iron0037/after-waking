@@ -15,6 +15,7 @@ import { outpostBuyRate, outpostFuelPrice } from "./outpostservices";
 import { sellPrice } from "./economy";
 import type { CommodityId } from "../data/commodities";
 import { effectiveStats } from "./perks";
+import { landingAccess } from "./environment";
 import { clanRefuses } from "./reputation";
 import { shipMassT } from "./ship";
 import type { GameState } from "./state";
@@ -99,7 +100,8 @@ function holdValueAt(state: GameState, o: Outpost): number {
 
 /**
  * Where this ship can still refuel, cheapest first: the Intrepid, and every known outpost that will deal with the
- * captain, where they can buy at least HAVEN_FUEL_UNITS of fuel. Outposts beyond one fold are left out.
+ * captain, where they can buy at least HAVEN_FUEL_UNITS of fuel. Outposts beyond one fold, and outposts on worlds
+ * this ship can't land on (too hot, too heavy, AW-354), are left out.
  */
 export function havens(state: GameState, world: World): Haven[] {
   const out: Haven[] = [{ kind: "intrepid", name: "the Intrepid", fuel: fuelToIntrepid(state, world) }];
@@ -107,6 +109,9 @@ export function havens(state: GameState, world: World): Haven[] {
     if (clanRefuses(state, o.clan)) continue;
     // A pirate's den may wave the ship off: only a haven for a captain it reliably clears.
     if (o.clan === "freebooters" && denClearanceChance(state) < 0.8) continue;
+    // A pad the ship can't set down on is no haven (AW-354), unless the ship is already down on that world.
+    const landed = state.location.kind === "surface" && state.location.bodyId === o.bodyId;
+    if (!landed && !landingAccess(world.body(o.bodyId).body, effectiveStats(state).ratings).ok) continue;
     const fuel = fuelToOutpost(state, world, o);
     if (fuel === null) continue;
     // A haven if the captain can buy a working amount of fuel there (AW-305): with credits, plus what the outpost pays

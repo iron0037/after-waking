@@ -8,7 +8,7 @@
  */
 import { COMMODITIES, type CommodityId } from "../data/commodities";
 import { CLAN_NAMES, type ClanId } from "../data/ship";
-import { type Contract, HAULAGE_PER_T, worldFor } from "./contracts";
+import { type Contract, HAULAGE_PER_T, nextContractSerial, worldFor } from "./contracts";
 import { fail, ok, type Result } from "./result";
 import { landingAccess } from "./environment";
 import { distanceLy } from "./galaxy";
@@ -223,8 +223,8 @@ export function refreshOutpostBoard(state: GameState, world: World, o: Outpost):
   );
   for (let i = 0; i < BOARD_SIZE; i++) {
     // A den varies its board (AW-297): a few tries for a kind of job it hasn't posted this visit.
-    let job = outpostJob(state, world, o, rng, state.contracts.length + 1);
-    for (let tries = 0; o.clan === "freebooters" && job && posted.has(job.kind) && tries < 4; tries++) job = outpostJob(state, world, o, rng, state.contracts.length + 1);
+    let job = outpostJob(state, world, o, rng, nextContractSerial(state));
+    for (let tries = 0; o.clan === "freebooters" && job && posted.has(job.kind) && tries < 4; tries++) job = outpostJob(state, world, o, rng, nextContractSerial(state));
     if (job) {
       posted.add(job.kind);
       state.contracts.push(job);

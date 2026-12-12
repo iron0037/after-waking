@@ -197,6 +197,37 @@ const DELIVERY_FLAVOR: Record<ClanId, string> = {
   freebooters: "Someone wants this delivered quietly. The pay is good.",
 };
 
+/**
+ * A fresh serial for a contract's id (AW-350). Counting the contract list repeated ids once stale offers were
+ * dropped, and two boards could hold the same job id. A save without the counter starts above every id it has.
+ */
+export function nextContractSerial(state: GameState): number {
+  if (state.contractSerial === undefined) {
+    const used = (state.contracts ?? []).map((c) => Number(/(\d+)$/.exec(c.id)?.[1] ?? 0));
+    state.contractSerial = Math.max(state.contracts?.length ?? 0, ...used);
+  }
+  return ++state.contractSerial;
+}
+
+/**
+ * Saves made before AW-350 can hold two contracts with one id. Give the later copy a new one, or the offered copy if
+ * only one of them is still an offer (nothing else points at an offer).
+ */
+export function dedupeContractIds(state: GameState): void {
+  const seen = new Map<string, Contract>();
+  for (const c of state.contracts ?? []) {
+    const first = seen.get(c.id);
+    if (!first) {
+      seen.set(c.id, c);
+      continue;
+    }
+    const rename = first.status === "offered" && c.status !== "offered" ? first : c;
+    if (rename === first) seen.set(c.id, c);
+    rename.id = `${rename.id.replace(/-?\d+$/, "")}-${nextContractSerial(state)}`;
+    seen.set(rename.id, rename);
+  }
+}
+
 export function deliveryContract(rng: Rng, now: number, serial: number): Contract {
   const [commodity, clan] = rng.weighted(DEMAND.map(([c, clanId, w]) => [[c, clanId] as const, w] as const));
   const price = COMMODITIES[commodity].basePrice;
@@ -402,7 +433,7 @@ export function tickContracts(state: GameState): void {
     const rng = new Rng(state.rngState);
     const offered = state.contracts.filter((c) => c.status === "offered" && !c.postedAt).length;
     if (offered < 4) {
-      const serial = state.contracts.length + 1;
+      const serial = nextContractSerial(state);
       const job = deliveryContract(rng, state.time, serial);
       // A hostile clan won't post work for you (AW-22).
       if (!clanRefuses(state, job.clan)) state.contracts.push(job);
@@ -410,24 +441,24 @@ export function tickContracts(state: GameState): void {
     // Helm's standing survey work: one on the board at all times, so there's always a way to earn.
     const hasSurvey = state.contracts.some((c) => c.kind === "survey" && !c.starter && !c.obligation && (c.status === "offered" || c.status === "active"));
     if (!hasSurvey) {
-      const survey = standingSurvey(state, rng, state.contracts.length + 1);
+      const survey = standingSurvey(state, rng, nextContractSerial(state));
       if (survey && !clanRefuses(state, survey.clan)) state.contracts.push(survey);
     }
     // Passenger runs to the clans' outposts (AW-23): one on the board at a time.
     const hasPassengers = state.contracts.some((c) => c.kind === "passengers" && (c.status === "offered" || c.status === "active"));
     if (!hasPassengers && rng.chance(0.5)) {
-      const job = passengerJob(state, worldFor(state.seed, state.worldGen ?? 1), rng, state.contracts.length + 1);
+      const job = passengerJob(state, worldFor(state.seed, state.worldGen ?? 1), rng, nextContractSerial(state));
       if (job && !clanRefuses(state, job.clan)) state.contracts.push(job);
     }
     // The Lyceum's specimen work (AW-242): one job at a time, and only one it knows can be done.
     const hasSpecimenJob = state.contracts.some((c) => c.kind === "specimens" && !c.starter && (c.status === "offered" || c.status === "active"));
     if (!hasSpecimenJob && !clanRefuses(state, "lyceum") && rng.chance(0.6)) {
-      const job = specimenJob(state, worldFor(state.seed, state.worldGen ?? 1), rng, state.contracts.length + 1);
+      const job = specimenJob(state, worldFor(state.seed, state.worldGen ?? 1), rng, nextContractSerial(state));
       if (job) state.contracts.push(job);
     }
     // Preferred Captain (comms): now and then a clan offers private work, bigger and better paid.
     if (hasPerk(state, "preferred-captain") && rng.chance(0.5) && !state.contracts.some((c) => c.status === "offered" && c.exclusive)) {
-      state.contracts.push(exclusiveContract(rng, state.contracts.length + 1));
+      state.contracts.push(exclusiveContract(rng, nextContractSerial(state)));
     }
     state.nextContractAt += rng.range(30, 60) * DAY;
     state.rngState = rng.state;
@@ -439,7 +470,7 @@ export function tickContracts(state: GameState): void {
     );
     if (!probeWork) {
       const rng = new Rng(state.rngState);
-      const job = rng.chance(0.5) ? probeSurveyContract(state, rng, state.contracts.length + 1) : gasDeliveryContract(rng, state.contracts.length + 1);
+      const job = rng.chance(0.5) ? probeSurveyContract(state, rng, nextContractSerial(state)) : gasDeliveryContract(rng, nextContractSerial(state));
       if (job && !clanRefuses(state, job.clan)) state.contracts.push(job);
       state.rngState = rng.state;
     }

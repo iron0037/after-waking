@@ -422,7 +422,7 @@ export function StarMap({ session }: { session: GameSession }) {
   // H = home: center on the ship (the same as the button). A ref so the listener always sees the current position.
   const centerRef = useRef(centerOnShip);
   centerRef.current = centerOnShip;
-  // L = look inside the picked star (AW-346), if anything is known of it.
+  // V = view inside the picked star (AW-346), if anything is known of it. Not L: that's the Clans window everywhere (AW-355).
   const peekRef = useRef<() => void>(() => undefined);
   /** While a system is open for a look, its own keys (Esc, H) are its, and the chart keeps its pick. */
   const peekOpenRef = useRef(false);
@@ -438,7 +438,7 @@ export function StarMap({ session }: { session: GameSession }) {
         setDeepPoint(null);
       } else if ((ev.key === "h" || ev.key === "H") && !session.state.encounter && !session.encounterDebrief) {
         centerRef.current();
-      } else if (ev.key === "l" || ev.key === "L") {
+      } else if (ev.key === "v" || ev.key === "V") {
         peekRef.current();
       }
     };
@@ -1231,7 +1231,7 @@ export function StarMap({ session }: { session: GameSession }) {
                       id: "peek",
                       icon: "survey" as const,
                       label: `Look inside ${target.name}`,
-                      hotkey: "L",
+                      hotkey: "V",
                       detail: "Open the system to see its worlds and what you know of them. Nothing changes; come back with Back to star map.",
                       blocked: known(target) ? null : "Uncharted: no survey data yet.",
                       onClick: () => setPeek(target.id),
@@ -1490,7 +1490,7 @@ export function StarMap({ session }: { session: GameSession }) {
           >
             {known(target) ? (
               <>
-                <button class="btn small sm-peek" onClick={() => setPeek(target.id)} title="Open the system for a closer look (L)">
+                <button class="btn small sm-peek" onClick={() => setPeek(target.id)} title="Open the system for a closer look (V)">
                   Look inside ▸
                 </button>
                 <LandableSummary session={session} systemId={target.id} />

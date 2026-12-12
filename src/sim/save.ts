@@ -1,7 +1,7 @@
 import { FLORA_BY_NAME } from "../data/catalog";
 import { noticeFind } from "./covenant";
 /** Save files are the GameState as JSON. The universe regenerates from the seed. */
-import { gasDeliveryReward } from "./contracts";
+import { dedupeContractIds, gasDeliveryReward } from "./contracts";
 import { COMMODITY_IDS } from "../data/commodities";
 import { ensureCrew } from "./crew";
 import { LEGACY_PEOPLE } from "./settings";
@@ -27,6 +27,8 @@ export function deserialize(json: string): GameState {
   data.payrollOwed ??= 0;
   data.contracts ??= [];
   data.nextContractAt ??= data.time;
+  // Two boards could hand out the same job id (AW-350).
+  dedupeContractIds(data);
   data.catalogedSpecies ??= [];
   // Older saves kept the species bonus per world ("bodyId|species"); it's per species now.
   data.catalogedSpecies = [...new Set(data.catalogedSpecies.map((k) => k.split("|")[1] ?? k))];

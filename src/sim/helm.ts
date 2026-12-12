@@ -11,7 +11,7 @@ import { changeRep } from "./reputation";
 import { clanMods } from "./clan";
 import { COMMODITY_IDS } from "../data/commodities";
 import type { Contract } from "./contracts";
-import { standingSurvey } from "./contracts";
+import { nextContractSerial, standingSurvey } from "./contracts";
 import { dailyWages } from "./crew";
 import { sellPrice } from "./economy";
 import { effectiveStats } from "./perks";
@@ -167,11 +167,12 @@ export function helmCoversRescue(state: GameState): boolean {
 
 /** Sign the captain up for a Helm survey, paid only its costs: the price of the help. */
 function assignObligation(state: GameState): Contract | null {
-  const job = withRng(state, (rng: Rng) => standingSurvey(state, rng, state.contracts.length + 1));
+  const serial = nextContractSerial(state);
+  const job = withRng(state, (rng: Rng) => standingSurvey(state, rng, serial));
   if (!job) return null;
   const obligation: Contract = {
     ...job,
-    id: `helm-ask-${state.contracts.length + 1}`,
+    id: `helm-ask-${serial}`,
     title: job.title.replace("Helm:", "Helm asks:"),
     text: `${job.text} This is the survey Helm asked for in return for its help; it pays only the costs.`,
     reward: Math.round((job.reward - 2_000) / 1.5 / 50) * 50,

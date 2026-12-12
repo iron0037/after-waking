@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState } from "preact/hooks";
 import { answerCovenant, covenantInvitation } from "../sim";
-import { useSession, type GameSession } from "./session";
+import { useSession, type GameSession, type StoryCard } from "./session";
 import "./dialogs.css";
 
 /** A pending yes/no question, raised with `session.confirm(...)`; with `input`, it asks for a line of text too (AW-340). */
@@ -73,7 +73,8 @@ export function ConfirmDialog({ session }: { session: GameSession }) {
 }
 
 /** A story path moved on (AW-322): what was learned, and where it points now. */
-export function StoryCardPopup({ session, onJournal }: { session: GameSession; onJournal: () => void }) {
+/** "Open the journal" gets the card itself: closing the card first cleared it before the app could read its path (AW-356). */
+export function StoryCardPopup({ session, onJournal }: { session: GameSession; onJournal: (card: StoryCard) => void }) {
   useSession(session);
   const card = session.storyCard;
   if (!card || session.busy) return null;
@@ -94,7 +95,7 @@ export function StoryCardPopup({ session, onJournal }: { session: GameSession; o
             class="btn"
             onClick={() => {
               session.closeStoryCard();
-              onJournal();
+              onJournal(card);
             }}
           >
             Open the journal

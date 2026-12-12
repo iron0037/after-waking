@@ -1,4 +1,6 @@
-import { SoundButton } from "./SoundSettings";
+import { useEffect, useRef, useState } from "preact/hooks";
+import type { ComponentChildren } from "preact";
+import { SoundSettings, useAudioSettings } from "./SoundSettings";
 import { activeRegion, ageAt, captainTitle, compendiumTotals, criticalPatient, crewAlerts, crewFreePoints, dist, effectiveStats, formatDate, formatDuration, INTREPID_POS, isOutlaw, siteHere, type GameState, type World } from "../sim";
 import { STATION_INFO } from "../data/crew";
 import { cargoSummary, cr, pct } from "./format";
@@ -46,7 +48,9 @@ export function TopBar({
       </div>
       <div class="tb-block">
         <div class="tb-label">Location</div>
-        <div class="tb-value">{locationLabel(state, world)}</div>
+        <div class="tb-value tb-location" title={locationLabel(state, world)}>
+          {locationLabel(state, world)}
+        </div>
       </div>
       <div class="tb-block">
         <div class="tb-label">Credits</div>
@@ -60,8 +64,9 @@ export function TopBar({
           <span style={{ width: `${pct(state.ship.fuel, stats.fuelCapacity)}%` }} />
         </div>
       </div>
-      <button class="tb-block tb-click" onClick={onShip} title="Ship status: hold, specimens, vehicles (I)">
-        <div class="tb-label">Hold</div>
+      {/* The ship window's button (AW-352): the hold readout opens it. */}
+      <button class="tb-block tb-click" onClick={onShip} title="Ship status: hold, specimens, vehicles, damage (I)">
+        <div class="tb-label">Ship · hold ▸</div>
         <div class="tb-value">{cargoSummary(state.ship.cargo, stats.cargoCapacityT)}</div>
       </button>
       <div class="tb-block">
@@ -82,15 +87,19 @@ export function TopBar({
           <div class="tb-value danger">Outlaw</div>
         </div>
       )}
+      {session.saveError !== null && (
+        <div
+          class="tb-block"
+          role="alert"
+          title={`Autosave failed: ${session.saveError}\n${session.lastSaved ? `Last saved ${agoText(session.lastSaved.wall)} (game date ${formatDate(session.lastSaved.time)}).` : "Nothing has been saved since the game was loaded."}\nProgress since then will be lost if you leave.`}
+        >
+          <div class="tb-label">Autosave</div>
+          <div class="tb-value danger">Not saved</div>
+        </div>
+      )}
       <div class="tb-spacer" />
-      <button class="btn" onClick={onShip} title="Ship status: hold, specimens, vehicles, damage (I)">
-        Ship
-      </button>
       <button class="btn" onClick={onContracts} title="Contracts (K)">
         Contracts ({activeContracts})
-      </button>
-      <button class="btn" onClick={onClans} title="Clans: how each clan rates you (L)">
-        Clans
       </button>
       <button class="btn" onClick={onCrew} title="Crew (O)">
         Crew
@@ -105,16 +114,26 @@ export function TopBar({
           </span>
         )}
       </button>
-      <button class="btn" onClick={onCompendium} title="Compendium (B)">
-        Compendium {compendiumTotals(state).all.found}/{compendiumTotals(state).all.total}
-      </button>
       <button class="btn" onClick={onJournal} title="Journal (J)">
         Journal
       </button>
-      <SoundButton />
-      <button class="btn" onClick={onQuit} title="Return to title (progress is autosaved)">
-        Title
-      </button>
+      {/* The rest share a menu, so the bar fits a 1280-pixel window (AW-352). */}
+      <TopMenu>
+        {(close) => (
+          <>
+            <button class="btn" onClick={() => (close(), onClans())} title="How each clan rates you (L)">
+              Clans <span class="muted small">L</span>
+            </button>
+            <button class="btn" onClick={() => (close(), onCompendium())} title="Compendium (B)">
+              Compendium {compendiumTotals(state).all.found}/{compendiumTotals(state).all.total} <span class="muted small">B</span>
+            </button>
+            <SoundSettings />
+            <button class="btn" onClick={() => (close(), onQuit())} title={session.saveError ? "Return to title: the last autosave failed" : "Return to title (progress is autosaved)"}>
+              Title screen
+            </button>
+          </>
+        )}
+      </TopMenu>
     </header>
   );
 }
@@ -130,4 +149,49 @@ function locationLabel(state: GameState, world: World): string {
   if (loc.kind === "surface") return `${world.body(loc.bodyId).body.name}, region ${activeRegion(state, world) + 1}`;
   if (loc.orbiting) return `Orbiting ${world.body(loc.orbiting).body.name}`;
   return `${sys.name} system`;
+}
+
+/** "Menu": the top bar's less-used controls in a drop-down, placed against the window like the sound menu was (AW-292). */
+function TopMenu({ children }: { children: (close: () => void) => ComponentChildren }) {
+  const s = useAudioSettings();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState<{ top: number; right: number } | null>(null);
+  const toggle = () => {
+    const r = box.current?.getBoundingClientRect();
+    if (r) setAt({ top: r.bottom + 6, right: Math.max(8, window.innerWidth - r.right) });
+    setOpen(!open);
+  };
+  useEffect(() => {
+    if (!open) return;
+    const away = (ev: MouseEvent) => {
+      if (!box.current?.contains(ev.target as Node)) setOpen(false);
+    };
+    const esc = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("mousedown", away);
+    window.addEventListener("keydown", esc);
+    return () => {
+      window.removeEventListener("mousedown", away);
+      window.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  return (
+    <div class="sound-button" ref={box}>
+      <button class="btn" onClick={toggle} title="Clans, Compendium, sound, and the title screen" aria-expanded={open} aria-haspopup="menu">
+        Menu{s.muted ? " (muted)" : ""} ▾
+      </button>
+      {open && (
+        <div class="sound-pop panel top-menu" style={at ? { top: `${at.top}px`, right: `${at.right}px` } : undefined}>
+          {children(() => setOpen(false))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function agoText(wall: number): string {
+  const min = Math.round((Date.now() - wall) / 60_000);
+  return min < 1 ? "under a minute ago" : min === 1 ? "a minute ago" : min < 120 ? `${min} minutes ago` : `${Math.round(min / 60)} hours ago`;
 }

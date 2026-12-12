@@ -248,6 +248,8 @@ export interface GameState {
   contracts: Contract[];
   /** When the job board next gets a new posting. */
   nextContractAt: number;
+  /** The last serial handed to a contract's id (AW-350); ids never repeat, even after stale offers are dropped. */
+  contractSerial?: number;
   /** Species (by name) already sold to the Lyceum; the first sale of each species pays a bonus. */
   catalogedSpecies: string[];
   /** Everything ever found, keyed "mineral:copper", "gem:plicite-geode", "flora:glass-reed". */

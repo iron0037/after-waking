@@ -127,6 +127,7 @@ import {
   contractSpecimens,
   step,
   stowRover,
+  unloadingText,
   surfaceDeposit,
   surfaceFlora,
   Terrain,
@@ -1199,8 +1200,7 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
     setSelectedKey(null);
     setFloraKey(null);
     setHexSelRaw(null);
-    const { unloaded, jettisoned } = r.value;
-    session.notify(`Unloaded ${tonnes(unloaded)} into the hold.${jettisoned > 0.05 ? ` ${tonnes(jettisoned)} left behind: hold full.` : ""}`);
+    session.notify(unloadingText(r.value));
   };
 
   const doRecharge = (): void => {

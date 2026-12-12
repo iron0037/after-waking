@@ -118,8 +118,15 @@ export interface StoryCard {
   next: string | null;
 }
 
+/** What's in the save slot (AW-351): nothing, a game, or a save that can't be read (which isn't the same as empty). */
+export type SaveSlot = { kind: "empty" } | { kind: "ok"; session: GameSession } | { kind: "broken"; reason: string; raw: string };
+
 export class GameSession {
   view: View;
+  /** Why the last autosave failed (AW-351), or null while saving works. */
+  saveError: string | null = null;
+  /** When the last autosave went through: the wall clock (ms) and the game clock. */
+  lastSaved: { wall: number; time: number } | null = null;
   notices: Notice[] = [];
   timelapse: TimeLapse | null = null;
   /** Set while an animation (flight, rover drive) is playing; input should be ignored. */
@@ -168,11 +175,23 @@ export class GameSession {
   }
 
   static load(): GameSession | null {
+    const slot = GameSession.slot();
+    return slot.kind === "ok" ? slot.session : null;
+  }
+
+  /** The save slot, telling an unreadable save apart from an empty slot (AW-351). */
+  static slot(): SaveSlot {
+    let json: string | null;
     try {
-      const json = localStorage.getItem(SAVE_KEY);
-      return json ? new GameSession(deserialize(json)) : null;
-    } catch {
-      return null;
+      json = localStorage.getItem(SAVE_KEY);
+    } catch (e) {
+      return { kind: "broken", reason: `Browser storage can't be read (${errorText(e)}).`, raw: "" };
+    }
+    if (!json) return { kind: "empty" };
+    try {
+      return { kind: "ok", session: new GameSession(deserialize(json)) };
+    } catch (e) {
+      return { kind: "broken", reason: errorText(e), raw: json };
     }
   }
 
@@ -393,12 +412,22 @@ export class GameSession {
     }, Math.min(12_000, (kind === "error" ? 6000 : kind === "covenant" ? 5000 : 3500) + text.length * 40)); // long reports stay up longer
   }
 
-  save(): void {
+  /** Autosave. A failure is shown once, and stays marked in the top bar until a save goes through (AW-351). */
+  save(): boolean {
     try {
       localStorage.setItem(SAVE_KEY, serialize(this.state));
-    } catch {
-      /* storage unavailable: the game still runs, it just can't be resumed */
+    } catch (e) {
+      const first = this.saveError === null;
+      this.saveError = errorText(e);
+      if (first) this.notify(`Autosave failed: ${this.saveError} Progress since the last save will be lost if you leave.`, "error");
+      return false;
     }
+    if (this.saveError !== null) {
+      this.saveError = null;
+      this.notify("Autosave is working again.", "info");
+    }
+    this.lastSaved = { wall: Date.now(), time: this.state.time };
+    return true;
   }
 
   /** A screen starts showing something the Archive explains. Pair with dropTopic (see useArchiveTopic). */
@@ -461,4 +490,13 @@ export function useSession(session: GameSession): GameSession {
   const [, bump] = useReducer((n: number, _: void) => n + 1, 0);
   useEffect(() => session.subscribe(() => bump()), [session]);
   return session;
+}
+
+/** A thrown value as a sentence: browser storage throws DOMExceptions ("QuotaExceededError"), saves throw Errors. */
+function errorText(e: unknown): string {
+  if (e instanceof Error) {
+    if (e.name === "QuotaExceededError") return "browser storage is full.";
+    return /[.!?]$/.test(e.message) ? e.message : `${e.message}.`;
+  }
+  return "unknown error.";
 }

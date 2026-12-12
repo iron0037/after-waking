@@ -26,13 +26,14 @@ type Page = "menu" | "new" | "options" | "hall" | "intro";
 
 /** The title screen: New Game, Continue Game and Options; new-game settings live on their own page. */
 export function TitleScreen({ onStart }: { onStart: (s: GameSession) => void }) {
-  const saved = GameSession.load();
+  const slot = GameSession.slot();
+  const saved = slot.kind === "ok" ? slot.session : null;
   const [page, setPage] = useState<Page>("menu");
   const [film, setFilm] = useState<EndingFilm | null>(null);
   // The title theme (AW-274), except while a cinematic plays its own music.
   useEffect(() => audio.music(page === "intro" || film ? null : musicUrl("music-title")), [page, film]);
   if (film) return <EndingCinematic film={film} onDone={() => setFilm(null)} />;
-  if (page === "new") return <NewGame saved={!!saved} onStart={onStart} onBack={() => setPage("menu")} />;
+  if (page === "new") return <NewGame saved={slot.kind !== "empty"} onStart={onStart} onBack={() => setPage("menu")} />;
   if (page === "options") return <Options onBack={() => setPage("menu")} onIntro={() => setPage("intro")} onFilm={setFilm} />;
   if (page === "intro") return <Intro onDone={() => setPage("options")} />;
   if (page === "hall") return <HallOfFame onBack={() => setPage("menu")} />;
@@ -68,7 +69,24 @@ export function TitleScreen({ onStart }: { onStart: (s: GameSession) => void }) 
           <button class="btn big" onClick={() => setPage("new")}>
             New Game
           </button>
-          <button class={`btn big ${saved ? "primary" : ""}`} disabled={!saved} onClick={() => saved && onStart(saved)} title={saved ? undefined : "No saved game yet"}>
+          {slot.kind === "broken" && (
+            <div class="title-broken" role="alert">
+              <strong>Your saved game can't be read.</strong>
+              <span class="small">{slot.reason}</span>
+              {slot.raw && (
+                <button class="btn" onClick={() => downloadText("after-waking-save.json", slot.raw)}>
+                  Download the save file
+                </button>
+              )}
+              <span class="small muted">Starting a new game will replace it.</span>
+            </div>
+          )}
+          <button
+            class={`btn big ${saved ? "primary" : ""}`}
+            disabled={!saved}
+            onClick={() => saved && onStart(saved)}
+            title={saved ? undefined : slot.kind === "broken" ? "The saved game can't be read" : "No saved game yet"}
+          >
             {finished ? "View Ending" : "Continue Game"}
             {saved && (
               <span class="title-save small">
@@ -253,4 +271,14 @@ function NewGame({ saved, onStart, onBack }: { saved: boolean; onStart: (s: Game
       </div>
     </div>
   );
+}
+
+/** Save a copy of a text file to the player's computer (a save the game can't read, AW-351). */
+function downloadText(name: string, text: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

@@ -177,9 +177,8 @@ function Game({ session, onQuit }: { session: GameSession; onQuit: () => void })
       {session.timelapse && <TimeLapseClock lapse={session.timelapse} />}
       <StoryCardPopup
         session={session}
-        onJournal={() => {
-          const path = session.storyCard?.path;
-          setJournalSection(path === "remnant" ? "language" : path === "covenant" ? "dossier" : "reserve");
+        onJournal={(card) => {
+          setJournalSection(card.path === "remnant" ? "language" : card.path === "covenant" ? "dossier" : "reserve");
           setJournalOpen(true);
         }}
       />
