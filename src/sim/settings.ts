@@ -169,6 +169,15 @@ export function timePressureOf(state: Pick<GameState, "settings">): TimePressure
   return peopleOf(state).timePressure ?? "standard";
 }
 
+/**
+ * A playtest switch (AW-315): "?aliens=stripfleet" or "?aliens=remnant" in the page's URL picks the species for a
+ * new game instead of the rank's roll (and turns aliens on). Undefined for anything else.
+ */
+export function forcedSpecies(search: string): AlienSpeciesId | undefined {
+  const v = new URLSearchParams(search).get("aliens");
+  return v === "stripfleet" || v === "remnant" ? v : undefined;
+}
+
 /** The chance a new universe holds the strip-fleet rather than the Remnant, by rank (docs/game_design.md). */
 export function stripFleetOdds(d: Difficulty | "custom"): number {
   return d === "ensign" ? 0 : d === "admiral" ? 0.75 : 0.5;

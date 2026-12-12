@@ -6,7 +6,7 @@ import { Intro } from "./Intro";
 import { CAPTAIN_CLANS } from "../data/clans";
 import { FIRST_NAMES, SURNAMES } from "../data/crew";
 import { CLAN_NAMES, type ClanId } from "../data/ship";
-import { captainTitle, DEFAULT_PEOPLE, DEFAULT_UNIVERSE, scenario, SCENARIOS, type PeopleSettings, type ScenarioId, type UniverseSettings } from "../sim";
+import { captainTitle, DEFAULT_PEOPLE, DEFAULT_UNIVERSE, forcedSpecies, scenario, SCENARIOS, type PeopleSettings, type ScenarioId, type UniverseSettings } from "../sim";
 import { NewGameSettings } from "./NewGameSettings";
 import { EndingCinematic, earnedFilms, FILM_NAMES, HallOfFame, readHall, type EndingFilm } from "./Ending";
 import { PortraitPicker } from "./portraits";
@@ -132,6 +132,7 @@ function NewGame({ saved, onStart, onBack }: { saved: boolean; onStart: (s: Game
   // A new career opens with the intro (AW-234); the session is made first, so skipping goes straight in.
   const [begun, setBegun] = useState<GameSession | null>(null);
   const start = () => {
+    const forced = forcedSpecies(typeof location === "undefined" ? "" : location.search);
     // An empty seed field rolls a random galaxy (AW-334); the field only takes digits.
     const n = /^\d+$/.test(seed) ? Number.parseInt(seed, 10) : Math.floor(Math.random() * 1_000_000);
     setBegun(
@@ -142,7 +143,8 @@ function NewGame({ saved, onStart, onBack }: { saved: boolean; onStart: (s: Game
         shipName.trim() || DEFAULT_SHIP,
         face ?? undefined,
         guidance,
-        universe,
+        // ?aliens=stripfleet (or remnant) forces the species for playtesting (AW-315).
+        forced ? { ...universe, aliens: true, species: forced } : universe,
         people,
       ),
     );

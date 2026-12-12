@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   applyPreset,
   DEFAULT_UNIVERSE,
+  forcedSpecies,
   difficultyOfState,
   HUNT_YEARS,
   newGame,
@@ -60,5 +61,14 @@ describe("the alien species (AW-315)", () => {
     expect(universeOf(a.seed).species).toBe(universeOf(b.seed).species);
     expect(universeOf(newGame({ seed: 77, universe: { ...universe, species: "remnant" }, people }).seed).species).toBe("remnant");
     expect(universeOf(newGame({ seed: 77, universe: { ...universe, aliens: false }, people }).seed).species).toBe("remnant");
+  });
+});
+
+describe("the playtest switch (AW-315)", () => {
+  it("?aliens=stripfleet or ?aliens=remnant forces the species; anything else leaves it to the roll", () => {
+    expect(forcedSpecies("?aliens=stripfleet")).toBe("stripfleet");
+    expect(forcedSpecies("?seed=1&aliens=remnant")).toBe("remnant");
+    expect(forcedSpecies("?aliens=velesh")).toBeUndefined();
+    expect(forcedSpecies("")).toBeUndefined();
   });
 });
