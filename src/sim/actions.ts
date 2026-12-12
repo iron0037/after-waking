@@ -655,6 +655,12 @@ export function sensorRadius(state: GameState, bodyId: string): number {
   return Math.max(1, 2 + sensorTierFor(state, bodyId) + crewBonuses(state).sensorRadius + lanes);
 }
 
+/**
+ * Engineering experience per hour the drill runs (AW-349). Most of an engineer's learning comes from the rig now,
+ * not from its breakdowns: a career of steady mining levels them about as fast as the navigator and the captain.
+ */
+export const ENGINEERING_XP_PER_DRILL_HOUR = 0.08;
+
 /** Tonnes per hour from a deposit: the drill, the grade, and the engineer. */
 export function drillRate(state: GameState, d: Deposit): number {
   return effectiveStats(state).drillRateTph * DRILL_PACE * (0.4 + d.grade) * crewBonuses(state).drillRate * clanMods(state).drillRate;
@@ -1276,7 +1282,7 @@ export function drill(state: GameState, world: World, key: SiteKey, maxHours = I
     rover.energy -= DRILL_SETUP_ENERGY;
     advanceTime(state, DRILL_SETUP_MINUTES * SHIFT_FACTOR);
     know.drillSites.push(d.id);
-    awardXp(state, "engineering", 3);
+    awardXp(state, "engineering", 2);
   }
 
   const rate = drillRate(state, d);
@@ -1294,6 +1300,8 @@ export function drill(state: GameState, world: World, key: SiteKey, maxHours = I
   if (incident) hours *= incident.atFraction;
 
   const worked = Math.round(rate * hours * 10) / 10;
+  // The engineer learns by running the rig (AW-349): every hour at the drill teaches a little.
+  awardXp(state, "engineering", ENGINEERING_XP_PER_DRILL_HOUR * hours);
   const tonnes = Math.round(worked * yieldMult * 10) / 10;
   addCargo(rover.cargo, d.commodity, tonnes, bed);
   know.extracted[d.id] = (know.extracted[d.id] ?? 0) + worked;
@@ -1322,7 +1330,7 @@ export function drill(state: GameState, world: World, key: SiteKey, maxHours = I
       advanceTime(state, incident.lostHours * HOUR);
       log(state, "warning", `${incident.text} Lost ${formatDuration(incident.lostHours * HOUR)}.`);
     }
-    awardXp(state, "engineering", 10);
+    awardXp(state, "engineering", 3);
     awardXp(state, "medical", 6);
     // Sometimes someone on the field team gets hurt (AW-214).
     if (withRng(state, (rng) => rng.chance(INCIDENT_INJURY[incident.kind]))) {

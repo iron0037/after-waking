@@ -217,3 +217,33 @@ Run with `BALANCE=1 PRESET=<rank> npx vitest run tests/career.test.ts`. The numb
 - **The ranks are in the right order.** Ensign through Captain never spiral.
 - **Captain's cost is the crew, not the money.** Limited reliability churns the bot's officers, because the bot never takes shore leave for morale.
 - **Admiral collapses late.** With scarce ore, the bot mines out its worlds, and from about trip 40 each trip loses money while the loan climbs back. A real captain has contracts, specimens and relics that the bot ignores, but this is the rank to watch in playtests.
+
+## Officer XP: every station at about the same pace (AW-349, 2026-12-12)
+
+**The goal (from the user):** in normal play every officer levels at roughly the same rate. A captain who hyperfocuses on one activity will see the levels spread, and that's expected.
+
+**Measuring.** The career report now prints the XP taught per station over a 60-trip career (`state.stats.xpEarned`: before perks, talents and clan affinity). The bot is a pure miner, so it shows only part of normal play. It takes no contracts, pays raiders off instead of fighting, scans little (it flies charted stars) and doesn't sample, probe or capture. Comms in particular reads near zero for the bot.
+
+**Before** (competent bot, average of 6 seeds):
+
+| Station | XP | Where it came from |
+| --- | --- | --- |
+| Captain | 3,617 | sales |
+| Navigation | 3,016 | folds, burns |
+| Engineering | 3,176 | 2,610 from drilling incidents, 561 from rig setup; nothing from the drilling itself |
+| Medical | 1,820 | 1,566 from incidents |
+| Science | 1,218 | slowest |
+| Comms | ~0 | contracts only |
+
+**Changes:**
+- **Engineering:** 0.08 XP per drill hour (a career drills about 27,000 hours). Rig setup drops 3 → 2 and incidents drop 10 → 3, so the total stays where it was but now comes mostly from running the rig.
+- **Science:** station rate 0.45 → 0.65.
+
+**After** (competent bot): captain 3,504, navigation 3,017, engineering 3,191 (about 2,170 from drilling hours), medical 1,811, science 1,744, comms ~0.
+
+**Normal play on top of the bot's**, estimated per trip:
+- about 4 scans: +21 science;
+- 3 samples: +15 medical, +4 science;
+- one contract: +33 comms.
+
+That puts science, medical and comms near 2,500–3,000 over 60 trips, beside navigation and engineering. Officers' levels also follow `xpForLevel` and their own perks, talents and clan affinity; none of that changed.

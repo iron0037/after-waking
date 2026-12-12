@@ -256,7 +256,7 @@ export interface GameState {
   regions: Record<string, RegionKnowledge>;
   market: MarketState;
   journal: JournalEntry[];
-  stats: { folds: number; tonnesMined: number; earned: number; landings: number; loanPaid?: number; specimens?: number; raidersBeaten?: number; merchantsTaken?: number; contractsDone?: number; crewLost?: number; injuries?: number };
+  stats: { folds: number; tonnesMined: number; earned: number; landings: number; loanPaid?: number; specimens?: number; raidersBeaten?: number; merchantsTaken?: number; contractsDone?: number; crewLost?: number; injuries?: number; xpEarned?: Partial<Record<Station, number>> };
   /** The new-game People settings (AW-205), fixed for the career. Universe settings ride in the seed. */
   settings?: PeopleSettings;
 }

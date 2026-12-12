@@ -27,7 +27,7 @@ describe("playtest 10", () => {
     awardXp(state, "science", 100);
     // Cryo-children learn 10% faster; either way it's well under the raw award.
     expect(sci.xp).toBeLessThanOrEqual(100 * STATION_XP_RATE.science * 1.1 * 1.25 + 1e-6);
-    expect(STATION_XP_RATE.science).toBeLessThan(0.5);
+    expect(STATION_XP_RATE.science).toBeLessThan(0.7); // raised from 0.45 in AW-349: science was the slowest station
     expect(STATION_XP_RATE.navigation).toBeLessThan(1);
   });
 

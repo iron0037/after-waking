@@ -203,7 +203,7 @@ export function stationLevel(state: GameState, station: Station): number {
  */
 export const STATION_XP_RATE: Record<Station, number> = {
   captain: 1,
-  science: 0.45,
+  science: 0.65,
   navigation: 0.6,
   engineering: 1,
   comms: 1,
@@ -237,6 +237,9 @@ export function xpLine(xp: Partial<Record<Station, number>>): string {
 export function awardXp(state: GameState, station: Station, amount: number): void {
   amount *= STATION_XP_RATE[station] * crewXpMult(peopleOf(state));
   if (amount <= 0) return;
+  // What each station has been taught over the career, before perks and talents (AW-349: the balance report).
+  state.stats.xpEarned ??= {};
+  state.stats.xpEarned[station] = Math.round(((state.stats.xpEarned[station] ?? 0) + amount) * 10) / 10;
   // Mentor (medic) and Inspiring (captain) lift everyone's learning.
   const boost = 1 + (hasPerk(state, "mentor") ? 0.1 : 0) + (hasPerk(state, "inspiring") ? 0.1 : 0);
   if (station === "captain") {

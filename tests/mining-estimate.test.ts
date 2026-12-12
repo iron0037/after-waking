@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { BASE_STATS } from "../src/data/ship";
 import {
   cargoTonnes,
+  ENGINEERING_XP_PER_DRILL_HOUR,
   estimateWork,
   flyTo,
   fold,
@@ -72,6 +73,18 @@ describe("experience from surface work (AW-345)", () => {
     expect(gained.engineering ?? 0).toBeGreaterThan(0); // the drill
     expect(xpLine(gained)).toMatch(/^\+\d+ \w+(, \+\d+ \w+)* XP$/);
     expect(xpLine({})).toBe("");
+  });
+
+  it("engineers learn from hours at the drill, not just from its breakdowns (AW-349)", () => {
+    const { state, world, key } = landNearBigDeposit(42);
+    const before = state.stats.xpEarned?.engineering ?? 0;
+    const e = estimateWork(state, world, key, 40);
+    if (!e.ok) throw new Error(e.reason);
+    // A trouble-free 40 t: the rig setup plus the drilling hours, and nothing from incidents.
+    expect(e.value.xp.engineering ?? 0).toBeGreaterThan(2);
+    workDeposit(state, world, key, 40);
+    expect((state.stats.xpEarned?.engineering ?? 0) - before).toBeGreaterThan(2);
+    expect(ENGINEERING_XP_PER_DRILL_HOUR).toBeGreaterThan(0);
   });
 
   it("the core samples report tonnes, not a grade (AW-343)", () => {

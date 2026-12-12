@@ -53,6 +53,10 @@ describe.skipIf(!env.BALANCE)("career report", () => {
       console.table(rows);
       const errs = runs.flatMap((r) => r.errors);
       if (errs.length) console.log(name, "errors:", errs.slice(0, 8));
+      // Who learns how fast (AW-349): XP taught per station over the career, before perks and talents.
+      const stations = ["captain", "science", "navigation", "engineering", "comms", "medical"] as const;
+      const xpRow = (r: (typeof runs)[number]) => Object.fromEntries(stations.map((st) => [st, Math.round(r.state.stats.xpEarned?.[st] ?? 0)]));
+      console.table(Object.fromEntries([...runs.map((r, i) => [`seed ${SEEDS[i]}`, xpRow(r)]), ["average", Object.fromEntries(stations.map((st) => [st, avg(runs.map((r) => r.state.stats.xpEarned?.[st] ?? 0))]))]]));
       const broke = runs.filter((r) => r.state.credits < 1000 && r.state.loan.balance > 60_000).length;
       console.log(`${name}: ${broke}/${runs.length} careers ended broke and deep in debt; missed payments avg ${avg(runs.map((r) => r.state.loan.missed))}; trips completed avg ${avg(runs.map((r) => r.tripsCompleted))}`);
     }
