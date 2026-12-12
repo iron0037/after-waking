@@ -12,6 +12,7 @@
  * - **Taken alive.** A creature brought down is stunned, never killed: into the sample cases on a capture (if there's
  *   room), otherwise a pickup for 30 days.
  */
+import { planning } from "./planning";
 import { CREATURES_BY_ID, CREATURES_BY_NAME, type CreatureEntry } from "../data/creatures";
 import { VEHICLE_WEAPONS, type VehicleWeapon } from "../data/vehicleWeapons";
 import { awardXp } from "./crew";
@@ -698,6 +699,7 @@ export function creatureKey(region: number, id: number): SiteKey {
  * Returns the fight, if there was one.
  */
 export function creatureWatch(state: GameState, world: World, minutes: number): FightReport | null {
+  if (planning.on) return null;
   const attacker = stirCreatures(state, world, minutes);
   if (!attacker) return null;
   const r = settleFight(state, world, attacker.key, "defend");

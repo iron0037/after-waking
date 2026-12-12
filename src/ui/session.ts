@@ -18,6 +18,9 @@ import { combatSoundsFor, soundSchedule, soundSnapshot, soundsFor } from "./audi
 import {
   clueCard,
   clueCount,
+  xpByStation,
+  xpGained,
+  xpLine,
   chooseProbeOption,
   deserialize,
   depthBand,
@@ -242,6 +245,13 @@ export class GameSession {
     this.save();
     this.emit();
     return result;
+  }
+
+  /** Run an action and say what the officers learned from it (AW-345): "+6 science XP", or "" when nothing. */
+  actLearning<T>(fn: (state: GameState, world: World) => Result<T>, options: ActOptions = {}): { result: Result<T>; xp: string } {
+    const before = xpByStation(this.state);
+    const result = this.act(fn, options);
+    return { result, xp: xpLine(xpGained(before, xpByStation(this.state))) };
   }
 
   /** Make the call at the current probe decision point. After the last one, the descent plays out and a debrief follows. */

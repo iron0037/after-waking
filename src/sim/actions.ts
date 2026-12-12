@@ -4,6 +4,7 @@
  */
 import { EMERGENCE_NOTE } from "./deepspace";
 import { fillProbeRacks, giantHaze, PROBE_GEAR } from "./probes";
+import { planning } from "./planning";
 import { SEAS } from "../data/seas";
 import { changeRep, clanRefuses, reputation } from "./reputation";
 import { arriveDeep, blindFoldFuel, blindFoldRange, deepPointBlockers, isBlindFold } from "./deepspace";
@@ -1230,8 +1231,8 @@ export function prospect(state: GameState, world: World, key: SiteKey): Result<S
   log(
     state,
     "discovery",
-    `Core samples: ${COMMODITIES[d.commodity].name.toLowerCase()}, grade ${Math.round(d.grade * 100)}%, ` +
-      `${d.depthM} m down, about ${Math.round(remainingTonnes(know, d))} t recoverable.`,
+    `Core samples: ${COMMODITIES[d.commodity].name.toLowerCase()}, about ${Math.round(remainingTonnes(know, d))} t recoverable, ` +
+      `${d.depthM} m down; the drill would bring up ${drillRate(state, d).toFixed(1)} t an hour.`,
   );
   return ok(d);
 }
@@ -1289,7 +1290,7 @@ export function drill(state: GameState, world: World, key: SiteKey, maxHours = I
 
   const { body } = world.body(bodyId);
   const crew = crewBonuses(state);
-  const incident = withRng(state, (rng) => rollIncident(rng, body, hours, crew.incidentRate, crew.incidentHours));
+  const incident = planning.on ? null : withRng(state, (rng) => rollIncident(rng, body, hours, crew.incidentRate, crew.incidentHours));
   if (incident) hours *= incident.atFraction;
 
   const worked = Math.round(rate * hours * 10) / 10;

@@ -26,9 +26,10 @@ export interface RailAction {
   onHover?: (on: boolean) => void;
   /**
    * Choices to pick from (AW-261): the button opens a small menu beside the rail instead of acting
-   * straight away, e.g. a probe's dive depth. `onClick` isn't used for these.
+   * straight away, e.g. a probe's dive depth. `onClick` isn't used for these. A function is only called while the
+   * menu is open (AW-344), for choices that take some working out.
    */
-  menu?: RailMenuItem[];
+  menu?: RailMenuItem[] | (() => RailMenuItem[]);
 }
 
 export interface RailMenuItem {
@@ -105,7 +106,7 @@ export function ActionRail({ groups, busy = false }: { groups: RailGroup[]; busy
               {menuOpen && (
                 <div class="rail-menu" role="menu" aria-label={a.label}>
                   <div class="rail-menu-head">{a.label}</div>
-                  {a.menu!.map((m) => (
+                  {(typeof a.menu === "function" ? a.menu() : a.menu!).map((m) => (
                     <button
                       key={m.id}
                       role="menuitem"

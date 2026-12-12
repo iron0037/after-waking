@@ -499,7 +499,7 @@ export function KnownDeposits({
               key={k.key}
               class={`${k.region === selected ? "sel" : ""} ${k.reachable ? "" : "dim"}`}
               onClick={() => onSelect(k.region)}
-              title={`${k.depthM} m down${k.reachable ? "" : " (beyond your drill)"}${k.prospected ? `, grade ${Math.round(k.grade * 100)}%` : ", not yet prospected"}. Click to pick region ${k.region + 1}.`}
+              title={`${k.depthM} m down${k.reachable ? "" : " (beyond your drill)"}${k.prospected ? "" : ", not yet prospected"}. Click to pick region ${k.region + 1}.`}
             >
               <td>
                 <i class="swatch" style={{ background: COMMODITIES[k.commodity].color }} />

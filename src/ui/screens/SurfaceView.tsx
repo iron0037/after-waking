@@ -10,6 +10,9 @@ import { COMMODITIES } from "../../data/commodities";
 import { CREATURES_BY_ID } from "../../data/creatures";
 import {
   mountainBlocker,
+  estimateWork,
+  xpLine,
+  type SiteKey,
   compendiumKey,
   visibleCreatures,
   creatureByKey,
@@ -1033,7 +1036,7 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
     if (dep) {
       const status = depositStatus(dep.know, dep.d);
       lines.push({
-        text: `${COMMODITIES[dep.d.commodity].name} · ${status === "new" ? "unsurveyed" : status === "depleted" ? "worked out" : `${Math.round(dep.d.grade * 100)}%`}`,
+        text: `${COMMODITIES[dep.d.commodity].name} · ${status === "new" ? "unsurveyed" : status === "depleted" ? "worked out" : `${tonnes(remainingTonnes(dep.know, dep.d))} left`}`,
         color: COMMODITIES[dep.d.commodity].color,
       });
       if (terrain === Terrain.liquid) lines.push({ text: "Seabed deposit (dredge with the boat)", color: UI.cyan });
@@ -1240,7 +1243,7 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
     const rightVehicle = rover !== null && vehicleMismatch(vehicle, siteOnWater(world, loc.bodyId, dep), "deposit") === null;
     if (rightVehicle && rover && hexDistance(rover, dep) <= 1 && !(await driveTo(dep, true, true))) return;
     const name = COMMODITIES[dep.commodity].name.toLowerCase();
-    const r = session.act((s, w) => workDeposit(s, w, dep.key, maxTonnes));
+    const { result: r, xp } = session.actLearning((s, w) => workDeposit(s, w, dep.key, maxTonnes));
     if (!r.ok) return;
     const rep = r.value;
     const done = rep.stop === "deposit depleted";
@@ -1249,7 +1252,7 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
       rep.tonnes > 0 || rep.loads > 0
         ? `Crew hauled ${tonnes(rep.tonnes)} of ${name} in ${loads} over ${formatDuration(rep.minutes)}`
         : `Crew spent ${formatDuration(rep.minutes)} on the ${name} deposit and hauled nothing`;
-    session.notify(`${head} — ${done ? "deposit worked out." : rep.detail}`, done || rep.stop === "hold full" || rep.stop === "target reached" ? "info" : "error");
+    session.notify(`${head} — ${done ? "deposit worked out." : rep.detail}${xp ? ` ${xp}.` : ""}`, done || rep.stop === "hold full" || rep.stop === "target reached" ? "info" : "error");
     if (rep.incidents.length > 0) session.notify(`Along the way: ${rep.incidents.join(" ")}`, "error");
   };
 
@@ -1545,13 +1548,13 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
                         id: "prospect",
                         icon: "prospect" as const,
                         label: `Prospect the ${COMMODITIES[hereDep.d.commodity].name.toLowerCase()}`,
-                        detail: `Take core samples to learn the seam's grade and size.${farNote(hereDep.d)}`,
+                        detail: `Take core samples to learn the seam's size and depth.${farNote(hereDep.d)}`,
                         blocked:
                           vehicleMismatch(vehicle, siteOnWater(world, loc.bodyId, hereDep.d), "deposit") ??
                           (rover && rover.energy < PROSPECT_ENERGY ? `Core samples need ${PROSPECT_ENERGY} ${noun} energy.` : null),
                         onClick: async () => {
                           setSelectedKey(hereDep.d.key);
-                          if (await reach(hereDep.d)) session.act((s, w) => prospect(s, w, hereDep.d.key));
+                          if (await reach(hereDep.d)) prospectNote(session, hereDep.d.key);
                         },
                       },
                     ]
@@ -1563,9 +1566,53 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
                         icon: "drill" as const,
                         label: `${siteOnWater(world, loc.bodyId, hereDep.d) ? "Dredge" : "Mine"} the ${COMMODITIES[hereDep.d.commodity].name.toLowerCase()}`,
                         hotkey: "F",
-                        detail: `The crew ${siteOnWater(world, loc.bodyId, hereDep.d) ? "dredge" : "drill"} it and haul loads to the ship${lastHaulTarget > 0 ? `, ${lastHaulTarget} t` : " until the hold is full or the seam runs out"}.`,
+                        detail: `The crew ${siteOnWater(world, loc.bodyId, hereDep.d) ? "dredge" : "drill"} it and haul loads to the ship. Pick how much; times assume nothing goes wrong.`,
                         blocked: workBlockers(state, world, hereDep.know, hereDep.d)[0] ?? null,
                         onClick: () => workHere(hereDep),
+                        // How much to bring up (AW-344), each with what it should take if nothing goes wrong.
+                        menu: () =>
+                          workBlockers(state, world, hereDep.know, hereDep.d).length > 0
+                          ? []
+                          : (() => {
+                              // Before core samples the seam's size is a secret: no numbers until it's measured.
+                              const measured = hereDep.know.prospected.includes(hereDep.d.id);
+                              if (!measured) {
+                                return [
+                                  { id: "full", label: "Until the hold is full", max: Infinity },
+                                  ...[25, 50, 100].map((t) => ({ id: `t${t}`, label: `Haul ${t} t`, max: t })),
+                                ].map(({ id, label, max }) => ({
+                                  id,
+                                  label,
+                                  detail: "Core samples first; the estimate comes once the seam is measured.",
+                                  onClick: () => {
+                                    setSelectedKey(hereDep.d.key);
+                                    void doWork(hereDep, max);
+                                  },
+                                }));
+                              }
+                              const full = workEstimate(state, world, hereDep.d.key, Infinity);
+                              const most = full.ok ? full.value.tonnes : 0;
+                              const amounts: { id: string; label: string; max: number }[] = [
+                                { id: "full", label: full.ok && full.value.stop === "deposit depleted" ? "Until the seam runs out" : "Until the hold is full", max: Infinity },
+                                ...[25, 50, 100].filter((t) => most > t + 1).map((t) => ({ id: `t${t}`, label: `Haul ${t} t`, max: t })),
+                                ...deliveryShortfalls(state, hereDep.d.commodity)
+                                  .filter(({ short }) => most > short + 1)
+                                  .map(({ contract, short }) => ({ id: `c${contract.id}`, label: `Haul ${short} t, for ${contract.title}`, max: short })),
+                              ];
+                              return amounts.map(({ id, label, max }) => {
+                                const e = max === Infinity ? full : workEstimate(state, world, hereDep.d.key, max);
+                                return {
+                                  id,
+                                  label,
+                                  detail: estimateLine(e),
+                                  blocked: !e.ok ? e.reason : e.value.tonnes <= 0 ? "Nothing would come up." : null,
+                                  onClick: () => {
+                                    setSelectedKey(hereDep.d.key);
+                                    void doWork(hereDep, max);
+                                  },
+                                };
+                              });
+                            })(),
                       },
                     ]
                   : []),
@@ -1586,8 +1633,8 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
                         onClick: async () => {
                           setFloraKey(hereFlora.f.key);
                           if (!(await reach(hereFlora.f))) return;
-                          const r = session.act((s, w) => collectSample(s, w, hereFlora.f.key));
-                          if (r.ok) session.notify(`Collected a living sample of ${hereFlora.f.species}.`);
+                          const { result: r, xp } = session.actLearning((s, w) => collectSample(s, w, hereFlora.f.key));
+                          if (r.ok) session.notify(`Collected a living sample of ${hereFlora.f.species}.${xp ? ` ${xp}.` : ""}`);
                         },
                       },
                     ]
@@ -1844,7 +1891,7 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
                 <td class="num">{dist}</td>
                 <td title={statusTip}>
                   {status === "new" && <span class="tag new">new</span>}
-                  {status === "prospected" && <span class="tag">{Math.round(d.grade * 100)}%</span>}
+                  {status === "prospected" && <span class="tag">{tonnes(remainingTonnes(m.know, d))}</span>}
                   {status === "depleted" && <span class="muted">depleted</span>}
                   {status !== "depleted" && d.depthM > stats.drillMaxDepthM && (
                     <span class="danger small" title={`${d.depthM} m down; the drill reaches ${stats.drillMaxDepthM} m`}>
@@ -2450,8 +2497,8 @@ function FloraPanel({
   }
   const collect = async (): Promise<void> => {
     if (!(await goTo())) return;
-    const r = session.act((s, w) => collectSample(s, w, site.key));
-    if (r.ok) session.notify(`Collected a living sample of ${site.species}.`);
+    const { result: r, xp } = session.actLearning((s, w) => collectSample(s, w, site.key));
+    if (r.ok) session.notify(`Collected a living sample of ${site.species}.${xp ? ` ${xp}.` : ""}`);
   };
   return (
     <Section id="plants" title="Selected plants" class="deposit-panel" revealKey={site.key} summary={site.species}>
@@ -2499,6 +2546,38 @@ function FloraPanel({
       )}
     </Section>
   );
+}
+
+/** Take core samples and say what they showed, and what the science officer learned (AW-343, AW-345). */
+function prospectNote(session: GameSession, key: SiteKey): void {
+  const { result: r, xp } = session.actLearning((s, w) => prospect(s, w, key));
+  if (!r.ok) return;
+  const found = surfaceDeposit(session.state, session.world, key);
+  const left = found ? tonnes(remainingTonnes(found.know, found.deposit)) : "?";
+  session.notify(`Core samples: about ${left} of ${COMMODITIES[r.value.commodity].name.toLowerCase()} down there.${xp ? ` ${xp}.` : ""}`);
+}
+
+/** Work estimates for the Mine menu and the deposit panel (AW-344), kept until anything changes. */
+const estimates = new Map<string, ReturnType<typeof estimateWork>>();
+function workEstimate(state: GameState, world: World, key: SiteKey, maxTonnes: number): ReturnType<typeof estimateWork> {
+  const loc = state.location;
+  const r = loc.kind === "surface" ? loc.rover : null;
+  const k = `${state.seed}|${state.time}|${key}|${maxTonnes}|${r ? `${r.x},${r.y},${r.energy.toFixed(2)},${cargoTonnes(r.cargo)}` : "-"}|${cargoTonnes(state.ship.cargo)}`;
+  let e = estimates.get(k);
+  if (!e) {
+    if (estimates.size > 40) estimates.clear();
+    e = estimateWork(state, world, key, maxTonnes);
+    estimates.set(k, e);
+  }
+  return e;
+}
+
+/** "42 t in about 9 h · +30 engineering XP" */
+function estimateLine(e: ReturnType<typeof estimateWork>): string {
+  if (!e.ok) return e.reason;
+  if (e.value.tonnes <= 0) return "Nothing would come up: the crew can't get a load home from here.";
+  const xp = xpLine(e.value.xp);
+  return `${tonnes(e.value.tonnes)} in about ${formatDuration(e.value.minutes)}${xp ? ` · ${xp}` : ""}`;
 }
 
 /** The last haul amount picked on a deposit panel (0 = until the hold is full). UI preference only. */
@@ -2584,7 +2663,7 @@ function DepositPanel({
 
   const runProspect = async (): Promise<void> => {
     if (!(dist !== null && dist <= pRange) && !(await goTo())) return;
-    session.act((s, w) => prospect(s, w, dep.key));
+    prospectNote(session, dep.key);
   };
 
   const runDrill = async (maxHours: number): Promise<void> => {
@@ -2615,16 +2694,14 @@ function DepositPanel({
         </dd>
         {prospected ? (
           <>
-            <dt>Grade</dt>
-            <dd>{Math.round(dep.grade * 100)}%</dd>
+            <dt>Remaining</dt>
+            <dd class="accent">{tonnes(remaining)}</dd>
             <dt>Depth</dt>
             <dd class={tooDeep ? "danger" : ""}>
               {dep.depthM} m{tooDeep ? ` (drill max ${stats.drillMaxDepthM} m)` : ""}
             </dd>
-            <dt>Remaining</dt>
-            <dd>{tonnes(remaining)}</dd>
             <dt>Drill rate</dt>
-            <dd>{rate.toFixed(2)} t/h</dd>
+            <dd title="A richer seam drills faster">{rate.toFixed(2)} t/h</dd>
             {isSite && (
               <>
                 <dt>Drill rig</dt>
@@ -2635,7 +2712,7 @@ function DepositPanel({
         ) : (
           <>
             <dt>Seam</dt>
-            <dd class="muted">grade, depth and size unknown</dd>
+            <dd class="muted">size and depth unknown</dd>
           </>
         )}
       </dl>
@@ -2672,6 +2749,11 @@ function DepositPanel({
             ))}
           </select>
         </label>
+        {workBlock.length === 0 && !busy && prospected && (
+          <p class="small act-note work-estimate" title="If nothing goes wrong: storms, quakes, breakdowns and creatures cost time">
+            {estimateLine(workEstimate(session.state, session.world, dep.key, haulTarget > 0 ? haulTarget : Infinity))}
+          </p>
+        )}
         {workBlock.length > 0 ? (
           <p class="danger small act-note">{workBlock[0]}</p>
         ) : (

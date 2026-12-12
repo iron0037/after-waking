@@ -211,6 +211,29 @@ export const STATION_XP_RATE: Record<Station, number> = {
 };
 
 /** Credit work done at a station. Logs level-ups. */
+/** Everyone's experience, by station (the captain's too): take one before and after something to see what it taught (AW-345). */
+export function xpByStation(state: GameState): Partial<Record<Station, number>> {
+  const out: Partial<Record<Station, number>> = { captain: state.captain.xp ?? 0 };
+  for (const m of state.crew ?? []) out[m.station] = (out[m.station] ?? 0) + (m.xp ?? 0);
+  return out;
+}
+
+/** Whole points of experience gained between two snapshots, by station; stations that gained nothing are left out. */
+export function xpGained(before: Partial<Record<Station, number>>, after: Partial<Record<Station, number>>): Partial<Record<Station, number>> {
+  const out: Partial<Record<Station, number>> = {};
+  for (const [st, v] of Object.entries(after) as [Station, number][]) {
+    const gained = Math.round(v - (before[st] ?? 0));
+    if (gained > 0) out[st] = gained;
+  }
+  return out;
+}
+
+/** "+12 engineering, +6 science XP", or "" when nothing was learned. */
+export function xpLine(xp: Partial<Record<Station, number>>): string {
+  const parts = (Object.entries(xp) as [Station, number][]).filter(([, v]) => v > 0).map(([st, v]) => `+${v} ${st}`);
+  return parts.length ? `${parts.join(", ")} XP` : "";
+}
+
 export function awardXp(state: GameState, station: Station, amount: number): void {
   amount *= STATION_XP_RATE[station] * crewXpMult(peopleOf(state));
   if (amount <= 0) return;

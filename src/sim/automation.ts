@@ -31,6 +31,9 @@ import { fail, ok, type Result } from "./result";
 import { effectiveStats } from "./perks";
 import { cargoTonnes } from "./ship";
 import type { GameState, RoverState } from "./state";
+import type { Station } from "../data/crew";
+import { xpByStation, xpGained } from "./crew";
+import { planning } from "./planning";
 import { DAY } from "./units";
 import type { World } from "./world";
 
@@ -186,4 +189,33 @@ export function workDeposit(state: GameState, world: World, key: SiteKey, maxTon
     loads++;
   }
   return finish("time limit", "The crew stopped after many loads; check in with them.");
+}
+
+export interface WorkEstimate {
+  /** Tonnes that would reach the hold. */
+  tonnes: number;
+  /** Game minutes, start to finish, if nothing goes wrong. */
+  minutes: number;
+  loads: number;
+  stop: WorkStop;
+  /** Experience the officers would earn, by station (AW-345). */
+  xp: Partial<Record<Station, number>>;
+}
+
+/**
+ * What working a deposit would come to if everything goes to plan (AW-344): the crew's own routine, dry-run on a
+ * copy of the save with no storms, quakes, breakdowns or creatures. Real runs take longer when trouble hits.
+ */
+export function estimateWork(state: GameState, world: World, key: SiteKey, maxTonnes = Infinity): Result<WorkEstimate> {
+  const copy = structuredClone(state);
+  const before = xpByStation(copy);
+  planning.on = true;
+  let r: Result<WorkReport>;
+  try {
+    r = workDeposit(copy, world, key, maxTonnes);
+  } finally {
+    planning.on = false;
+  }
+  if (!r.ok) return r;
+  return ok({ tonnes: r.value.tonnes, minutes: r.value.minutes, loads: r.value.loads, stop: r.value.stop, xp: xpGained(before, xpByStation(copy)) });
 }
