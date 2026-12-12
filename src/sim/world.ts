@@ -4,7 +4,9 @@
  */
 import { BodySurface } from "./bodysurface";
 import { findBody, generateSystem, type Body, type SystemDetail, WORLD_GEN_LATEST } from "./bodies";
-import { generateGalaxy, type Galaxy } from "./galaxy";
+import { climateOf } from "../data/catalog";
+import { generateGalaxy, INTREPID_POS, type Galaxy } from "./galaxy";
+import { dist } from "./units";
 import { generateRegion, type RegionMap } from "./surface";
 
 /** Rover routes and the surface camera span several regions; keep plenty cached (each is small). */
@@ -25,6 +27,7 @@ export class World {
   }
 
   system(systemId: string): SystemDetail {
+    if (this.gen >= 9 && !this.mossPlaced) this.placeSongMoss();
     let detail = this.systems.get(systemId);
     if (!detail) {
       const sys = this.galaxy.systems.find((s) => s.id === systemId);
@@ -33,6 +36,27 @@ export class World {
       this.systems.set(systemId, detail);
     }
     return detail;
+  }
+
+  private mossPlaced = false;
+
+  /**
+   * Generation 9 (AW-338): song moss, the Covenant's hardest clue, is sure to grow somewhere. It goes on the nearest
+   * temperate living world beyond the charted stars ("a world nobody from Earth had ever seen"), marked before any
+   * of its plants are asked for.
+   */
+  private placeSongMoss(): void {
+    this.mossPlaced = true;
+    // The home stars only as a last resort.
+    const stars = [...this.galaxy.systems].sort((a, b) => Number(!!a.home) - Number(!!b.home) || dist(a.pos, INTREPID_POS) - dist(b.pos, INTREPID_POS));
+    const land = stars.flatMap((sys) => this.system(sys.id).bodies.filter((b) => b.life && !b.sea && b.regions > 0 && b.surface !== "none").map((b) => ({ sys, b })));
+    // Best: temperate and uncharted; then temperate anywhere; then the mildest land life there is.
+    const host =
+      land.find(({ sys, b }) => !sys.charted && climateOf(b.tempC) === "temperate") ??
+      land.find(({ b }) => climateOf(b.tempC) === "temperate") ??
+      land.find(({ b }) => climateOf(b.tempC) === "warm") ??
+      land[0];
+    if (host) host.b.songMoss = true;
   }
 
   /** Body ids are prefixed with their system id: "s3.p2.m1" lives in "s3". */

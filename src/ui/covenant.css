@@ -283,3 +283,10 @@
   border-color: #1f3a3a;
   border-left-color: #3f8f85;
 }
+
+/* A Covenant captain's lead toward a hard clue (AW-338). */
+.dossier-lead {
+  margin: 4px 0 0;
+  color: var(--covenant);
+  font-style: italic;
+}

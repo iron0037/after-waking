@@ -2,7 +2,7 @@
  * Where the story paths point on the star map (AW-325): the Covenant's active errands and Harrow's next lead, by
  * star. The map badges them with a "!" in the path's own color, the way it badges contract work.
  */
-import { covenantErrands } from "./covenant";
+import { covenantErrands, covenantLeads } from "./covenant";
 import { trailTarget } from "./infamy";
 import { newHomeHint } from "./newhome";
 import type { GameState } from "./state";
@@ -20,6 +20,8 @@ export function storyMarks(state: GameState, world: World): Map<string, StoryMar
   const out = new Map<string, StoryMark[]>();
   const add = (systemId: string, mark: StoryMark) => out.set(systemId, [...(out.get(systemId) ?? []), mark]);
   for (const o of covenantErrands(state, world)) if (o.state?.status === "active" && o.systemId) add(o.systemId, { path: "covenant", text: o.title });
+  // A Covenant captain's leads for the hard clues (AW-338).
+  for (const l of covenantLeads(state, world)) add(l.systemId, { path: "covenant", text: l.text });
   const trail = trailTarget(state, world);
   if (trail) add(trail.systemId, { path: "harrow", text: trail.text });
   const home = newHomeHint(state, world);

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "preact/hooks";
 import { languageLog, reserveLog, type TrailLog } from "../sim";
-import { baseSeed, peopleOf, settingsLine, universeOf, archiveRead, archiveText, awakenFinaleReached, clueCount, covenantErrands, dossier, formatDate, guidanceOn, hasClue, reportFutureLog, resetArchive, setGuidance, type JournalKind } from "../sim";
-import { CLUES, FINALE_TEXT } from "../data/clues";
+import { baseSeed, peopleOf, settingsLine, universeOf, archiveRead, archiveText, awakenFinaleReached, clueCount, covenantErrands, covenantLeads, covenantPath, dossier, formatDate, guidanceOn, hasClue, reportFutureLog, resetArchive, setGuidance, type JournalKind } from "../sim";
+import { CLUES, FINALE_TEXT, FULL_DOSSIER_TEXT } from "../data/clues";
 import { useSession, type GameSession } from "./session";
 import "./archive.css";
 import "./covenant.css";
@@ -142,12 +142,21 @@ function DossierSection({ session }: { session: GameSession }) {
   const { state } = session;
   const entries = dossier(state);
   const found = entries.filter((e) => e.foundAt !== null).length;
+  // A Covenant captain's leads for the hard clues (AW-338).
+  const leads = new Map(covenantLeads(state, session.world).map((l) => [l.clue, l.text] as const));
   return (
     <div class="dossier">
+      {covenantPath(state) === "declined" && (
+        <div class="dossier-finale">
+          <span class="dossier-finale-label">Closed</span>
+          <p>You turned the Covenant down. What they had from you stays in their files; nothing more goes in.</p>
+        </div>
+      )}
       {awakenFinaleReached(state) && (
         <div class="dossier-finale">
           <span class="dossier-finale-label">Where the threads lead</span>
           <p>{FINALE_TEXT}</p>
+          {found === entries.length && <p>{FULL_DOSSIER_TEXT}</p>}
         </div>
       )}
       <div class="dossier-count">
@@ -171,6 +180,7 @@ function DossierSection({ session }: { session: GameSession }) {
                 <h4>?</h4>
               </div>
               <p class="muted">{clue.hint}</p>
+              {leads.get(clue.id) && <p class="dossier-lead small">{leads.get(clue.id)}</p>}
             </li>
           ),
         )}

@@ -52,7 +52,7 @@ Epilogue slides would reflect everything you achieved.
 - **The dossier.** The Covenant keeps a dossier of evidence (`src/data/clues.ts`, `src/sim/covenant.ts`). There are seven clues:
   - **Folded plicite:** the mineral specimen. Plicite is "made to be found".
   - **Song moss:** the plant that hums at 432 Hz, an old Earth tuning standard.
-  - **The fold curve:** the Covenant's recorder, carried through three folds, shows fold fuel fits the formula to the twelfth decimal.
+  - **The fold curve:** the Covenant's recorder, carried through the fold to three different stars (AW-336), shows fold fuel fits the formula to the twelfth decimal.
   - **The missing world:** the first-year catalog lists a world the charts don't. Its orbit is empty and perfectly clean.
   - **The impossible signal:** a 432 Hz carrier repeating the Intrepid's pre-anomaly maintenance codes.
   - **The seams:** terrain that repeats hex for hex.
@@ -64,6 +64,9 @@ Epilogue slides would reflect everything you achieved.
     - Search a star's empty orbit.
     - Listen at an uncharted star for a day.
   - **Who gets errands, and when:** Covenant captains are offered the first errand at once. Everyone else gets it after a first clue or a few trips.
+  - **The invitation (AW-337).** The first time the Covenant has an errand for a captain, a listener asks them aboard the Intrepid to take up the dossier. Yes: +15 Covenant trust (the Lyceum and Helm think a little less of you, through the clan ties). No: −25, and it's final: no errands, and later finds stay out of the dossier. Covenant captains aren't asked; the elders hand the dossier over.
+  - **Leads for Covenant captains (AW-338).** The elders name the world where song moss grows and a plicite world near the Intrepid where the cores come up strange (specimens three times as often there, and half of them folded). Both show in the dossier and as "!" marks on the star map. World generation 9 makes sure song moss grows somewhere in every galaxy.
+  - **The card (AW-335).** Each new clue gets a story card: what was found, what the Covenant makes of it, the errand's pay (sent by tight-beam, or counted out at the airlock for the recorder), and what's next.
 - **Effects:**
   - At 3 clues, the Archive's help turns strange and the future log appears in the journal.
   - At 5 clues, the Covenant says every thread leads outward to the edge of the Verge. That is the hand-off to deep space and the Awaken finale.
@@ -110,7 +113,7 @@ Epilogue slides would reflect everything you achieved.
   2. Send a probe through (needs a probe bay and a probe). Its one frame shows the sky of the Intrepid's old course: the way home.
   3. Report to the council aboard the Intrepid: a hero's welcome, 25,000 cr, +10 standing with every clan.
   4. Volunteer to fly through, whenever you're ready. The story stops at the threshold. A captain with 3+ Covenant clues gets a stranger coda.
-- **Awaken, as built.** At 5 clues the Covenant marks the edge on your charts: 24 ly past the outermost star of the Verge (AW-294; about 40–55 ly out, by seed). That's 5 blind folds on the starting 8 ly drive, 4 on a 13 ly drive and 3 with Dark Fold, an expedition planned around a full tank from the last outpost. A Covenant-sent captain's navigators can fix positions past the usual 40 ly limit, out to 6 ly beyond the edge. A deep-field sweep there finds the seam; flying into it ends the career. The captain wakes in a cryopod on the real Intrepid, voyage year 2,686 of 3,900. One way: no fold back.
+- **Awaken, as built.** At 5 clues the Covenant marks the edge on your charts: 24 ly past the outermost star of the Verge (AW-294; about 40–55 ly out, by seed). That's 5 blind folds on the starting 8 ly drive, 4 on a 13 ly drive and 3 with Dark Fold, an expedition planned around a full tank from the last outpost. A Covenant-sent captain's navigators can fix positions past the usual 40 ly limit, out to 6 ly beyond the edge. A deep-field sweep there finds the seam; flying into it ends the career. The captain wakes in a cryopod on the real Intrepid, voyage year 2,686 of 3,900. One way: no fold back. With all seven clues (AW-339), the ending tells the whole truth: the machines who built the Verge speak, explain why, and give the Intrepid a real world (docs/lore.md, The Deep Mystery). The hall of fame marks it.
 - **The Covenant trail stays hard to find (AW-202).** No new errands. Once the three errands are done, the listeners mutter an oblique hint toward one unfound clue (changing every few weeks); the future-dated journal entry announces itself with one strange log line and glitches now and then; Sixth Sense notices a seam in about one landing region in three.
 
 ## Systems Map (Starflight → ours)

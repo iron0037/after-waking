@@ -3,7 +3,7 @@ import { audio } from "../audio/engine";
 import { CouncilPanel } from "../Ending";
 import { NewHomeCouncil } from "../NewHomeCouncil";
 import { MAX_ACTIVE_RESEARCH, RESEARCH } from "../../data/research";
-import { acceptErrand, covenantErrands, covenantWhisper, handInRecordings, RECORDING_PAY, recorderFolds, RECORDER_FOLDS, type ErrandOffer } from "../../sim";
+import { acceptErrand, covenantErrands, covenantWhisper, handInRecordings, RECORDING_PAY, recorderFolds, recorderStars, RECORDER_FOLDS, type ErrandOffer } from "../../sim";
 import { fitBlocker, hullOf, turnInOutpost, yardStatus } from "../../sim";
 import { VEHICLE_WEAPONS } from "../../data/vehicleWeapons";
 import { ShipsPanel } from "./Ships";
@@ -793,7 +793,9 @@ function ErrandRow({ session, offer, docked }: { session: GameSession; offer: Er
     status =
       def.kind === "recorder" ? (
         <span class="covenant-under">
-          Under way: {recorderFolds(session.state)}/{RECORDER_FOLDS} folds. Bring it back aboard.
+          Under way: {recorderFolds(session.state)}/{RECORDER_FOLDS} stars read
+          {recorderStars(session.state, session.world).length > 0 ? ` (${recorderStars(session.state, session.world).join(", ")})` : ""}.{" "}
+          {recorderFolds(session.state) >= RECORDER_FOLDS ? "Bring it back aboard." : "Each reading needs a different star."}
         </span>
       ) : (
         <span class="covenant-under">Under way: {star ?? "a far star"}</span>

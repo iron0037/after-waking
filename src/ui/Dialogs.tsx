@@ -3,6 +3,7 @@
  * and the story card that comes up when a story path moves on.
  */
 import { useEffect, useRef, useState } from "preact/hooks";
+import { answerCovenant, covenantInvitation } from "../sim";
 import { useSession, type GameSession } from "./session";
 import "./dialogs.css";
 
@@ -102,6 +103,52 @@ export function StoryCardPopup({ session, onJournal }: { session: GameSession; o
             Got it
           </button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The Covenant's invitation (AW-337): the first time they have an errand for you, a listener asks you to take up
+ * their dossier. Saying no is for good. A Covenant captain isn't asked; the elders hand it over.
+ */
+export function CovenantInvite({ session }: { session: GameSession }) {
+  useSession(session);
+  const invite = covenantInvitation(session.state, session.world);
+  if (!invite || session.busy || session.storyCard || session.pendingConfirm) return null;
+  const answer = (join: boolean) => session.act((s, w) => answerCovenant(s, w, join), { timelapse: false });
+  return (
+    <div class="overlay dialog-overlay">
+      <div class="dialog story-card story-covenant covenant-invite" role="dialog" aria-label={invite.title}>
+        <div class="story-kicker">The Covenant</div>
+        <h3 class="dialog-title">{invite.title}</h3>
+        {invite.paragraphs.map((p, i) => (
+          <p key={i} class="dialog-text">
+            {p}
+          </p>
+        ))}
+        {invite.insider ? (
+          <div class="dialog-buttons">
+            <button class="btn primary" autoFocus onClick={() => answer(true)}>
+              Take the dossier
+            </button>
+          </div>
+        ) : (
+          <>
+            <div class="story-next small">
+              <span class="story-next-label">Your answer stands</span>
+              <p>Yes earns the Covenant's trust and errands, and opens their trail; the Lyceum and Helm will think less of you. No closes the trail for good: they won't ask again.</p>
+            </div>
+            <div class="dialog-buttons">
+              <button class="btn" onClick={() => answer(false)}>
+                Turn her down
+              </button>
+              <button class="btn primary" autoFocus onClick={() => answer(true)}>
+                Take up the dossier
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

@@ -68,6 +68,8 @@ export interface Body {
   scouted?: number;
   /** World generation 8 (AW-265): ice caps toward the poles and a desert belt in the low latitudes (climate.ts). */
   climateBands?: boolean;
+  /** World generation 9 (AW-338): the galaxy's one world where song moss is sure to grow (world.ts). */
+  songMoss?: boolean;
 }
 
 export interface SystemDetail {
@@ -123,9 +125,10 @@ interface Ctx {
  * everywhere). 2: architectures drawn from what the exoplanet surveys found (AW-145). 3: exotic
  * seas (AW-189). 4: thick-air moons (AW-190). 5: continents on terrestrial worlds (AW-210). 6: a bigger pool of
  * star names (AW-223). 7: the home stars picked over, about two seams a region (AW-227). 8: latitude climate on
- * terrestrial and ocean worlds: ice caps and desert belts, with life to match (AW-265).
+ * terrestrial and ocean worlds: ice caps and desert belts, with life to match (AW-265). 9: song moss is sure to grow
+ * somewhere: on the nearest temperate living world beyond the charted stars (AW-338).
  */
-export const WORLD_GEN_LATEST = 8;
+export const WORLD_GEN_LATEST = 9;
 
 /** Generation 7 (AW-227): share of seams worked out in the home systems (was 0.2) and the other charted stars (unchanged). */
 export const HOME_SCOUTED = 0.62;

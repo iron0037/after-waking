@@ -6,7 +6,6 @@
  */
 import { useEffect, useReducer } from "preact/hooks";
 import type { ArchiveTrigger } from "../data/archive";
-import { CLUES_BY_ID } from "../data/clues";
 import type { Station } from "../data/crew";
 import type { ClanId } from "../data/ship";
 import type { PeopleSettings, UniverseSettings } from "../sim/settings";
@@ -17,6 +16,7 @@ import { worldFor } from "../sim/contracts";
 import { audio, noticeSound } from "./audio/engine";
 import { combatSoundsFor, soundSchedule, soundSnapshot, soundsFor } from "./audio/triggers";
 import {
+  clueCard,
   clueCount,
   chooseProbeOption,
   deserialize,
@@ -106,7 +106,7 @@ export interface ConfirmRequest {
 
 /** A story path moved on (AW-322): the card that says so. */
 export interface StoryCard {
-  path: "harrow" | "remnant";
+  path: "harrow" | "remnant" | "covenant";
   kicker: string;
   title: string;
   text: string;
@@ -213,8 +213,10 @@ export class GameSession {
     }
     // Mineral specimens turn up while drilling; say so on screen, not just in the journal.
     for (const e of this.state.journal.slice(journalBefore)) if (e.text.startsWith("Mineral specimen:")) this.notify(e.text, "info");
-    // A new clue for the Covenant's dossier gets its own, quieter notice.
-    for (const c of (this.state.clues ?? []).slice(cluesBefore)) this.notify(`Covenant dossier: ${CLUES_BY_ID.get(c.id)?.title ?? c.id}`, "covenant");
+    // A new clue for the Covenant's dossier gets its card (AW-335): the find, their reading, the pay, what's next.
+    const newClue = (this.state.clues ?? []).slice(cluesBefore).at(-1);
+    const card = newClue ? clueCard(this.state, this.world, newClue.id) : null;
+    if (card) this.storyCard = { path: "covenant", ...card };
     const passed = this.state.time - before;
     const lapseBefore = this.timelapse;
     if (options.timelapse !== false && passed >= TIMELAPSE_MIN_MINUTES) this.playTimelapse(before, this.state.time);

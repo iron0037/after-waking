@@ -7,7 +7,7 @@ import { fillProbeRacks, giantHaze, PROBE_GEAR } from "./probes";
 import { SEAS } from "../data/seas";
 import { changeRep, clanRefuses, reputation } from "./reputation";
 import { arriveDeep, blindFoldFuel, blindFoldRange, deepPointBlockers, isBlindFold } from "./deepspace";
-import { covenantOnDocked, noticeArrival, noticeLanding, noticeScan } from "./covenant";
+import { covenantOnDocked, noticeArrival, noticeLanding, noticeScan, plicitLeadBoost } from "./covenant";
 import { aliensOnArrival, aliensOnDocked, aliensOnLanding, aliensOnScan, aliensOnSpecimens, aliensOnSurvey } from "./aliens";
 import { newHomeOnScan, newHomeOnSurvey } from "./newhome";
 import { fleetOnDocked } from "./fleet";
@@ -66,7 +66,7 @@ import {
   specimenCount,
 } from "./ship";
 import { advanceTime, log, settlePayroll, withRng, type GameState, type RoverState } from "./state";
-import { FLORA_BY_NAME } from "../data/catalog";
+import { FLORA_BY_NAME, MINERAL_SPECIMENS } from "../data/catalog";
 import { CREATURES_BY_NAME } from "../data/creatures";
 import { foundMineralSpecimen, recordFind, rollMineralSpecimen } from "./compendium";
 import { specimenFits, specimenKey, worldFor } from "./contracts";
@@ -1305,7 +1305,10 @@ export function drill(state: GameState, world: World, key: SiteKey, maxHours = I
   const where = placeName(world, bodyId, state);
   if (tonnes > 0) recordFind(state, "mineral", d.commodity, where, COMMODITIES[d.commodity].name);
   const fortune = hasPerk(state, "fortune-favors");
-  const gem = withRng(state, (rng) => rollMineralSpecimen(rng, d.commodity, hours, fortune ? 2 : 1));
+  // The Covenant elders' plicite world (AW-338): the cores come up strange there, and the folded kind most often.
+  const lead = d.commodity === "plicite" ? plicitLeadBoost(state, world, bodyId) : 1;
+  let gem = withRng(state, (rng) => rollMineralSpecimen(rng, d.commodity, hours, (fortune ? 2 : 1) * lead));
+  if (gem && lead > 1 && gem.id !== "folded-plicite" && withRng(state, (rng) => rng.chance(0.5))) gem = MINERAL_SPECIMENS.find((g) => g.id === "folded-plicite") ?? gem;
   if (gem) foundMineralSpecimen(state, gem, where);
 
   if (incident) {

@@ -76,7 +76,7 @@ export function zoneClimate(body: Pick<Body, "tempC">, zone: Zone): Climate {
 export function climateMemo<T>(): (seed: number, body: Body, extra: string, make: () => T) => T {
   const cache = new Map<string, T>();
   return (seed, body, extra, make) => {
-    const key = `${seed}|${body.id}|${body.climateBands ? 1 : 0}|${extra}`;
+    const key = `${seed}|${body.id}|${body.climateBands ? 1 : 0}${body.songMoss ? "m" : ""}|${extra}`;
     let hit = cache.get(key);
     if (hit === undefined) {
       if (cache.size > 20_000) cache.clear();

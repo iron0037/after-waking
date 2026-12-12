@@ -104,7 +104,7 @@ export const CAPTAIN_CLANS: Record<ClanId, CaptainClan> = {
     mods: { scanTime: 0.5, specimenPrice: 1.15, cargoT: -10 },
   },
   covenant: {
-    perk: "The Covenant's listeners trust you from the start: their first errand is waiting when you launch. Your crew finds peace aboard, too: shore leave lifts spirits 50% faster.",
+    perk: "The Covenant's elders hand you their dossier from the start, with their first errand and leads to the song moss and the folded plicite. Your crew finds peace aboard, too: shore leave lifts spirits 50% faster.",
     cost: "Your brethren disapprove of the Archive: research projects cost 10% more.",
     mods: { shoreLeave: 1.5, researchCost: 1.1 },
   },

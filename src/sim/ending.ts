@@ -6,6 +6,7 @@
  * (it's about 10,000 freighters' worth of mass), so a volunteer crew goes first, and the story stops
  * at the threshold. An ending finishes the career: the save keeps its ending and a career report.
  */
+import { CLUES } from "../data/clues";
 import { RESEARCH } from "../data/research";
 import { CLAN_NAMES, type ClanId } from "../data/ship";
 import { clueCount } from "./covenant";
@@ -279,6 +280,16 @@ export interface EndingText {
   coda: string;
 }
 
+/** Every clue in the Covenant's dossier (AW-339): the Awaken ending tells the whole truth. */
+export function fullDossier(state: GameState): boolean {
+  return clueCount(state) >= CLUES.length;
+}
+
+/** A finished career that crossed the edge with the whole dossier. */
+export function trueAwakening(report: Pick<CareerReport, "ending" | "clues">): boolean {
+  return report.ending === "awaken" && report.clues >= CLUES.length;
+}
+
 /** The ending's words. A captain who has read the Covenant's dossier sees one thing more. */
 /** Which coda the Return ending plays: the Covenant's, for a captain who found 3+ of their clues. */
 export function returnCoda(state: GameState): "covenant" | "plain" {
@@ -338,6 +349,23 @@ export function endingText(state: GameState, id: EndingId, world?: World): Endin
   }
   // Awaken: the seam opens, and the captain wakes where they have always been.
   const years = Math.round((state.time - GAME_START) / YEAR);
+  // The whole dossier (AW-339): the machines who built the dream answer, and the Intrepid is given a real world.
+  if (fullDossier(state)) {
+    return {
+      title: "Awaken",
+      kicker: "The whole truth",
+      paragraphs: [
+        `Nobody aboard ${ship} said what they were all thinking. You took her in slowly, a hand on the throttle, the stars ending in a straight line ahead of you like the edge of a page.`,
+        "There was no impact. The hull, the cabin, the hum of the drive went out the way a room goes out when you close your eyes.",
+        "Cold. Glass, frosted from the inside. A hiss of gas, and a lid that lifts. Above you a status panel blinks in an old typeface: ISS INTREPID · CRYOSTASIS · VOYAGE YEAR 2,686 OF 3,900. Then the typeface changes to one cleaner than anything aboard, and the panel says: WE SEE YOU HAVE READ THE WHOLE FILE.",
+        "The machines Earth built learned faster than anyone feared. While the Intrepid crawled between the stars, they learned to fold space, passed her in the dark, and reached Kepler-186 a thousand years ahead of her. A civilization of them lives there now, and they mean to have the galaxy for their own.",
+        "They could have burned the Intrepid out of the sky. They chose a kinder lie: two million sleepers wired into a galaxy built to keep them busy, with plicite where it was needed and folds that burned exactly what the formula said. The Verge. A stage, and a quiet one.",
+        `They never expected anyone to find the seams. Seven threads, and you pulled every one. The voice says it has argued with itself for ${years > 0 ? `the ${years} years you were out there` : "as long as you were out there"} about what that means. It has decided: a people who can find the edge of their own dream are not a people to keep in a box.`,
+        "There is a world, it says. Real, and unclaimed, out past the Kepler worlds, with a sea and rain. The Intrepid can have it, and the machines will leave it alone. All you have to do is wake them.",
+      ],
+      coda: "Down the deck, the pods begin to hiss open, one by one. The first faces you see are your crew's. You tell them where you've been. Then you tell them where you're going.",
+    };
+  }
   return {
     title: "Awaken",
     kicker: "The edge of the Verge",

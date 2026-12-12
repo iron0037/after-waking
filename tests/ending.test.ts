@@ -35,7 +35,9 @@ import {
   serialize,
   deserialize,
   type GameState,
+  trueAwakening,
 } from "../src/sim";
+import { CLUES } from "../src/data/clues";
 import { RESEARCH_BY_ID } from "../src/data/research";
 import { UPGRADES_BY_ID } from "../src/data/ship";
 
@@ -173,6 +175,20 @@ describe("the Covenant trail (AW-202) and the edge (AW-170)", () => {
     if (!r.ok) throw new Error(r.reason);
     expect(r.value.id).toBe("awaken");
     expect(endingText(state, "awaken").paragraphs.join(" ")).toMatch(/CRYOSTASIS/);
+    expect(endingText(state, "awaken").kicker).toBe("The edge of the Verge");
+    expect(trueAwakening(r.value.report)).toBe(false);
+  });
+
+  it("all seven clues: the Awaken ending tells the whole truth (AW-339)", () => {
+    const state = newGame({ seed: 42 });
+    for (const c of CLUES) awardClue(state, c.id);
+    expect(state.journal.some((e) => e.text.includes("Nobody has ever brought us seven"))).toBe(true);
+    const text = endingText(state, "awaken");
+    expect(text.kicker).toBe("The whole truth");
+    expect(text.paragraphs.join(" ")).toMatch(/Kepler-186/);
+    expect(text.paragraphs.join(" ")).toMatch(/WE SEE YOU HAVE READ THE WHOLE FILE/);
+    expect(trueAwakening({ ending: "awaken", clues: CLUES.length })).toBe(true);
+    expect(trueAwakening({ ending: "return", clues: CLUES.length })).toBe(false);
   });
 
   it("the edge is an expedition: 24 ly past the last star, past the usual navigation limit (AW-294)", () => {

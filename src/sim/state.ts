@@ -196,6 +196,11 @@ export interface GameState {
   errands?: Partial<Record<ErrandKind, ErrandState>>;
   futureLog?: { t: number; text: string };
   awakenFinale?: number;
+  /** The captain's answer to the Covenant's invitation (AW-337): it can't be taken back. */
+  covenantPath?: "joined" | "declined";
+  covenantAnsweredAt?: number;
+  /** Clues a captain who turned the Covenant down came across anyway (logged once each). */
+  withheldClues?: ClueId[];
   /** Deep-field sweeps (AW-165): circles of interstellar space searched, in light-years. */
   deepScans?: { x: number; y: number; r: number; t: number }[];
   /** What the array has picked out between the stars: identified, or a faint return. */

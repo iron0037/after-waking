@@ -36,7 +36,7 @@ export const CLUES: readonly Clue[] = [
     id: "fold-curve",
     title: "The fold curve",
     hint: "The Covenant wants a recorder carried through the fold.",
-    found: "The Covenant's recorder logged three folds. The fuel each one burned fits mass times distance to the twelfth decimal place.",
+    found: "The Covenant's recorder logged three folds, to three different stars. The fuel each one burned fits mass times distance to the twelfth decimal place.",
     covenant: "\"Nature is never that tidy. Real engines have losses, wobbles, bad days. Ours burn exactly what the formula says. Every time.\"",
   },
   {
@@ -98,7 +98,7 @@ export const ERRANDS: readonly ErrandDef[] = [
     kind: "recorder",
     clue: "fold-curve",
     title: "Carry the recorder",
-    ask: "A Covenant listener presses a battered recorder into your hands. \"Carry it through three folds, anywhere you like, and bring it back. Don't let the Lyceum see it.\"",
+    ask: "A Covenant listener presses a battered recorder into your hands. \"Carry it through the fold to three different stars, anywhere you like, and bring it back. One reading per star. Don't let the Lyceum see it.\"",
     afterClues: 0,
     stipend: 1_000,
   },
@@ -125,6 +125,10 @@ export const ERRANDS: readonly ErrandDef[] = [
 ];
 
 export const ERRANDS_BY_KIND = new Map(ERRANDS.map((e) => [e.kind, e] as const));
+
+/** What the eldest listener says when every page of the dossier is full (AW-339). */
+export const FULL_DOSSIER_TEXT =
+  "The eldest listener turns the last page and sits a long while without speaking. \"Seven. Nobody has ever brought us seven. Whoever built this place will have noticed you by now, Captain. When you cross the edge, don't go quietly. Ask them why.\"";
 
 /** The Covenant's word once the dossier is thick enough: where every thread leads. */
 export const FINALE_TEXT =

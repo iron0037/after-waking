@@ -1,7 +1,7 @@
 /** AW-21: what each starting clan sets up, beyond the modifiers. */
 import { describe, expect, it } from "vitest";
 import { CAPTAIN_CLANS } from "../src/data/clans";
-import { covenantErrands, diggersLeadOnDocked, newGame, reputation, World, type GameState } from "../src/sim";
+import { answerCovenant, covenantErrands, covenantInvitation, covenantLeads, diggersLeadOnDocked, newGame, reputation, World, type GameState } from "../src/sim";
 import { YEAR } from "../src/sim/units";
 
 const SEED = 42;
@@ -41,7 +41,10 @@ describe("starting clans (AW-21)", () => {
 
   it("the new-game text names the effects that live outside the modifiers", () => {
     const covenant = newGame({ seed: SEED, clan: "covenant" });
+    expect(covenantInvitation(covenant, world)?.insider).toBe(true); // the elders hand over the dossier at once
+    answerCovenant(covenant, world, true);
     expect(covenantErrands(covenant, world).length).toBeGreaterThan(0);
+    expect(covenantLeads(covenant, world).length).toBeGreaterThan(0);
     expect(CAPTAIN_CLANS.covenant.perk).toMatch(/errand/);
     const free = newGame({ seed: SEED, clan: "freebooters" });
     expect(reputation(free, "helm")).toBeLessThan(0);

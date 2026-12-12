@@ -9,7 +9,7 @@ import { CrewOverlay } from "./Crew";
 import { EncounterOverlay } from "./Encounter";
 import { EndingScreen } from "./Ending";
 import { Journal, type JournalSection } from "./Journal";
-import { ConfirmDialog, StoryCardPopup } from "./Dialogs";
+import { ConfirmDialog, CovenantInvite, StoryCardPopup } from "./Dialogs";
 import { ProbeDiveOverlay } from "./ProbeDive";
 import { LevelUpPopup, PerkTreeModal } from "./PerkTree";
 import { TimeLapseClock } from "./TimeLapseClock";
@@ -178,10 +178,12 @@ function Game({ session, onQuit }: { session: GameSession; onQuit: () => void })
       <StoryCardPopup
         session={session}
         onJournal={() => {
-          setJournalSection(session.storyCard?.path === "remnant" ? "language" : "reserve");
+          const path = session.storyCard?.path;
+          setJournalSection(path === "remnant" ? "language" : path === "covenant" ? "dossier" : "reserve");
           setJournalOpen(true);
         }}
       />
+      <CovenantInvite session={session} />
       <ConfirmDialog session={session} />
       <div class="notices">
         {session.notices.map((n) => (

@@ -217,6 +217,8 @@ function pickClimateSpecies(seed: number, body: Body, climate: Climate): string[
   for (let guard = 0; names.size < want && guard < 200; guard++) {
     names.add(rng.weighted(pool.map((f) => [f.name, f.rarity === 1 ? 6 : f.rarity === 2 ? 3 : 1] as const)));
   }
+  // The galaxy's song moss world (generation 9, AW-338): in its own climate, added last so its other plants stay as they were.
+  if (body.songMoss && climate === climateOf(body.tempC)) names.add("song moss");
   return [...names];
 }
 

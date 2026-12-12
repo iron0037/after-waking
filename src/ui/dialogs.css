@@ -108,3 +108,27 @@
 .story-remnant .story-next p {
   color: #d8f6f0;
 }
+
+.story-covenant {
+  border-color: #5b4f8f;
+  background: radial-gradient(ellipse at 50% 0%, #1d1834 0%, var(--panel) 65%);
+  box-shadow: 0 0 30px #b9a6ff26, 0 8px 30px #000a;
+}
+.story-covenant .story-kicker,
+.story-covenant .story-next-label,
+.story-covenant .dialog-title {
+  color: var(--covenant);
+}
+.story-covenant .dialog-text {
+  white-space: pre-line;
+}
+.story-covenant .story-next {
+  color: var(--covenant);
+  background: #17142a;
+}
+.story-covenant .story-next p {
+  color: #e2dcf7;
+}
+.covenant-invite {
+  width: min(580px, 94vw);
+}

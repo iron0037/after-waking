@@ -152,3 +152,9 @@
   flex-direction: column;
   gap: 3px;
 }
+
+/* The true Awaken ending in the hall of fame (AW-339). */
+.hall-true {
+  color: var(--covenant);
+  font-size: 11px;
+}

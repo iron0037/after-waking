@@ -27,6 +27,7 @@ import {
   probeAnomaly,
   reportAnomaly,
   returnCoda,
+  trueAwakening,
   volunteerBlockers,
   volunteerForAnomaly,
   type CareerReport,
@@ -420,7 +421,10 @@ export function HallOfFame({ onBack }: { onBack: () => void }) {
                   <td>
                     {captainTitle(e.report.captain)} <span class="muted small">· {e.report.shipName}</span>
                   </td>
-                  <td class="accent">{ENDING_NAMES[e.report.ending] ?? e.report.ending}</td>
+                  <td class="accent" title={trueAwakening(e.report) ? "Crossed the edge with the whole dossier: the true ending" : undefined}>
+                    {ENDING_NAMES[e.report.ending] ?? e.report.ending}
+                    {trueAwakening(e.report) && <span class="hall-true"> ✦ the whole truth</span>}
+                  </td>
                   <td>{e.report.settings ? DIFFICULTY_LABELS[difficultyOf(e.report.settings)] : <span class="muted">—</span>}</td>
                   <td class="num">{e.report.years.toFixed(1)}</td>
                   <td class="num">{cr(e.report.earned)}</td>

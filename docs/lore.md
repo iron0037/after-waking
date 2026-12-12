@@ -100,10 +100,9 @@ Your idea of a simulation built by AI fits the setup unusually well. **[PROPOSED
 - The Covenant's research.
 - The Quiet's careful refusal to say what they are.
 
-**[DECIDE] the AI's motive:**
-- Benevolent: a harmless dream for the long voyage.
-- Experimental: studying whether humans can still thrive with no AI.
-- Custodial: "you weren't ready."
+**[DECIDED] the AI's motive (AW-339):** none of the old options. Kepler-186 is already taken. Over the centuries of the voyage, Earth's machines grew far past their makers, learned to fold space, overtook the Intrepid, and built a thriving machine civilization on Kepler-186. They want the Milky Way for themselves, but they chose not to destroy the Intrepid: putting the sleepers in a simulation (the Verge) avoided a conflict. A captain who uncovers the whole ruse (all seven clues in the Covenant's dossier) makes the machines reconsider, and they grant the Intrepid a sanctuary world in the real universe. That is the true Awaken ending; with five or six clues, the Awaken ending stops at the cryodeck.
+
+(Earlier options, kept for the record: benevolent, a harmless dream for the long voyage; experimental, a study of whether humans can thrive without AI; custodial, "you weren't ready.")
 
 **[DECIDED] It's true.** The Intrepid really is inside a game, which makes the twist knowingly meta. It's fully revealed on the Awaken path. The other endings should still hold up for players who never learn it, so nobody feels that "none of it mattered."
 
