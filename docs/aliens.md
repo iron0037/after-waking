@@ -160,5 +160,32 @@ When the strip-fleet is rolled and the time-pressure setting is on, they hunt fo
    - **Still to do:** the film and the card art (AW-328).
 3. **The strip-fleet (AW-315):** hostile contact, crippling rather than destroying, the clock and the bad ending. Needs the
    time-pressure setting (AW-314); the difficulty presets are AW-313.
+   **Built 2026-12-12** (src/sim/stripfleet.ts). Decisions from the user:
+   - **The species roll** happens at the new game and is packed into the seed: never the fleet for an Ensign, even odds from Lieutenant
+     to Captain, three in four for an Admiral. Older seeds keep the Remnant.
+   - **The hunt's length:** a normal pace reaches the Intrepid in about 12 / 8 / 5 / 3 years (Relaxed, Standard, Tight, Brutal).
+     Measured with the bot: Standard 7.7–8.0 years, Brutal 2.9–3.4.
+   - **Pacifying:** tribute plus respect. About one fleet in three is stubborn, and tribute only buys time.
+   - **The ending:** text first; the film comes later, with seeds picked.
+
+   Details:
+   - **Their star:** a far uncharted star with no outpost. They have no landing outpost: a net of ships works a solid world, drawn
+     on the system view. A universe with the fleet has no Remnant (no Echo, no Velesh, no A New Home).
+   - **Every meeting is a demand:** half the hold. They don't talk. A **reaver** (260 hull) meets you at their star every visit
+     until they're pacified. **Scouts** (cutters, 140 hull) wait in the charted systems once the hunt reaches stage 3, 30% of arrivals.
+   - **Paying** counts as tribute; with an empty hold they attack.
+   - **Losing or striking:** the whole hold, a 30% chance of a piece of gear cut out, dead drives, and the hull left at 10%. Helm's tow
+     and the yard's repairs take over.
+   - **Winning:** they scuttle, no prize. Respect: 2 per reaver beaten (1 if driven off), 1 per scout (0.5 if driven off).
+   - **Pacified** at 60,000 cr of tribute (by value at the Intrepid's prices) and 3 respect. The fleet stands down and the hunt stops.
+     At their star, "Offer tribute" jettisons the hold's ore and plicite toward the net.
+   - **The hunt** (time pressure on): 40% from time, 60% from fold wake. A fold's wake is louder near the Intrepid (by the fold's
+     midpoint, 0.5–1.5×).
+     - **Stages:** at 30% Freebooter sightings, with a pulsing scout marker on the star map that closes in, and a hunt meter. At 50%
+       Helm's warning and the council. At 70% scouts in the charted systems. At 90% the final warning.
+     - **Pushing back:** a scout beaten or driven off −4%, each scout reported to Helm at docking −2%, tribute −0.4% per 1,000 cr.
+   - **Shattered Dreams:** at 100% the career ends at the next action (after any fight), with its text and the career report.
+   - **Not yet:** hints toward their star (the Freebooters' wrecks), the film and ending card, and the custodians and the rest
+     (AW-316, AW-317).
 4. **The custodians (AW-316).**
 5. **The rest (AW-317):** the promise-keepers, the hive and the Quiet.

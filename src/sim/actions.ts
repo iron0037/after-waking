@@ -12,6 +12,7 @@ import { covenantOnDocked, noticeArrival, noticeLanding, noticeScan, plicitLeadB
 import { aliensOnArrival, aliensOnDocked, aliensOnLanding, aliensOnScan, aliensOnSpecimens, aliensOnSurvey } from "./aliens";
 import { newHomeOnScan, newHomeOnSurvey } from "./newhome";
 import { fleetOnDocked } from "./fleet";
+import { huntOnFold, stripOnArrival, stripOnDocked } from "./stripfleet";
 import { denClearanceChance, outpostAt, outpostOnHex, outpostTitle } from "./outposts";
 import { currentOutpost } from "./outpostservices";
 import { refreshOutpostBoard } from "./outpostjobs";
@@ -264,6 +265,7 @@ function dockWithIntrepid(state: GameState, world: World, message: string): void
   covenantOnDocked(state);
   aliensOnDocked(state, world, awayDays);
   fleetOnDocked(state);
+  stripOnDocked(state);
   diggersLeadOnDocked(state, world);
   notePrices(state);
   // Crates for a buyer aboard the Intrepid (AW-297): Helm may search the hold.
@@ -360,6 +362,8 @@ export function fold(state: GameState, world: World, targetId: string): Result {
   // The crew tops up the rover's cells from the reactor during the pre-fold checks.
   state.ship.roverEnergy = effectiveStats(state).roverEnergy;
   awardXp(state, "navigation", 15 + 3 * plan.ly);
+  // Fold wake (AW-315): the strip-fleet listens for it, and hops near home are loudest.
+  huntOnFold(state, positionOf(world.galaxy, fromId), positionOf(world.galaxy, targetId));
 
   if (fromId === "intrepid") helmOnDeparture(state);
   if (isDeepId(targetId)) {
@@ -398,6 +402,7 @@ export function fold(state: GameState, world: World, targetId: string): Result {
   );
   noticeArrival(state, world, targetId);
   aliensOnArrival(state, world, targetId);
+  stripOnArrival(state, world, targetId);
   return ok(undefined);
 }
 

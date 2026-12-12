@@ -10,6 +10,7 @@ import { CLUES } from "../data/clues";
 import { RESEARCH } from "../data/research";
 import { CLAN_NAMES, type ClanId } from "../data/ship";
 import { clueCount } from "./covenant";
+import { stripArrived } from "./stripfleet";
 import { HARROW, HOARD_VALUE, hoardBlockers, infamy } from "./infamy";
 import { councilBlockers, councilMajority, councilVotes, COUNCIL_RETRY_DAYS, newHomePlaces, relicsReturned, type CouncilVote } from "./newhome";
 import { compendiumTotals } from "./compendium";
@@ -25,7 +26,7 @@ import { peopleOf, universeOf, type GameSettings } from "./settings";
 import { HOUR, YEAR } from "./units";
 import type { World } from "./world";
 
-export type EndingId = "return" | "awaken" | "infamy" | "newhome";
+export type EndingId = "return" | "awaken" | "infamy" | "newhome" | "shattered";
 
 /** What a career came to, frozen when it ends (for the ending screen and the hall of fame). */
 export interface CareerReport {
@@ -175,6 +176,18 @@ export function crossTheEdge(state: GameState, world: World): Result<EndingState
   return ok(endCareer(state, world, "awaken"));
 }
 
+/**
+ * Shattered Dreams (AW-315): the strip-fleet has reached the Intrepid. Not a choice: it ends the career wherever the
+ * captain is, once nothing else is going on (an encounter is fought out first).
+ */
+export function shatteredDreams(state: GameState, world: World): Result<EndingState> {
+  if (isFinished(state)) return fail("This career is over.");
+  if (!stripArrived(state)) return fail("The Intrepid is still safe.");
+  if (state.encounter) return fail("Not while the guns are out.");
+  log(state, "warning", "The strip-fleet has reached the Intrepid.");
+  return ok(endCareer(state, world, "shattered"));
+}
+
 /** Raise Harrow's Reserve and retire on it (AW-297). This ends the career. */
 export function raiseHoard(state: GameState, world: World): Result<EndingState> {
   const why = hoardBlockers(state, world);
@@ -315,6 +328,23 @@ export function endingText(state: GameState, id: EndingId, world?: World): Endin
       coda: covenant
         ? "In the Covenant's listening room, the eldest listener watched your drive flare vanish into the lens and closed your dossier. \"They'll wake up now,\" she said. \"Or we will.\""
         : `${ship} crossed the threshold at 04:12, ship's time. The Intrepid is still listening.`,
+    };
+  }
+  if (id === "shattered") {
+    const where =
+      state.location.kind === "intrepid"
+        ? "You were aboard when it happened, and helped carry people to the last shuttles."
+        : `You were out in the Verge when the call came. By the time ${ship} folded home, there was nothing left to defend.`;
+    return {
+      title: "Shattered Dreams",
+      kicker: "The strip-fleet",
+      paragraphs: [
+        "They came out of the dark the way Helm said they would: dozens of long, dark hulls, strung around the Intrepid like a net around a world.",
+        "They didn't fire on the habitat decks. They didn't need to. They stripped her the way they strip everything: the plicite stores first, then the reactors, the hull plating, the machinery, section by section, for nine days.",
+        `${where} Two million people survived, because the strip-fleet has no use for people. They were left with a cold, gutted hulk, and the clans' outposts, and the handful of ships still flying.`,
+        `${ship} is one of them. Every berth is full, and every outpost is a refugee camp. Nobody talks about Kepler-186 anymore.`,
+      ],
+      coda: "The Intrepid is still out there, dark and empty, drifting where they left it. Some nights, the old crews still dream they're going home.",
     };
   }
   if (id === "infamy") {

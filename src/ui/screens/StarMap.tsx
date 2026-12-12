@@ -1,5 +1,5 @@
 /** The navigator's chart of the Verge: pick a star, read the plan, fold. */
-import { bodyNickname, bodyProgress, callTow, drivesDead, storyMarks, type StoryPath, researchWants, towBlockers, towTerms } from "../../sim";
+import { bodyNickname, bodyProgress, callTow, drivesDead, huntStatus, scoutSighting, storyMarks, stripStanding, type StoryPath, researchWants, towBlockers, towTerms } from "../../sim";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
   prepareFold,
@@ -615,6 +615,7 @@ export function StarMap({ session }: { session: GameSession }) {
     }
     drawIntrepid(ctx);
     for (const x of sites) drawSite(ctx, x.site, x.level, t);
+    drawScouts(ctx, t);
 
     // you are here
     const fromStar = byId.get(fromId)?.star;
@@ -753,6 +754,29 @@ export function StarMap({ session }: { session: GameSession }) {
     ctx.fillStyle = "rgba(182, 162, 224, 0.8)";
     ctx.textAlign = "center";
     ctx.fillText("the edge", x, y - r - 6);
+    ctx.restore();
+  };
+
+  /** The strip-fleet's scouts (AW-315): where they were last seen, a pulsing red chevron, closer to home as the hunt goes on. */
+  const drawScouts = (ctx: CanvasRenderingContext2D, t: number) => {
+    const at = scoutSighting(state, world);
+    if (!at) return;
+    const [x, y] = toScreen(at);
+    const pulse = 0.55 + 0.45 * Math.sin(t / 380);
+    ctx.save();
+    ctx.globalAlpha = pulse;
+    ctx.fillStyle = UI.danger;
+    ctx.beginPath();
+    ctx.moveTo(x, y - 7);
+    ctx.lineTo(x + 6, y + 5);
+    ctx.lineTo(x, y + 2);
+    ctx.lineTo(x - 6, y + 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 0.9;
+    ctx.font = `11px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.fillText("strip-fleet scouts", x, y + 18);
     ctx.restore();
   };
 
@@ -1252,6 +1276,7 @@ export function StarMap({ session }: { session: GameSession }) {
       <aside class="side">
         {/* docs/ui_design.md: broad to detailed. Where you are, every star, the one picked, then its worlds. */}
         <StandOffPanel session={session} busy={session.busy} />
+        <HuntPanel session={session} />
         <RescuePanel session={session} busy={session.busy} />
         <OutlawRescue session={session} busy={session.busy} />
         {inDeep && (
@@ -1753,5 +1778,23 @@ function BodyList({ session, systemId, picked, onPick }: { session: GameSession;
         </li>
       ))}
     </ul>
+  );
+}
+
+/** The strip-fleet's hunt for the Intrepid (AW-315), once Helm has seen their scouts: how close they are, and what helps. */
+function HuntPanel({ session }: { session: GameSession }) {
+  const hunt = huntStatus(session.state);
+  if (!hunt || hunt.stage < 1) return null;
+  const pct = Math.round(hunt.share * 100);
+  return (
+    <Section id="sm-hunt" level={2} title="The strip-fleet's hunt" summary={`${pct}% of the way to the Intrepid`}>
+      <div class="hunt-bar" title={`${pct}% of the way to the Intrepid`}>
+        <div class="hunt-fill" style={{ width: `${pct}%` }} />
+      </div>
+      <p class="small muted">
+        Every fold leaves a wake, and hops near home are the loudest. Fold less, drive off their scouts and report them to Helm, or pay them off
+        {stripStanding(session.state)?.stubbornKnown ? " (they only take, but it buys time)" : ""}.
+      </p>
+    </Section>
   );
 }

@@ -18,6 +18,8 @@ import { combatSoundsFor, soundSchedule, soundSnapshot, soundsFor } from "./audi
 import {
   clueCard,
   clueCount,
+  shatteredDreams,
+  stripArrived,
   xpByStation,
   xpGained,
   xpLine,
@@ -185,6 +187,8 @@ export class GameSession {
     const leadsBefore = this.state.infamy?.leads.length ?? 0;
     const relicsBefore = this.state.aliens?.home?.returned.length ?? 0;
     const result = fn(this.state, this.world);
+    // The strip-fleet reaching the Intrepid ends the career (AW-315), once any fight is over.
+    if (stripArrived(this.state) && !this.state.ending && !this.state.encounter) shatteredDreams(this.state, this.world);
     // A new lead on Harrow's trail gets its own card (AW-322).
     if ((this.state.infamy?.leads.length ?? 0) > leadsBefore) {
       const page = reserveLog(this.state, this.world);

@@ -52,6 +52,7 @@ import {
 import { useSession, type GameSession } from "../session";
 import { RescuePanel } from "../Rescue";
 import { HuntDialog, HuntReport, huntWarned, OutlawRescue, runHunt } from "../Piracy";
+import { offerTribute, RESPECT_TO_PACIFY, stripPlace, stripStanding, TRIBUTE_TO_PACIFY, tributeAboard } from "../../sim";
 import { alienPlace, boardGhostShip, breakoutBlockers, breakoutHere, ghostHere, hasRealGuns, huntBlockers, quartermasterHere, quartermasterTarget, searchWreck, springQuartermaster, startBreakout, weekOdds, WRECK_SEARCH_HOURS, wreckHere } from "../../sim";
 import { DeepSweepPanel } from "../DeepSweep";
 import { Canvas } from "../Canvas";
@@ -458,7 +459,13 @@ function SystemScreen({ session, systemId }: { session: GameSession; systemId: s
       targets,
       outposts: new Set(outpostsByBody.keys()),
       // Their ships, about their world, once you've seen them (AW-279).
-      alienShipsAt: state.aliens?.systemSeen !== undefined && alienPlace(session.world)?.systemId === systemId ? alienPlace(session.world)!.bodyId : null,
+      alienShipsAt:
+        state.aliens?.systemSeen !== undefined && alienPlace(session.world)?.systemId === systemId
+          ? alienPlace(session.world)!.bodyId
+          : // The strip-fleet's net around the world they're stripping (AW-315).
+            state.stripFleet?.seenAt !== undefined && stripPlace(session.world)?.systemId === systemId
+            ? stripPlace(session.world)!.bodyId
+            : null,
       ghostAU,
       landing: landingRings ? tiers : null,
     });
@@ -795,6 +802,8 @@ function SystemScreen({ session, systemId }: { session: GameSession; systemId: s
 
         <DeepSweepPanel session={session} busy={busy} />
 
+        {stripPlace(world)?.systemId === systemId && state.stripFleet?.seenAt !== undefined && <StripFleetPanel session={session} busy={busy} />}
+
         {errand && (
           <section class="panel covenant-card">
             <h3>
@@ -942,5 +951,48 @@ function SystemScreen({ session, systemId }: { session: GameSession; systemId: s
         )}
       </aside>
     </>
+  );
+}
+
+/** The strip-fleet at their star (AW-315): what they think of you, and tribute laid out for them. */
+function StripFleetPanel({ session, busy }: { session: GameSession; busy: boolean }) {
+  const { state, world } = session;
+  const st = stripStanding(state);
+  if (!st) return null;
+  const aboard = tributeAboard(state);
+  const place = stripPlace(world);
+  return (
+    <section class="panel strip-card">
+      <h3>The strip-fleet</h3>
+      <p class="small muted">
+        They are taking {place ? world.body(place.bodyId).body.name : "a world"} apart, and they don't talk. They want tribute, ore and plicite,
+        and they respect a ship that beats theirs.
+      </p>
+      {st.pacified ? (
+        <p class="small good">They've stood down. Their ships let you pass, and the hunt is over.</p>
+      ) : (
+        <>
+          <dl class="kv">
+            <dt>Respect</dt>
+            <dd>
+              {st.respect} of {RESPECT_TO_PACIFY} <span class="muted small">(their ships beaten)</span>
+            </dd>
+            <dt>Tribute</dt>
+            <dd>
+              {cr(st.tribute)} of {cr(TRIBUTE_TO_PACIFY)}
+            </dd>
+          </dl>
+          {st.stubbornKnown && <p class="small danger">They take everything and want more. Tribute only buys time with this fleet.</p>}
+          <button
+            class="btn"
+            disabled={busy || aboard.tonnes <= 0}
+            title={aboard.tonnes > 0 ? "Jettison every tonne of ore and plicite toward their net" : "You have no ore or plicite aboard"}
+            onClick={() => session.act((s, w) => offerTribute(s, w))}
+          >
+            Offer tribute{aboard.tonnes > 0 ? `: ${tonnes(aboard.tonnes)} of ore and plicite (${cr(aboard.value)})` : ""}
+          </button>
+        </>
+      )}
+    </section>
   );
 }

@@ -14,6 +14,8 @@ import {
   RAIDER_CAPTAINS,
   RAIDERS,
   RANGE_NAMES,
+  STRIP_REAVER,
+  STRIP_SCOUT,
   type FireTarget,
   type RangeBand,
   type RaiderTemplate,
@@ -39,6 +41,7 @@ import { breakoutFailed, breakoutWon } from "./denjobs";
 import { trailFightFailed, trailFightTaker, trailFightWon, type LeadId } from "./infamy";
 import { enforcerBeaten, loadPlunder, maybeEnforcer, merchantPrize, payEnforcers, prizeSettled, quietLanes, settlePiracy, surrenderQuotes, type SurrenderTerms } from "./piracy";
 import { injureCrew, INJURY_NAMES } from "./injuries";
+import { addTribute, stripCripple, stripShipBeaten } from "./stripfleet";
 
 const SYSTEMS: readonly ShipSystem[] = ["drives", "weapons", "sensors"];
 
@@ -87,7 +90,7 @@ export interface Prize {
 
 export interface Encounter {
   /** Who's across from you (AW-297): a raider (absent), a merchant you're hunting, the Exchange's enforcers, or a Helm patrol cutter (a breakout). */
-  kind?: "merchant" | "enforcer" | "patrol";
+  kind?: "merchant" | "enforcer" | "patrol" | "strip";
   /** Harrow's trail (AW-297): the lead a patrol-kind fight is for, and what winning it reveals. */
   trailStep?: LeadId;
   trailWinText?: string;
@@ -634,10 +637,22 @@ export function answerHail(state: GameState, choice: HailChoice): Result<Encount
         const how = paid.tonnes > 0 ? `${paid.cr.toLocaleString()} cr and ${paid.tonnes} t from the hold` : `${paid.cr.toLocaleString()} cr`;
         return ok(finish(state, "paid", `You pay the ${e.raiderName} ${how} toward the note. Collector ${e.captain} logs it and lets you go: "Until next time, Captain."`, paid.tonnes, 0));
       }
+      if (e.kind === "strip") {
+        // The strip-fleet (AW-315): what they take counts as tribute; with nothing to give, they take it out of the ship.
+        const before = holdValue(state);
+        const lost = takeShare(state, e.demand);
+        if (lost <= 0) {
+          startBattle(e, 1, `You have nothing to give. The ${e.raiderName} opens fire at medium range.`);
+          return ok(null);
+        }
+        addTribute(state, before - holdValue(state));
+        return ok(finish(state, "paid", `You let them take ${Math.round(e.demand * 100)}% of the hold (${lost.toFixed(1)} t). The ${e.raiderName} drifts back to the net.`, lost, 0));
+      }
       const lost = takeShare(state, e.demand);
       return ok(finish(state, "paid", `You paid ${Math.round(e.demand * 100)}% of the hold (${lost.toFixed(1)} t). The ${e.raiderName} peels away.`, lost, 0));
     }
     case "talk": {
+      if (e.kind === "strip") return fail("They don't talk: their one signal is the demand.");
       if (e.talked) return fail("They've heard enough talk.");
       e.talked = true;
       awardXp(state, "comms", 10);
@@ -736,6 +751,9 @@ export function combatTurn(state: GameState, orders: Orders): Result<TurnReport>
     const text = settlePiracy(state, e, "broke off");
     return ok({ lines, result: finish(state, "broke off", `You break off the attack. ${text}`, 0, 0) });
   }
+  if (orders.comms === "strike" && e.kind === "strip") {
+    return ok({ lines, result: finish(state, "surrendered", `You strike your colors to the ${e.raiderName}. ${stripCripple(state)}`, 0, 0) });
+  }
   if (orders.comms === "strike") {
     const lost = takeShare(state, 0.7);
     return ok({ lines, result: finish(state, "surrendered", `You strike your colors. The ${e.raiderName}'s crew strip ${lost.toFixed(1)} t from the hold and let you go.`, lost, 0) });
@@ -787,6 +805,7 @@ export function combatTurn(state: GameState, orders: Orders): Result<TurnReport>
       return ok({ lines, result: finish(state, "escaped", `You open the range past their guns and lose the ${e.raiderName} in the glare. ${clearText(e)}`, 0, 0) });
     }
     if ((winner === "them" || winner === "both") && theirs > 0) {
+      if (e.kind === "strip") return ok({ lines, result: finish(state, "driven off", `Badly hurt, the ${e.raiderName} breaks off and runs. ${stripShipBeaten(state, e, "driven off")}`, 0, 0) });
       if (e.kind === "merchant") return ok({ lines, result: finish(state, "got away", `The ${e.raiderName} outruns you into open space. ${settlePiracy(state, e, "fled")}`, 0, 0) });
       return ok({ lines, result: finish(state, "driven off", `Badly hurt, the ${e.raiderName} breaks off and runs. No bounty, but the hold is yours.`, 0, 0) });
     }
@@ -851,6 +870,12 @@ export function combatTurn(state: GameState, orders: Orders): Result<TurnReport>
     const lost = takeShare(state, 0.7);
     return ok({ lines, result: finish(state, "overwhelmed", `Your hull won't take more. You strike to the ${e.raiderName}; ${trailFightTaker(e.trailStep)} ${lost.toFixed(1)} t from the hold. ${patrolFailed(state, e)}`, lost, 0) });
   }
+  if (me.hull <= 0 && e.kind === "strip") {
+    injureCrew(state, { cause: `hurt when the ${e.raiderName}'s boarders came aboard`, weights: OVERWHELMED_SEVERITY, lighten: hasPerk(state, "combat-medic") ? 1 : 0 });
+    me.hull = Math.max(1, Math.round(me.hullMax * 0.1));
+    saveDamage(state, me);
+    return ok({ lines, result: finish(state, "overwhelmed", `Your hull won't take more. ${stripCripple(state)}`, 0, 0) });
+  }
   if (me.hull <= 0) {
     injureCrew(state, { cause: `hurt when the ${e.raiderName} boarded`, weights: OVERWHELMED_SEVERITY, lighten: hasPerk(state, "combat-medic") ? 1 : 0 });
     const lost = takeShare(state, 0.7);
@@ -858,7 +883,10 @@ export function combatTurn(state: GameState, orders: Orders): Result<TurnReport>
   }
   // A merchant that can't run any more gives up (AW-297).
   const beaten = them.hull / them.hullMax < e.nerve || them.damage.weapons >= 70 || (e.kind === "merchant" && them.damage.drives >= 60);
-  if (orders.comms === "demand") {
+  if (orders.comms === "demand" && e.kind === "strip") {
+    awardXp(state, "comms", 2);
+    say("They don't answer demands. They fight until they scuttle.");
+  } else if (orders.comms === "demand") {
     awardXp(state, "comms", 2);
     if (beaten && withRng(state, (rng) => rng.next()) < 0.5 + 0.04 * comms) return ok({ lines, result: won(state, `"Enough!" ${e.captain} strikes their colors.`) });
     say(beaten ? `${e.captain} isn't ready to quit.` : `${e.captain} laughs at your demand.`);
@@ -866,6 +894,7 @@ export function combatTurn(state: GameState, orders: Orders): Result<TurnReport>
     return ok({ lines, result: won(state, `Holed and burning, the ${e.raiderName} strikes its colors.`) });
   }
   if (e.turn >= 20 && e.kind === "merchant") return ok({ lines, result: finish(state, "got away", `After a long chase the ${e.raiderName} loses you in the glare. ${settlePiracy(state, e, "fled")}`, 0, 0) });
+  if (e.turn >= 20 && e.kind === "strip") return ok({ lines, result: finish(state, "driven off", `After a long fight the ${e.raiderName} gives up and falls back. ${stripShipBeaten(state, e, "driven off")}`, 0, 0) });
   if (e.turn >= 20) return ok({ lines, result: finish(state, "driven off", `After a long fight the ${e.raiderName} gives up and fades into the glare.`, 0, 0) });
   return ok({ lines, result: null });
 }
@@ -925,6 +954,7 @@ function applyHits(side: CombatSide, hits: number[], target: FireTarget, shields
 function won(state: GameState, text: string): EncounterResult | null {
   const e = state.encounter as Encounter;
   awardXp(state, "captain", 40);
+  if (e.kind === "strip") return finish(state, "won", stripShipBeaten(state, e, "won"), 0, 0);
   if (e.kind === "enforcer") return finish(state, "won", `${text} ${enforcerBeaten(state, e)}`, 0, 0);
   if (e.kind === "patrol") {
     const after = e.breakoutContractId ? breakoutWon(state, e.breakoutContractId) : e.trailStep ? trailFightWon(state, e.trailStep, e.trailWinText ?? "") : "";
@@ -1182,7 +1212,7 @@ function clamp(v: number, lo: number, hi: number): number {
 
 /** For tests and tools: the raider templates by id. */
 export function raiderById(id: string): RaiderTemplate | undefined {
-  return RAIDERS.find((r) => r.id === id);
+  return RAIDERS.find((r) => r.id === id) ?? [STRIP_SCOUT, STRIP_REAVER].find((r) => r.id === id);
 }
 
 

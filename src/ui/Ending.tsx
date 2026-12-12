@@ -82,8 +82,9 @@ export function enterHall(report: CareerReport): void {
   }
 }
 
-const ENDING_NAMES: Record<EndingId, string> = { return: "Return", awaken: "Awaken", infamy: "Infamy", newhome: "A New Home" };
-const ENDING_ART: Record<EndingId, string> = { return: "./assets/ending-return.png", awaken: "./assets/ending-awaken.png", infamy: "./assets/ending-infamy.png", newhome: "./assets/ending-newhome.png" };
+const ENDING_NAMES: Record<EndingId, string> = { return: "Return", awaken: "Awaken", infamy: "Infamy", newhome: "A New Home", shattered: "Shattered Dreams" };
+// Shattered Dreams has no card yet (AW-315, text first): the image hides itself when it's missing.
+const ENDING_ART: Record<EndingId, string> = { return: "./assets/ending-return.png", awaken: "./assets/ending-awaken.png", infamy: "./assets/ending-infamy.png", newhome: "./assets/ending-newhome.png", shattered: "./assets/ending-shattered.png" };
 
 /** The Return ending's cinematic (AW-277): its panels, with the coda this captain earned. */
 export function returnScenes(coda: "covenant" | "plain"): CinematicScene[] {
@@ -106,6 +107,7 @@ const FILMS: readonly EndingFilm[] = ["return", "return-covenant", "awaken", "in
 
 /** Which film an ending plays for this captain (null for an ending without one). */
 export function filmFor(state: GameState, id: EndingId): EndingFilm | null {
+  if (id === "shattered") return null; // no film yet (AW-315: text first)
   if (id === "infamy" || id === "newhome") return id;
   return id === "awaken" ? "awaken" : returnCoda(state) === "covenant" ? "return-covenant" : "return";
 }

@@ -23,6 +23,7 @@ import type { EndingState } from "./ending";
 import { hasPerk } from "./perks";
 import { DEFAULT_PEOPLE, difficultyOf, stripFleetOdds, universeSeed, type AlienSpeciesId, type PeopleSettings, type UniverseSettings } from "./settings";
 import { tickSentiment } from "./sentiment";
+import { tickHunt, type StripFleetState } from "./stripfleet";
 import { tickResearch, type ResearchRecord } from "./research";
 import type { Encounter, EncounterResult } from "./combat";
 import { dailyWages, ensureCrew, tickRecruits, xpForLevel, type CrewMember, type LevelUp, type Recruit } from "./crew";
@@ -196,6 +197,8 @@ export interface GameState {
   errands?: Partial<Record<ErrandKind, ErrandState>>;
   futureLog?: { t: number; text: string };
   awakenFinale?: number;
+  /** The strip-fleet (AW-315): respect, tribute, peace, and their hunt for the Intrepid. */
+  stripFleet?: StripFleetState;
   /** The captain's answer to the Covenant's invitation (AW-337): it can't be taken back. */
   covenantPath?: "joined" | "declined";
   covenantAnsweredAt?: number;
@@ -385,6 +388,7 @@ export function advanceTime(state: GameState, minutes: number): void {
   tickSentiment(state, minutes);
   tickInjuries(state, minutes);
   tickReputation(state, minutes);
+  tickHunt(state, minutes);
   const day = Math.floor(state.time / DAY);
   if (day > state.market.day) withRng(state, (rng) => stepMarket(state.market, rng, day));
   settleLoan(state);

@@ -10,6 +10,7 @@ import { UPGRADES_BY_ID } from "../data/ship";
 import {
   buyFuel,
   buyFuelOnCredit,
+  callTow,
   buyUpgrade,
   landingBlockers,
   deployRover,
@@ -43,7 +44,8 @@ import {
   type Result,
 } from "./actions";
 import type { Body } from "./bodies";
-import { answerContact, answerHail } from "./combat";
+import { answerContact, answerHail, autoStep, drivesDead, repairQuote, repairShip } from "./combat";
+
 import type { Deposit } from "./surface";
 import { landingAccess } from "./environment";
 import { findPath } from "./pathfinding";
@@ -148,6 +150,8 @@ export function runBot(seed: number, trips: number, options: BotOptions = {}): B
         }
       }
     }
+    // Battle damage (a strip-fleet defeat leaves the drives dead): the yard fixes it before anything else.
+    if (repairQuote(state) && repairShip(state).ok && state.time < departureReadyAt(state)) wait(state, departureReadyAt(state) - state.time);
     for (const id of upgrades) {
       const upgrade = UPGRADES_BY_ID.get(id);
       if (upgrade && !state.ship.upgrades.includes(id) && state.credits - upgrade.price > reserve) buyUpgrade(state, id);
@@ -178,6 +182,10 @@ export function runBot(seed: number, trips: number, options: BotOptions = {}): B
     }
     if (state.time < departureReadyAt(state)) wait(state, departureReadyAt(state) - state.time);
     if (must("fold out", fold(state, world, target)) === null) break;
+    // A strip-fleet scout waiting at the far end (AW-315): pay it if there's anything aboard, else fight it out.
+    // Beaten, the ship is towed home and the trip is lost.
+    if (state.encounter && !settleStripFleet(state, world)) break;
+    if (state.location.kind === "intrepid") continue;
 
     const tonnesBefore = state.stats.tonnesMined;
     if (askReachable && ask) {
@@ -448,6 +456,20 @@ function returnAndUnload(state: GameState, world: World, must: <T>(label: string
 
 function clampTo(v: number, size: number): number {
   return Math.max(1, Math.min(size - 2, v));
+}
+
+/**
+ * A strip-fleet ship's demand (AW-315): pay when there's a hold to pay from; otherwise the officers fight it out. A
+ * crippled ship calls Helm's tow home. False if the ship ends up stuck.
+ */
+function settleStripFleet(state: GameState, world: World): boolean {
+  const e = state.encounter;
+  if (!e || e.kind !== "strip") return !state.encounter;
+  if (cargoTonnes(state.ship.cargo) > 0) answerHail(state, "pay");
+  for (let i = 0; i < 60 && state.encounter; i++) if (!autoStep(state, "fight").ok) break;
+  if (state.encounter) return false;
+  if (drivesDead(state)) return callTow(state, world).ok;
+  return true;
 }
 
 /** Fly; if a raider meets us on the way (AW-20), answer the hail, pay, and carry on: the honest freighter. */

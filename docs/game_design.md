@@ -177,8 +177,10 @@ competent captain time for one ending and Brutal leaves almost none.
 - **Where it shows:** the career report's settings line and the hall of fame's Difficulty column.
 - **Wired today:** ore and life, hostile creatures, pirates, crew pace and clan trust, and officer reliability.
 - **Waiting on other work:**
-  - **Time pressure:** on AW-314; there are no clocks yet.
-  - **Alien disposition:** on a second species, since the Remnant are the only one and they're never hostile.
+  - **Time pressure (built, AW-314):** Off to Brutal, on the new-game page and in every rank. Its first clock is the strip-fleet's hunt
+    (docs/aliens.md phase 3); other clocks can hang off `timePressureOf`.
+  - **Alien disposition (built, AW-315):** the species is rolled at the new game by rank (Ensign friendly only, Admiral three in four
+    hostile) and kept in the seed.
   - **Saves:** every career already has a single autosave and no way to reload an earlier point, so each rank plays as Ironman for now.
 
 ## Pressure Sources (clocks and crises)

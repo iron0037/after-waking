@@ -100,3 +100,14 @@ export const SALVAGE_CAPTAINS = ["Okafor", "Lindqvist", "Ruiz", "Kowalczyk", "Ta
 
 export const ENFORCER_CAPTAINS = ["Haas", "Imre", "Dunmore", "Ashby", "Wren"] as const;
 export const MERCHANT_CAPTAINS = ["Lund", "Okafor", "Reyna", "Szabo", "Hale", "Mori"] as const;
+
+/**
+ * The strip-fleet's ships (AW-315): a fast scout cutter that ranges ahead of the fleet, and the reaver that guards it.
+ * They pay no bounty and take no prisoners: beaten, they scuttle.
+ */
+export const STRIP_SCOUT: RaiderTemplate = {
+  id: "strip-scout", name: "strip-fleet cutter", hull: 140, laser: 14, kinetic: 10, shields: 10, speed: 1.2, bounty: 0, nerve: 0.35, captainBounty: 0, crew: [0, 0], lootT: [0, 0],
+};
+export const STRIP_REAVER: RaiderTemplate = {
+  id: "strip-reaver", name: "strip-fleet reaver", hull: 260, laser: 18, kinetic: 24, shields: 15, speed: 1.0, bounty: 0, nerve: 0.2, captainBounty: 0, crew: [0, 0], lootT: [0, 0],
+};

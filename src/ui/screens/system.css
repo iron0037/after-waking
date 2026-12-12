@@ -466,3 +466,14 @@
   border-radius: 4px;
   pointer-events: none;
 }
+
+/* The strip-fleet at their star (AW-315): rust and danger. */
+.panel.strip-card {
+  border-left: 3px solid var(--danger);
+  background: linear-gradient(180deg, #24140f 0%, var(--panel) 100%);
+}
+.strip-card h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: #e0875f;
+}

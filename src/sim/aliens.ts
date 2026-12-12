@@ -98,29 +98,40 @@ export function aliensOn(seed: number): boolean {
 export function alienPlace(world: World): AlienPlace | null {
   if (placeMemo.has(world)) return placeMemo.get(world) ?? null;
   let out: AlienPlace | null = null;
-  if (aliensOn(world.seed)) {
-    const g = world.galaxy;
-    const taken = new Set(outposts(world).map((o) => o.systemId));
-    const uncharted = g.systems.filter((s) => !s.charted && !s.home && !taken.has(s.id)).map((s) => ({ s, ly: distanceLy(g, "intrepid", s.id) }));
-    uncharted.sort((a, b) => b.ly - a.ly || a.s.id.localeCompare(b.s.id));
+  // A universe with the strip-fleet (AW-315) has no Remnant: see stripfleet.ts.
+  if (aliensOn(world.seed) && universeOf(world.seed).species !== "stripfleet") {
     const landable = (id: string) =>
       world.system(id).bodies.filter((b) => b.regions >= 4 && !b.sea && b.kind !== "ocean" && b.kind !== "terrestrial" && landingAccess(b, BASE_STATS.ratings).ok);
-    // The far third of the uncharted stars, then any of them.
-    const far = uncharted.slice(0, Math.max(1, Math.ceil(uncharted.length / 3)));
-    const rng = rngFor(world.seed, "aliens");
-    for (const pool of [far, uncharted]) {
-      const options = pool.filter(({ s }) => landable(s.id).length > 0);
-      if (options.length === 0) continue;
-      const { s } = options[rng.int(0, options.length - 1)]!;
-      const bodies = landable(s.id);
+    const picked = farAlienStar(world, "aliens", (id) => landable(id).length > 0);
+    if (picked) {
+      const { systemId, rng } = picked;
+      const bodies = landable(systemId);
       const body = bodies[rng.int(0, bodies.length - 1)]!;
       const region = rng.int(0, body.regions - 1);
-      out = { species: "remnant", systemId: s.id, bodyId: body.id, region, pad: world.surface(body.id).landing(region) };
-      break;
+      out = { species: "remnant", systemId, bodyId: body.id, region, pad: world.surface(body.id).landing(region) };
     }
   }
   placeMemo.set(world, out);
   return out;
+}
+
+/**
+ * The far star an alien species keeps to: one of the far third of the uncharted stars with no clan outpost (any of
+ * them if none suits), among those `suits` allows. Returns the dice too, for picking within the system.
+ */
+export function farAlienStar(world: World, stream: string, suits: (systemId: string) => boolean): { systemId: string; rng: ReturnType<typeof rngFor> } | null {
+  const g = world.galaxy;
+  const taken = new Set(outposts(world).map((o) => o.systemId));
+  const uncharted = g.systems.filter((s) => !s.charted && !s.home && !taken.has(s.id)).map((s) => ({ s, ly: distanceLy(g, "intrepid", s.id) }));
+  uncharted.sort((a, b) => b.ly - a.ly || a.s.id.localeCompare(b.s.id));
+  const far = uncharted.slice(0, Math.max(1, Math.ceil(uncharted.length / 3)));
+  const rng = rngFor(world.seed, stream);
+  for (const pool of [far, uncharted]) {
+    const options = pool.filter(({ s }) => suits(s.id));
+    if (options.length === 0) continue;
+    return { systemId: options[rng.int(0, options.length - 1)]!.s.id, rng };
+  }
+  return null;
 }
 
 export function speciesOf(world: World): Species | null {

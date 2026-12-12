@@ -279,7 +279,7 @@ function Hail({ session }: { session: GameSession }) {
   return (
     <div class="overlay enc-overlay">
       <div class="enc-box" role="dialog" aria-label="Raider hail">
-        <div class="enc-kicker">{e.kind === "enforcer" ? "Debt collection" : "Interdicted"} · {e.raiderName}</div>
+        <div class="enc-kicker">{e.kind === "enforcer" ? "Debt collection" : e.kind === "strip" ? "The strip-fleet" : "Interdicted"} · {e.raiderName}</div>
         <div class="enc-log">
           {e.log.map((line, i) => (
             <p key={i} class={i === 0 ? "enc-hail" : "small muted"}>
@@ -302,16 +302,27 @@ function Hail({ session }: { session: GameSession }) {
         <div class="enc-choices">
           <button class="btn enc-choice" disabled={auto} onClick={() => answer("pay")}>
             <strong>Pay</strong>
-            <span class="muted small">Hand it over and go on your way. No fight, no risk.</span>
-          </button>
-          <button class="btn enc-choice" disabled={e.talked || auto} onClick={() => answer("talk")}>
-            <strong>
-              Talk <span class="enc-odds">{e.talked ? "tried" : `${Math.round(odds.talk * 100)}%`}</span>
-            </strong>
             <span class="muted small">
-              {e.talked ? "They've heard enough talk." : "Comms bargains the price down, or talks them off. If it fails, they open fire."}
+              {e.kind === "strip"
+                ? "Let them take it. It counts as tribute, and pushes their hunt back a little. With an empty hold, they attack."
+                : "Hand it over and go on your way. No fight, no risk."}
             </span>
           </button>
+          {e.kind === "strip" ? (
+            <button class="btn enc-choice" disabled title="The strip-fleet doesn't talk">
+              <strong>Talk</strong>
+              <span class="muted small">They don't talk. Their one signal is the demand.</span>
+            </button>
+          ) : (
+            <button class="btn enc-choice" disabled={e.talked || auto} onClick={() => answer("talk")}>
+              <strong>
+                Talk <span class="enc-odds">{e.talked ? "tried" : `${Math.round(odds.talk * 100)}%`}</span>
+              </strong>
+              <span class="muted small">
+                {e.talked ? "They've heard enough talk." : "Comms bargains the price down, or talks them off. If it fails, they open fire."}
+              </span>
+            </button>
+          )}
           <button class="btn enc-choice" disabled={auto} onClick={() => answer("run")}>
             <strong>
               Run <span class="enc-odds">{Math.round(odds.run * 100)}%</span>
@@ -320,7 +331,11 @@ function Hail({ session }: { session: GameSession }) {
           </button>
           <button class="btn enc-choice enc-fight" disabled={auto} onClick={() => answer("fight")}>
             <strong>Fight</strong>
-            <span class="muted small">Run out the guns. The battle opens at long range.</span>
+            <span class="muted small">
+              {e.kind === "strip"
+                ? "Run out the guns at long range. Beat them for their respect; lose, and they strip the ship and leave you adrift."
+                : "Run out the guns. The battle opens at long range."}
+            </span>
           </button>
         </div>
         <AutoRow session={session} />
@@ -423,7 +438,7 @@ function Battle({ session }: { session: GameSession }) {
         <div class="enc-head">
           <div class="enc-kicker">Battle · turn {e.turn + 1}</div>
           <div class="muted small">
-            {e.raiderName}, Captain {e.captain}
+            {e.raiderName}{e.captain ? `, Captain ${e.captain}` : ""}
           </div>
         </div>
 
@@ -501,7 +516,7 @@ function cap(s: string): string {
 
 /** Three range bands with you at one end and the raider in whichever band it holds. */
 /** What the other ship is called on the range track (AW-297). */
-const FOE_LABEL: Record<"raider" | "merchant" | "enforcer" | "patrol", string> = { raider: "Raider", merchant: "Merchant", enforcer: "Enforcer", patrol: "Patrol" };
+const FOE_LABEL: Record<"raider" | "merchant" | "enforcer" | "patrol" | "strip", string> = { raider: "Raider", merchant: "Merchant", enforcer: "Enforcer", patrol: "Patrol", strip: "Strip-fleet" };
 
 function RangeTrack({ range, foe = "Raider" }: { range: number; foe?: string }) {
   const laser = Math.round((LASER_HIT[range] ?? 0) * 100);
@@ -846,7 +861,7 @@ function Debrief({ session }: { session: GameSession }) {
     <div class="overlay enc-overlay">
       <div class="enc-box enc-debrief" role="dialog" aria-label="Encounter debrief">
         <div class="enc-kicker">
-          {cap(d.raiderName)} · Captain {d.captain}
+          {cap(d.raiderName)}{d.captain ? ` · Captain ${d.captain}` : ""}
         </div>
         <h2 class={o.cls}>{o.title}</h2>
         <p class="enc-outcome-text">{d.result.text}</p>

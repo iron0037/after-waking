@@ -5,6 +5,7 @@ export * from "./haven";
 export * from "./piracy";
 export * from "./infamy";
 export * from "./aliens";
+export * from "./stripfleet";
 export * from "./scenarios";
 export * from "./den";
 export * from "./denjobs";
