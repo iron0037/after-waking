@@ -49,11 +49,12 @@ describe("universe settings (AW-205)", () => {
     const u: UniverseSettings = { stars: 30, ore: "plentiful", life: "scarce", hostile: "none" };
     const seed = universeSeed(42, u);
     expect(seed).toBeGreaterThan(2 ** 32);
-    expect(universeOf(seed)).toEqual({ ...u, outposts: 3, aliens: true }); // left out, outposts and aliens take their defaults (AW-23, AW-279)
+    // Left out, outposts and aliens take their defaults (AW-23, AW-279), and the species reads as the Remnant (AW-315).
+    expect(universeOf(seed)).toEqual({ ...u, outposts: 3, aliens: true, species: "remnant" });
     expect(baseSeed(seed)).toBe(42);
-    expect(universeOf(42)).toEqual(DEFAULT_UNIVERSE);
-    // The game state carries the packed seed, so every World built from it agrees.
-    const state = newGame({ seed: 42, universe: u });
+    expect(universeOf(42)).toEqual({ ...DEFAULT_UNIVERSE, species: "remnant" });
+    // The game state carries the packed seed, so every World built from it agrees (the species named, so it isn't rolled).
+    const state = newGame({ seed: 42, universe: { ...u, species: "remnant" } });
     expect(state.seed).toBe(seed);
   });
 
