@@ -827,6 +827,172 @@
         768
       ],
       "moss_prompt": "Portrait of an alien envoy of a gentle, ancient people: a tall slender being with smooth blue-gray skin, a long narrow head with no hair, large dark liquid eyes, soft bioluminescent patterns of teal and violet light rippling across its skin, wearing layered faded robes of pale cloth, patient, curious and a little sad. Dim background of softly lit frosted glass. Pixel art, character portrait, head and shoulders, limited palette, crisp pixel edges, no text."
+    },
+    {
+      "id": "sd-1",
+      "prompt": "Bridge of a human patrol starship, seen from behind two watch officers at their consoles, their shoulders and faces lit teal by bright screens and small amber indicator lamps, looking out of a wide window at deep blue starry space. Far out among the stars hangs a loose cluster of bright red lights, vivid and too regular to be stars, their red glow faintly touching the window frame. Clear readable lighting, uneasy, quiet, the first sighting. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_prompt": "Bridge of a human patrol starship, seen from behind two watch officers at their consoles, their shoulders and faces lit teal by bright screens and small amber indicator lamps, looking out of a wide window at deep blue starry space. Far out among the stars hangs a loose cluster of bright red lights, vivid and too regular to be stars, their red glow faintly touching the window frame. Clear readable lighting, uneasy, quiet, the first sighting. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, numbers, caption, watermark, border, frame, underexposed, pitch black",
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false,
+      "moss_size": [
+        1344,
+        768
+      ],
+      "seed": 1
+    },
+    {
+      "id": "sd-2",
+      "prompt": "Deep space, a field of cold stars. Out of the darkness comes a vast silent fleet of long, narrow alien machine ships of rust-brown and charcoal iron, open ribbed girder hulls patched with mismatched scavenged plates, with folded mechanical cutting arms and grappling hooks, rows of bright glowing crimson lights along their hulls, edges picked out by cold pale starlight, dozens of ships in staggered rows receding into the distance, the nearest one huge in the foreground. Menacing, silent, inexorable. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_prompt": "Deep space, a field of cold stars. Out of the darkness comes a vast silent fleet of long, narrow alien machine ships of rust-brown and charcoal iron, open ribbed girder hulls patched with mismatched scavenged plates, with folded mechanical cutting arms and grappling hooks, rows of bright glowing crimson lights along their hulls, edges picked out by cold pale starlight, dozens of ships in staggered rows receding into the distance, the nearest one huge in the foreground. Menacing, silent, inexorable. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, numbers, caption, watermark, border, frame, underexposed, pitch black, creature, monster, teeth, claws, tentacles, organic",
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false,
+      "moss_size": [
+        1344,
+        768
+      ],
+      "seed": 1
+    },
+    {
+      "id": "sd-3",
+      "prompt": "Deep space: an immensely long, slender generation starship of weathered white and gray segmented plating, tapering at both ends, its bow split horizontally like a slightly open jaw, a long row of tiny amber window lights along its flank, seen whole from the side, surrounded on every side by a closing net of long, narrow alien machine ships of rust-brown and charcoal iron, open ribbed girder hulls patched with mismatched scavenged plates, with folded mechanical cutting arms and grappling hooks, rows of bright glowing crimson lights along their hulls, edges picked out by cold pale starlight, joined to each other by long taut black cables, like a whale caught in a net. Enormous, helpless, dreadful. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_prompt": "Deep space: an immensely long, slender generation starship of weathered white and gray segmented plating, tapering at both ends, its bow split horizontally like a slightly open jaw, a long row of tiny amber window lights along its flank, seen whole from the side, surrounded on every side by a closing net of long, narrow alien machine ships of rust-brown and charcoal iron, open ribbed girder hulls patched with mismatched scavenged plates, with folded mechanical cutting arms and grappling hooks, rows of bright glowing crimson lights along their hulls, edges picked out by cold pale starlight, joined to each other by long taut black cables, like a whale caught in a net. Enormous, helpless, dreadful. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, numbers, caption, watermark, border, frame, underexposed, pitch black, creature, monster, teeth, claws, tentacles, organic",
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false,
+      "moss_size": [
+        1344,
+        768
+      ],
+      "seed": 1
+    },
+    {
+      "id": "sd-4",
+      "prompt": "In the black vacuum of deep space, surrounded by stars: a close view along the flank of a colossal weathered white and gray generation starship. Long rust-brown mechanical cutting arms reach in from dark alien machine ships and slice away huge hull plates in showers of orange sparks, exposing decks, girders and glowing amber crystal stores inside; crystals are hauled out on black cables. Rows of crimson lights on the alien hulls, starry black space behind everything. Methodical, violent, vast. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_prompt": "In the black vacuum of deep space, surrounded by stars: a close view along the flank of a colossal weathered white and gray generation starship. Long rust-brown mechanical cutting arms reach in from dark alien machine ships and slice away huge hull plates in showers of orange sparks, exposing decks, girders and glowing amber crystal stores inside; crystals are hauled out on black cables. Rows of crimson lights on the alien hulls, starry black space behind everything. Methodical, violent, vast. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, numbers, caption, watermark, border, frame, underexposed, pitch black, creature, monster, teeth, claws, tentacles, organic, sky, clouds, daylight, planet surface, landscape, white background",
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false,
+      "moss_size": [
+        1344,
+        768
+      ],
+      "seed": 1
+    },
+    {
+      "id": "sd-5",
+      "prompt": "A cavernous shuttle hangar aboard a generation ship under red emergency light: long lines of frightened families carrying bundles and small children hurry up the ramps of battered gray shuttles, crew in flight suits helping an old man along, dust and sparks falling from the ceiling. Urgent, human, desperate. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_prompt": "A cavernous shuttle hangar aboard a generation ship under red emergency light: long lines of frightened families carrying bundles and small children hurry up the ramps of battered gray shuttles, crew in flight suits helping an old man along, dust and sparks falling from the ceiling. Urgent, human, desperate. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, numbers, caption, watermark, border, frame, underexposed, pitch black",
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false,
+      "moss_size": [
+        1344,
+        768
+      ],
+      "seed": 1
+    },
+    {
+      "id": "sd-6",
+      "prompt": "Deep space: a scattered stream of many tiny human shuttles and boxy cargo freighters with orange engine glow flees toward the viewer, while far behind them the long white generation starship lies caught among long, narrow alien machine ships of rust-brown and charcoal iron, open ribbed girder hulls patched with mismatched scavenged plates, with folded mechanical cutting arms and grappling hooks, rows of bright glowing crimson lights along their hulls, edges picked out by cold pale starlight, its hull torn open, orange fires and sparks along its length. Loss, escape, looking back. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_prompt": "Deep space: a scattered stream of many tiny human shuttles and boxy cargo freighters with orange engine glow flees toward the viewer, while far behind them the long white generation starship lies caught among long, narrow alien machine ships of rust-brown and charcoal iron, open ribbed girder hulls patched with mismatched scavenged plates, with folded mechanical cutting arms and grappling hooks, rows of bright glowing crimson lights along their hulls, edges picked out by cold pale starlight, its hull torn open, orange fires and sparks along its length. Loss, escape, looking back. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, numbers, caption, watermark, border, frame, underexposed, pitch black, creature, monster, teeth, claws, tentacles, organic",
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false,
+      "moss_size": [
+        1344,
+        768
+      ],
+      "seed": 1
+    },
+    {
+      "id": "sd-7",
+      "prompt": "Inside the crowded cargo hold of a small freighter starship, refugees sit shoulder to shoulder among crates and blankets under one dim amber lamp, a mother holding a sleeping child, an old man staring at nothing, a starship captain in a plain flight jacket standing in the hatchway looking over them. Exhausted, quiet, tender. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_prompt": "Inside the crowded cargo hold of a small freighter starship, refugees sit shoulder to shoulder among crates and blankets under one dim amber lamp, a mother holding a sleeping child, an old man staring at nothing, a starship captain in a plain flight jacket standing in the hatchway looking over them. Exhausted, quiet, tender. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, numbers, caption, watermark, border, frame, underexposed, pitch black",
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false,
+      "moss_size": [
+        1344,
+        768
+      ],
+      "seed": 1
+    },
+    {
+      "id": "sd-8",
+      "prompt": "Deep space, cold and still: the gutted wreck of an immensely long generation starship drifts alone, its plating stripped away to bare ribs and girders, its bow split horizontally like a slightly open jaw, every window dark, a thin trail of debris glinting around it against the faint stars. One tiny freighter with a single amber light hangs nearby, dwarfed. Mournful, empty, silent. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_prompt": "Deep space, cold and still: the gutted wreck of an immensely long generation starship drifts alone, its plating stripped away to bare ribs and girders, its bow split horizontally like a slightly open jaw, every window dark, a thin trail of debris glinting around it against the faint stars. One tiny freighter with a single amber light hangs nearby, dwarfed. Mournful, empty, silent. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, numbers, caption, watermark, border, frame, underexposed, pitch black, creature, monster, teeth, claws, tentacles, organic",
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false,
+      "moss_size": [
+        1344,
+        768
+      ],
+      "seed": 1
+    },
+    {
+      "id": "ending-shattered",
+      "prompt": "Black starry outer space in every direction, above and below. In the middle floats the gutted wreck of a colossal, immensely long white and gray generation starship, its plating stripped to bare ribs, its bow split horizontally like a slightly open jaw, dark and lifeless. Beyond it a line of long narrow rust-brown alien machine ships with rows of glowing crimson lights departs into the stars. In the near foreground floats a small boxy cargo spaceship with thruster pods, worn orange stripes and warm lit windows, drifting weightless, seen from behind. Debris glints in the starlight. Grief, defeat, survival. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_prompt": "Black starry outer space in every direction, above and below. In the middle floats the gutted wreck of a colossal, immensely long white and gray generation starship, its plating stripped to bare ribs, its bow split horizontally like a slightly open jaw, dark and lifeless. Beyond it a line of long narrow rust-brown alien machine ships with rows of glowing crimson lights departs into the stars. In the near foreground floats a small boxy cargo spaceship with thruster pods, worn orange stripes and warm lit windows, drifting weightless, seen from behind. Debris glints in the starlight. Grief, defeat, survival. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, numbers, caption, watermark, border, frame, underexposed, pitch black, creature, monster, teeth, claws, tentacles, organic, planet, ground, land, sea, ocean, water, horizon, sky, clouds, truck, wheels, boat, landscape",
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false,
+      "moss_size": [
+        1216,
+        832
+      ],
+      "seed": 1
+    },
+    {
+      "id": "strip-reaver",
+      "prompt": "A single huge alien raider starship closing on the viewer in deep space: a long, narrow machine hull of rust-brown and charcoal iron, open ribbed girders patched with mismatched scavenged plates, two great mechanical crane-like cutting arms spread open at the bow, grappling cables trailing behind, rows of bright glowing crimson lights along the hull, glowing red engines, one bright pulse of white light at its prow. Clearly a built machine, lit along its edges by cold pale starlight. Nothing human about it. Menacing, hungry. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_prompt": "A single huge alien raider starship closing on the viewer in deep space: a long, narrow machine hull of rust-brown and charcoal iron, open ribbed girders patched with mismatched scavenged plates, two great mechanical crane-like cutting arms spread open at the bow, grappling cables trailing behind, rows of bright glowing crimson lights along the hull, glowing red engines, one bright pulse of white light at its prow. Clearly a built machine, lit along its edges by cold pale starlight. Nothing human about it. Menacing, hungry. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, numbers, caption, watermark, border, frame, human, astronaut, planet, underexposed, pitch black, creature, monster, teeth, claws, tentacles, organic",
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false,
+      "moss_size": [
+        1344,
+        768
+      ],
+      "seed": 1
+    },
+    {
+      "id": "strip-scout",
+      "prompt": "A single small, fast alien scout starship slipping past a dim star in deep space: a thin needle-shaped machine hull of rust-brown and charcoal iron, patched with mismatched scavenged plates, two short folded mechanical cutting arms tucked under the bow, one bright glowing crimson light at the nose, red engine glow. Clearly a built machine, lit along its edges by cold pale starlight. Nothing human about it. Predatory, quick, watchful. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_prompt": "A single small, fast alien scout starship slipping past a dim star in deep space: a thin needle-shaped machine hull of rust-brown and charcoal iron, patched with mismatched scavenged plates, two short folded mechanical cutting arms tucked under the bow, one bright glowing crimson light at the nose, red engine glow. Clearly a built machine, lit along its edges by cold pale starlight. Nothing human about it. Predatory, quick, watchful. Pixel art, wide cinematic illustration, limited palette, crisp pixel edges, no text.",
+      "moss_negative": "text, letters, words, numbers, caption, watermark, border, frame, human, astronaut, underexposed, pitch black, creature, monster, teeth, claws, tentacles, organic",
+      "pixel": 4,
+      "colors": 48,
+      "cutout": false,
+      "moss_size": [
+        1344,
+        768
+      ],
+      "seed": 1
+    },
+    {
+      "id": "strip-reaver-top",
+      "prompt": "long narrow rusty red-brown iron alien raider starship, rust-colored ribbed girder hull patched with scavenged plates, two large mechanical cutting arms open at the nose like mandibles, rows of bright glowing crimson red lights, top-down view looking straight down, nose pointing toward the top of the image, symmetrical, isolated on plain light gray background",
+      "seed": 8610,
+      "negative": "drop shadow, engine flames, human, insect, creature"
+    },
+    {
+      "id": "strip-scout-top",
+      "prompt": "thin needle-shaped rusty red-brown iron alien scout starship, long pointed rust-colored hull patched with scavenged plates, two short folded mechanical arms at the nose, one bright glowing crimson red light, top-down view looking straight down, nose pointing toward the top of the image, symmetrical, isolated on plain light gray background",
+      "seed": 8710,
+      "negative": "drop shadow, engine flames, human, insect, creature"
     }
   ]
 }

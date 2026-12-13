@@ -1,0 +1,187 @@
+{
+  "_comment": "Shipyard equipment sprites (AW-332): one per upgrade id in src/data/ship.ts. Candidates: generate.py; the user's picks go in picks.json.",
+  "template": "pixel art, retro sci-fi equipment catalog icon of a single object: {subject}, centered, three-quarter view, clean silhouette, limited palette, crisp clean pixels, isolated on plain light gray background, <lora:pixel-art-xl-v1.1:1>",
+  "negative": "3d render, photo, realistic, blurry, smooth shading, text, letters, numbers, watermark, signature, frame, border, multiple objects, person, drop shadow, scenery",
+  "seedBase": 20000,
+  "entries": [
+    {
+      "id": "expandedHold",
+      "subject": "large rectangular steel cargo hold module with a ribbed hull and two closed cargo doors"
+    },
+    {
+      "id": "expandedHold2",
+      "subject": "cluster of four cylindrical cargo pods strapped together in a steel frame"
+    },
+    {
+      "id": "auxTanks",
+      "subject": "pair of armored cylindrical fuel tanks with a window showing glowing amber crystal fuel inside, pipes and valves"
+    },
+    {
+      "id": "driveCoil2",
+      "subject": "large ring-shaped starship drive coil, copper windings around a dark metal torus, violet glow in the center"
+    },
+    {
+      "id": "landingStruts",
+      "subject": "single tall mechanical landing leg, long shiny hydraulic piston strut with a hinged knee and a wide flat round foot at the bottom",
+      "take": 2
+    },
+    {
+      "id": "pressureHull2",
+      "subject": "thick curved section of riveted spaceship pressure hull with one round porthole, steel gray"
+    },
+    {
+      "id": "pressureHull3",
+      "subject": "massive spherical bathysphere-like pressure hull section with heavy bolted ribs and a tiny thick porthole, dark bronze"
+    },
+    {
+      "id": "cryoHull",
+      "subject": "curved hull panel with thick white quilted insulation and glowing orange heating coils, frost on the edges"
+    },
+    {
+      "id": "corrosionHull",
+      "subject": "curved hull panel covered in glossy cream white ceramic tiles, green acid droplets sliding off"
+    },
+    {
+      "id": "radShielding",
+      "subject": "stack of thick dark lead baffle plates in a steel frame with a yellow hazard stripe"
+    },
+    {
+      "id": "surveyArray",
+      "subject": "survey sensor array, one medium dish antenna on a gimbal mount with two small instrument boxes"
+    },
+    {
+      "id": "deepDrill",
+      "subject": "heavy rotary mining drill head with a toothed conical steel bit on a hydraulic shaft"
+    },
+    {
+      "id": "boat",
+      "subject": "small flat-bottomed survey boat with a cabin, a sensor mast and a small crane, side view"
+    },
+    {
+      "id": "cryoFloats",
+      "subject": "pair of wide white foam pontoon floats joined by a metal frame with a small heated motor"
+    },
+    {
+      "id": "cryoFloats2",
+      "subject": "pair of wide translucent pale blue aerogel pontoon floats joined by a dark frame with a glowing orange reactor-heated motor"
+    },
+    {
+      "id": "acidLining",
+      "subject": "small boat hull shell coated in glossy glass and white ceramic, yellow-green acid beading on it"
+    },
+    {
+      "id": "liftCells",
+      "subject": "cluster of round translucent teal gas cells, organic bladders held in a metal cage"
+    },
+    {
+      "id": "latticeSleeves",
+      "subject": "long cylindrical drill sleeve with an intricate coral-like ivory lattice pattern grown around it"
+    },
+    {
+      "id": "fieldXenolab",
+      "subject": "compact laboratory bench with a glass specimen dome holding a small glowing alien plant, microscope beside it"
+    },
+    {
+      "id": "ripperBattery",
+      "subject": "brutal rusty salvaged twin-barrel rail cannon turret, mismatched plates, red paint marks"
+    },
+    {
+      "id": "salvagedPlating",
+      "subject": "stack of flat mismatched scrap metal sheets bolted and welded together, rust patches, uneven edges, rivets",
+      "take": 2
+    },
+    {
+      "id": "laserBattery",
+      "subject": "sleek laser turret with a long barrel and a glowing red lens on a round armored base"
+    },
+    {
+      "id": "kineticBattery",
+      "subject": "twin-barrel naval gun turret, two long parallel cannon barrels on a round armored base, steel gray",
+      "take": 2
+    },
+    {
+      "id": "deflectors",
+      "subject": "shield emitter, a metal pylon with three prongs projecting a curved translucent blue energy field"
+    },
+    {
+      "id": "armorPlate",
+      "subject": "thick flat rectangular slab of layered steel armor plate, beveled edges, big bolts in the corners, standing upright",
+      "take": 2
+    },
+    {
+      "id": "roverSled",
+      "subject": "small two-wheeled open cargo sled trailer loaded with ore rocks"
+    },
+    {
+      "id": "roverFastCharger",
+      "subject": "heavy charging station box with a thick coiled cable and a large plug, yellow lightning mark"
+    },
+    {
+      "id": "roverMotors",
+      "subject": "electric drive motor with copper windings attached to a rugged rover wheel"
+    },
+    {
+      "id": "roverCells",
+      "subject": "rack of three rectangular battery cells with glowing green charge lights"
+    },
+    {
+      "id": "netLauncher",
+      "subject": "stubby wide-mouthed launcher on a swivel mount with a folded weighted net spilling from the barrel"
+    },
+    {
+      "id": "tangleCannon",
+      "subject": "stubby wide-mouthed cannon on a swivel mount with a coil of thick green cable on its side",
+      "take": 2
+    },
+    {
+      "id": "stunGun",
+      "subject": "turret-mounted shock projector with two metal prongs and a crackling blue electric arc between them"
+    },
+    {
+      "id": "roverLaser",
+      "subject": "small laser cutter on a compact swivel turret with a glowing orange lens"
+    },
+    {
+      "id": "roverArmour",
+      "subject": "bolted armored cab cover for a rover, angled steel plates with a narrow viewing slit"
+    },
+    {
+      "id": "allTerrain",
+      "subject": "one big rugged off-road wheel with deep chunky tire treads and a steel hub, side view",
+      "take": 2
+    },
+    {
+      "id": "roverSled2",
+      "subject": "long flat six-wheeled cargo trailer with a tow bar, loaded with strapped metal crates, no cab",
+      "take": 2
+    },
+    {
+      "id": "roverCells2",
+      "subject": "compact fusion power cell, a metal cylinder with a bright glowing blue-white core window"
+    },
+    {
+      "id": "coreDrill",
+      "subject": "enormous core drill with a long segmented shaft and a toothed bit studded with glowing amber crystals"
+    },
+    {
+      "id": "surveyArray2",
+      "subject": "deep-crust sounding array, tripod with a heavy seismic hammer and three round ground sensors linked by cables"
+    },
+    {
+      "id": "deepFieldArray",
+      "subject": "large segmented mirror telescope dish with a honeycomb surface on a mechanical mount"
+    },
+    {
+      "id": "longBaselineArray",
+      "subject": "very long thin lattice boom with a small antenna dish at each end and a control box in the middle"
+    },
+    {
+      "id": "probeBay",
+      "subject": "open launch rack holding three slender white atmospheric probes with small fins"
+    },
+    {
+      "id": "probeBay2",
+      "subject": "open armored launch rack holding six spherical dark bronze pressure-rated probes with small portholes"
+    }
+  ]
+}
