@@ -2,13 +2,15 @@
 
 ## Stable Diffusion WebUI (A1111 v1.10, installed locally)
 
-**Hardware:** a GPU with 8 GB VRAM and 16 GB system RAM. SDXL needs `--medvram-sdxl` on this machine.
+**Hardware:** an RTX 5060 Ti with 16 GB VRAM, and 16 GB system RAM (since December 2026; everything before was made on an 8 GB card). RTX 50-series cards need PyTorch 2.7 or newer. SDXL fits whole, so `--medvram-sdxl` is off: it only slows things down.
+
+**Where the tools live:** `tools/local_paths.py` finds MOSS, Kokoro, Stable Audio, ComfyUI and Blender from `tools/paths.local.json`. The Stable Diffusion scripts talk to whichever WebUI is running on port 7860. **Check that Juggernaut XL Lightning is the loaded checkpoint first:** the scripts use whatever is selected there.
 
 **Pixel Art XL is a LoRA, not a checkpoint.** `pixel-art-xl-v1.1.safetensors` is 170 MB. It modifies an SDXL base model and doesn't work on its own. Required setup:
 
 | Setting | Value |
 |---|---|
-| Launch args (`webui-user.bat`) | `--api --medvram-sdxl --no-half-vae` |
+| Launch args (`webui-user.bat`) | `--api --no-half-vae --opt-sdp-attention` |
 | LoRA file location | `models\Lora\pixel-art-xl-v1.1.safetensors` |
 | Checkpoint | An SDXL model. `juggernautXL_v9Rdphoto2Lightning` is already installed. `sd_xl_base_1.0` is what the LoRA was trained on. |
 | SD VAE | `Automatic`. The current `vae-ft-mse-840000` is an SD 1.5 VAE and breaks SDXL output. |
@@ -52,10 +54,10 @@ Image-to-image keeps the outline, so it won't add parts outside it. For the land
 
 ## MOSS-Image (`<MOSS_HOME>`)
 - A 5B DiT text-to-image model with a Qwen text encoder; Apache-2.0 weights. It's strong at layout and in-image text, which makes it a candidate for title screens, UI mockups and concept art.
-- The full bf16 weights are about 27 GB, beyond this GPU. It runs through `run_lowvram.py` with NF4 quantization and CPU offload.
-- Launch on port 7870, so it doesn't collide with the SD WebUI on 7860. Don't run both at the same time: they compete for 8 GB of VRAM.
-- `tools/art/moss.py` takes several asset ids per run, so the model (about 80 s to load) loads once. Each 1344×768 image takes about 3 minutes.
-- Close the SD WebUI first: the two can't share 8 GB.
+- The full bf16 weights are about 27 GB, beyond this GPU. It runs through `run_lowvram.py` with NF4 quantization. The browser app (`start_moss.bat`) keeps the whole model on the GPU; `tools/art/moss.py` still uses CPU offload.
+- Launch on port 7870, so it doesn't collide with the SD WebUI on 7860. Don't run both at the same time: MOSS can use up to 15 GB of the 16 GB of VRAM.
+- `tools/art/moss.py` takes several asset ids per run, so the model (about 80 s to load) loads once. Each 1344×768 image took about 3 minutes on the old card; the browser app takes about 2.4 on the new one.
+- Close the SD WebUI first.
 
 ## Intro scenes (AW-234)
 - Seven panels, `intro-1` … `intro-7` in `tools/art/manifest.json`, rendered with MOSS at 1344×768 and pixel-snapped ×4 to 336×192. They're shown full-screen with `image-rendering: pixelated` and panned or zoomed by CSS.

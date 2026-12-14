@@ -5,7 +5,7 @@ Each take is written to tools/audio/output/<id>/<id>-<seed>.ogg for listening; t
 game is copied into public/assets/sfx/ by hand (the same way art is chosen from tools/art/output).
 
 Runs in its own venv (model in <STABLE_AUDIO_HOME>/models/stable-audio-open-1.0, diffusers format; see tools/local_paths.py).
-Don't run it alongside MOSS or the SD WebUI: they share the 8 GB GPU.
+Don't run it alongside MOSS or the SD WebUI: they share the GPU.
 
     <STABLE_AUDIO_HOME>/.venv/Scripts/python tools/audio/sfx.py creature-chirp
     <STABLE_AUDIO_HOME>/.venv/Scripts/python tools/audio/sfx.py creature-chirp creature-growl --seeds 1 2 3

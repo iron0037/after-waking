@@ -1,7 +1,7 @@
 """Generate composed art (big ships, title scenes) with MOSS-Image, then pixel-process it.
 
 MOSS follows layout and composition far better than SDXL; use it for anything that isn't a
-single small sprite. Runs inside the MOSS-Image venv (4-bit, fits an 8 GB GPU):
+single small sprite. Runs inside the MOSS-Image venv (4-bit, with CPU offload):
 
     <MOSS_HOME>/.venv/Scripts/python tools/art/moss.py intrepid --seeds 1 2 3 --size 1280 512
     <MOSS_HOME>/.venv/Scripts/python tools/art/moss.py intro-1 intro-2 --seeds 1 2 --size 1344 768
