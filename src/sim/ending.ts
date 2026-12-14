@@ -341,7 +341,7 @@ export function endingText(state: GameState, id: EndingId, world?: World): Endin
       paragraphs: [
         "They came out of the dark the way Helm said they would: dozens of long, dark hulls, strung around the Intrepid like a net around a world.",
         "They didn't fire on the habitat decks. They didn't need to. They stripped her the way they strip everything: the plicite stores first, then the reactors, the hull plating, the machinery, section by section, for nine days.",
-        `${where} Two million people survived, because the strip-fleet has no use for people. They were left with a cold, gutted hulk, and the clans' outposts, and the handful of ships still flying.`,
+        `${where} The inhabitants got away because the strip-fleet has no use for people. They were left with a cold, gutted hulk, and the clans' outposts, and the handful of ships still flying.`,
         `${ship} is one of them. Every berth is full, and every outpost is a refugee camp. Nobody talks about Kepler-186 anymore.`,
       ],
       coda: "The Intrepid is still out there, dark and empty, drifting where they left it. Some nights, the old crews still dream they're going home.",
