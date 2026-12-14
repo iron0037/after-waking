@@ -19,7 +19,7 @@
     {
       "id": "2",
       "image": "sd-2",
-      "text": "They came out of the dark the way Helm said they would: dozens of long, dark hulls, and not one word.",
+      "text": "They came out of the dark the way Helm said they would: dozens of long, dark hulls and not one word.",
       "chord": [36, 43, 48, 51],
       "from": { "scale": 1.3, "x": 0, "y": 0 },
       "to": { "scale": 1.05, "x": 0, "y": 0 }
@@ -36,7 +36,7 @@
       "id": "4",
       "image": "sd-4",
       "flash": true,
-      "text": "The plicite went first. Then the reactors, the hull plating, the machinery. Section by section, for nine days.",
+      "text": "The plicite went first. Then the reactors, the hull plating, the machinery. Section by section for nine days.",
       "chord": [34, 41, 46, 50],
       "from": { "scale": 1.05, "x": 2, "y": 0 },
       "to": { "scale": 1.22, "x": -2, "y": 0 }
@@ -54,7 +54,7 @@
     {
       "id": "6",
       "image": "sd-6",
-      "text": "Two million people got away, because the strip-fleet has no use for people.",
+      "text": "The inhabitants got away because the strip-fleet has no use for people.",
       "chord": [38, 45, 53, 57],
       "from": { "scale": 1.05, "x": 0, "y": -2 },
       "to": { "scale": 1.2, "x": 0, "y": 2 }

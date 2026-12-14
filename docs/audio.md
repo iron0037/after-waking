@@ -79,7 +79,7 @@ and narration follow them too.
 
 ## Music (AW-274)
 
-The soundtrack is a set of looping cues, each a Stable Audio Open render picked by ear from three takes, like the creature calls. The picks are noted in `tools/audio/music.json`. Those are title 3, Intrepid 3 (a lounge prompt; the first prompt sounded like a church fugue), space 2, combat 2, calm 1, wild 3, dire 1 and strange 1. The Infamy ending's score is `music-ending-infamy` 2. Shattered Dreams plays `music-ending-shattered` 1 until the user has picked a take.
+The soundtrack is a set of looping cues, each a Stable Audio Open render picked by ear from three takes, like the creature calls. The picks are noted in `tools/audio/music.json`. Those are title 3, Intrepid 3 (a lounge prompt; the first prompt sounded like a church fugue), space 2, combat 2, calm 1, wild 3, dire 1 and strange 1. The Infamy ending's score is `music-ending-infamy` 2. Shattered Dreams plays `music-ending-shattered` 2.
 
 **Known behavior: the church fugue.** Stable Audio Open tends to turn some prompts into something like organ or choral counterpoint, whatever the prompt asks for. It has happened twice: the Intrepid's first prompt, and the Infamy ending's sea shanty (`music-ending-infamy-b`: fiddle, accordion and stomping percussion; all three takes). Listing "organ, choir, church" in the negative prompt went along with the Intrepid's retry, but the shanty's only said "choir". What to try:
 - Put "organ, choir, church, fugue" in the negative prompt from the start.
