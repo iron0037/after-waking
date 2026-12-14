@@ -1,6 +1,7 @@
 /** The Intrepid: market, shipyard, Exchange counter and the way out. */
 import { audio } from "../audio/engine";
 import { CouncilPanel } from "../Ending";
+import { EquipIcon } from "../EquipIcon";
 import { NewHomeCouncil } from "../NewHomeCouncil";
 import { MAX_ACTIVE_RESEARCH, RESEARCH } from "../../data/research";
 import { acceptErrand, covenantErrands, covenantWhisper, handInRecordings, RECORDING_PAY, recorderFolds, recorderStars, RECORDER_FOLDS, type ErrandOffer } from "../../sim";
@@ -1168,7 +1169,8 @@ function Shipyard({ session }: { session: GameSession }) {
                 return (
                   <div key={u.id} class={`panel hub-card ${installed || job ? "installed" : ""}`}>
                     <div class="hub-card-head">
-                      <strong>{u.name}</strong>
+                      <EquipIcon id={u.id} />
+                      <strong class="hub-card-name">{u.name}</strong>
                       {installed ? (
                         <span class="tag good">{builtIn ? "Built in" : "Installed"}</span>
                       ) : job ? (

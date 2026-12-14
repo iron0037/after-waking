@@ -68,6 +68,8 @@ export interface Scene {
   targets: Map<string, Contract[]>;
   /** The aliens' world (AW-279): their ships circle it, once you've seen them. */
   alienShipsAt?: string | null;
+  /** Those ships are the strip-fleet's, drawn from their own sprites (AW-315). */
+  alienShipsStrip?: boolean;
   /** Worlds with a clan outpost the captain knows of (AW-306): a dome badge just above it. */
   outposts?: Set<string>;
   /** The Covenant's missing world: the empty orbit to draw faintly (AU), while that errand is active here. */
@@ -125,7 +127,7 @@ export function drawOrrery(ctx: CanvasRenderingContext2D, w: number, h: number, 
     if (prog && prog.regionsVisited > 0) drawProgressRing(ctx, p, r + (scene.landing ? 2 : 0), prog.explored);
     if (scene.targets.has(b.id)) drawContractMark(ctx, p, r);
     if (scene.outposts?.has(b.id)) drawOutpostIcon(ctx, p.x, p.y - r - 12, 9);
-    if (scene.alienShipsAt === b.id) drawAlienShips(ctx, p, r, scene.timeMs);
+    if (scene.alienShipsAt === b.id) (scene.alienShipsStrip ? drawStripShips : drawAlienShips)(ctx, p, r, scene.timeMs);
     // Moons are small and crowd their parent, so give them a generous click target.
     hits.push({ id: b.id, x: p.x, y: p.y, r: b.parentId ? Math.max(r + 5, 13) : Math.max(r, 6) });
   }
@@ -441,6 +443,52 @@ function drawAlienShips(ctx: CanvasRenderingContext2D, p: Vec2, r: number, timeM
     ctx.fillStyle = "#d8fff4";
     ctx.fill();
   }
+  ctx.restore();
+}
+
+const stripImgs: Record<string, HTMLImageElement> = {};
+function stripImg(id: "strip-reaver" | "strip-scout"): HTMLImageElement | null {
+  if (typeof Image === "undefined") return null;
+  let img = stripImgs[id];
+  if (!img) {
+    img = new Image();
+    img.src = `./assets/${id}-top.png`;
+    stripImgs[id] = img;
+  }
+  return img.complete && img.naturalWidth > 0 ? img : null;
+}
+
+/** The strip-fleet's net around the world they're taking apart: two reavers and a scout, circling claws first (AW-315). */
+function drawStripShips(ctx: CanvasRenderingContext2D, p: Vec2, r: number, timeMs: number): void {
+  const ships = [
+    { id: "strip-reaver", h: 44 },
+    { id: "strip-scout", h: 30 },
+    { id: "strip-reaver", h: 38 },
+  ] as const;
+  ctx.save();
+  ctx.setLineDash([]);
+  ships.forEach((s, i) => {
+    const orbit = r + 32 + i * 14;
+    const a = timeMs / (7200 + i * 1900) + (i * Math.PI * 2) / 3;
+    const x = p.x + Math.cos(a) * orbit;
+    const y = p.y + Math.sin(a) * orbit * 0.7;
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, s.h * 0.7);
+    glow.addColorStop(0, "rgba(255, 90, 60, 0.25)");
+    glow.addColorStop(1, "rgba(255, 90, 60, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x, y, s.h * 0.7, 0, Math.PI * 2);
+    ctx.fill();
+    const img = stripImg(s.id);
+    if (!img) return;
+    const w = (s.h * img.naturalWidth) / img.naturalHeight;
+    ctx.save();
+    ctx.translate(x, y);
+    // The sprites point up; turn them along the orbit.
+    ctx.rotate(Math.atan2(Math.cos(a) * 0.7, -Math.sin(a)) + Math.PI / 2);
+    ctx.drawImage(img, -w / 2, -s.h / 2, w, s.h);
+    ctx.restore();
+  });
   ctx.restore();
 }
 

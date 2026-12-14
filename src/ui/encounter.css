@@ -20,6 +20,16 @@
 .enc-box h2 {
   margin: 0;
 }
+/* the strip-fleet's ship, across the top of their hail (AW-315) */
+.enc-art {
+  width: 100%;
+  aspect-ratio: 7 / 3;
+  flex-shrink: 0;
+  object-fit: cover;
+  image-rendering: pixelated;
+  border: 1px solid var(--border-bright);
+  border-radius: 4px;
+}
 .enc-battle {
   width: min(760px, 96vw);
 }

@@ -4,7 +4,7 @@
  * so a reload resumes it. The debrief is UI state (session.encounterDebrief) until the captain continues.
  */
 import { useEffect, useRef, useState } from "preact/hooks";
-import { HEAD_BOUNTY, KINETIC_HIT, LASER_HIT, RANGE_NAMES } from "../data/combat";
+import { HEAD_BOUNTY, KINETIC_HIT, LASER_HIT, RANGE_NAMES, STRIP_SCOUT } from "../data/combat";
 import { COMMODITIES, type CommodityId } from "../data/commodities";
 import { STATION_INFO, STATIONS, type Station } from "../data/crew";
 import {
@@ -279,6 +279,7 @@ function Hail({ session }: { session: GameSession }) {
   return (
     <div class="overlay enc-overlay">
       <div class="enc-box" role="dialog" aria-label="Raider hail">
+        {e.kind === "strip" && <img class="enc-art" src={`./assets/${e.raider === STRIP_SCOUT.id ? "strip-scout" : "strip-reaver"}.png`} alt={`The ${e.raiderName}`} />}
         <div class="enc-kicker">{e.kind === "enforcer" ? "Debt collection" : e.kind === "strip" ? "The strip-fleet" : "Interdicted"} · {e.raiderName}</div>
         <div class="enc-log">
           {e.log.map((line, i) => (

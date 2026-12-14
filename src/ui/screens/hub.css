@@ -131,6 +131,17 @@
   justify-content: space-between;
   gap: 8px;
 }
+/* equipment sprites (AW-332): 64 px cells cut from one atlas */
+.equip-icon {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+.hub-card-name {
+  flex: 1;
+}
 .hub-price {
   display: flex;
   flex-direction: column;
@@ -397,4 +408,17 @@ table.data tbody tr.hub-subhead:first-child th {
 }
 .hub-card.alien-topic-active {
   border-color: #7fe3d2;
+}
+
+/* Beside a sprite the name and price have less room: the fitting time wraps, the price doesn't. */
+.equip-icon ~ .hub-price {
+  white-space: normal;
+  flex-shrink: 0;
+  max-width: 92px;
+}
+.equip-icon ~ .hub-price > span:first-child {
+  white-space: nowrap;
+}
+.equip-icon ~ .hub-card-name {
+  min-width: 0;
 }

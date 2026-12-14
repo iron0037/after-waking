@@ -1,0 +1,75 @@
+{
+ "expandedHold": 20000,
+ "expandedHold2": 20103,
+ "auxTanks": 20201,
+ "driveCoil2": {
+  "seed": 20303,
+  "holes": true,
+  "tint": 0.16,
+  "dark": 0.5
+ },
+ "landingStruts": 20412,
+ "pressureHull2": 20501,
+ "pressureHull3": 20603,
+ "cryoHull": 20700,
+ "corrosionHull": 20801,
+ "radShielding": 20901,
+ "surveyArray": 21001,
+ "deepDrill": 21103,
+ "boat": 21203,
+ "cryoFloats": {
+  "seed": 21303,
+  "dark": 0.97
+ },
+ "cryoFloats2": 21403,
+ "acidLining": 21500,
+ "liftCells": 21603,
+ "latticeSleeves": 21702,
+ "fieldXenolab": 21800,
+ "ripperBattery": 21901,
+ "salvagedPlating": 22000,
+ "laserBattery": 22103,
+ "kineticBattery": {
+  "seed": 22202,
+  "dark": 0.55
+ },
+ "deflectors": 22303,
+ "armorPlate": 22412,
+ "roverSled": {
+  "seed": 22503,
+  "dark": 0.55
+ },
+ "roverFastCharger": 22601,
+ "roverMotors": 22701,
+ "roverCells": 22801,
+ "netLauncher": 22900,
+ "tangleCannon": 23011,
+ "stunGun": 23102,
+ "roverLaser": 23202,
+ "roverArmour": 23301,
+ "allTerrain": 23411,
+ "roverSled2": {
+  "seed": 23513,
+  "crop": [
+   100,
+   200,
+   900,
+   580
+  ],
+  "dark": 0.55,
+  "tint": 0.08
+ },
+ "roverCells2": 23602,
+ "coreDrill": 23703,
+ "surveyArray2": {
+  "seed": 23802,
+  "holes": true
+ },
+ "deepFieldArray": 23902,
+ "longBaselineArray": 24000,
+ "probeBay": {
+  "seed": 24102,
+  "dark": 0.97
+ },
+ "probeBay2": 24200
+}

@@ -466,6 +466,7 @@ function SystemScreen({ session, systemId }: { session: GameSession; systemId: s
             state.stripFleet?.seenAt !== undefined && stripPlace(session.world)?.systemId === systemId
             ? stripPlace(session.world)!.bodyId
             : null,
+      alienShipsStrip: !!stripPlace(session.world),
       ghostAU,
       landing: landingRings ? tiers : null,
     });

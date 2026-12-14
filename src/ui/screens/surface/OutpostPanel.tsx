@@ -5,6 +5,7 @@
  * The services live on the outpost's own full-screen hub (AW-256, src/ui/screens/OutpostHub.tsx); the
  * surface panel shows only a summary, and the action rail has "Enter".
  */
+import { EquipIcon } from "../../EquipIcon";
 import { COMMODITIES, CONC_IDS, GAS_IDS, ORE_IDS, type CommodityId } from "../../../data/commodities";
 import { CLAN_NAMES } from "../../../data/ship";
 import { useState } from "preact/hooks";
@@ -450,7 +451,8 @@ export function OutpostShop({ session, outpost }: { session: GameSession; outpos
                 return (
                   <div key={u.id} class={`panel hub-card ${installed ? "installed" : ""}`}>
                     <div class="hub-card-head">
-                      <strong>{u.name}</strong>
+                      <EquipIcon id={u.id} />
+                      <strong class="hub-card-name">{u.name}</strong>
                       {installed ? (
                         <span class="tag good">Installed</span>
                       ) : (
