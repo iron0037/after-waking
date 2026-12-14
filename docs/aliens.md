@@ -166,7 +166,7 @@ When the strip-fleet is rolled and the time-pressure setting is on, they hunt fo
    - **The hunt's length:** a normal pace reaches the Intrepid in about 12 / 8 / 5 / 3 years (Relaxed, Standard, Tight, Brutal).
      Measured with the bot: Standard 7.7–8.0 years, Brutal 2.9–3.4.
    - **Pacifying:** tribute plus respect. About one fleet in three is stubborn, and tribute only buys time.
-   - **The ending:** text first; the film comes later, with seeds picked.
+   - **The ending:** ending text, a card and a film (src/data/ending-shattered.json).
 
    Details:
    - **Their star:** a far uncharted star with no outpost. They have no landing outpost: a net of ships works a solid world, drawn

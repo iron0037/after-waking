@@ -82,4 +82,4 @@ Image-to-image keeps the outline, so it won't add parts outside it. For the land
 ## Shipyard equipment sprites (AW-332)
 One 64 px sprite per upgrade. Prompts are in `tools/art/equipment/manifest.json`, the chosen seeds in `picks.json`. With the WebUI running, `python tools/art/equipment/generate.py` renders candidates and contact sheets; `build_atlas.py` cuts out the picks and writes `public/assets/equipment/atlas.webp` and `src/data/equipment-sprites.json`. A new upgrade needs an entry in both files (tests/art-assets.test.ts checks).
 
-Start the WebUI with `HF_HUB_OFFLINE=1`: without it, a missing tokenizer file makes it download 12 GB of CLIP weights it does not need. Do not poll its API while it starts (wait for "Model loaded" in its log), or it crashes.
+Start the WebUI with `HF_HUB_OFFLINE=1` (set in its webui-user.bat): without it, a missing tokenizer file makes it download 12 GB of CLIP weights it does not need. Do not poll its API while it starts (wait for "Model loaded" in its log), or it crashes.

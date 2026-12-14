@@ -4,6 +4,7 @@ import awaken from "../src/data/ending-awaken.json";
 import script from "../src/data/ending-return.json";
 import infamy from "../src/data/ending-infamy.json";
 import newhome from "../src/data/ending-newhome.json";
+import shattered from "../src/data/ending-shattered.json";
 import { newGame, returnCoda, type CareerReport } from "../src/sim";
 import { earnedFilms, filmFor } from "../src/ui/Ending";
 
@@ -12,6 +13,7 @@ const FILES = new Set(Object.keys(import.meta.glob("../public/assets/ending-retu
 const AWAKEN_FILES = new Set(Object.keys(import.meta.glob("../public/assets/ending-awaken/*")).map((p) => p.split("/").pop()));
 const INFAMY_FILES = new Set(Object.keys(import.meta.glob("../public/assets/ending-infamy/*")).map((p) => p.split("/").pop()));
 const NEWHOME_FILES = new Set(Object.keys(import.meta.glob("../public/assets/ending-newhome/*")).map((p) => p.split("/").pop()));
+const SHATTERED_FILES = new Set(Object.keys(import.meta.glob("../public/assets/ending-shattered/*")).map((p) => p.split("/").pop()));
 const ART_FILES = new Set(Object.keys(import.meta.glob("../public/assets/*.png")).map((p) => p.split("/").pop()));
 const MUSIC_FILES = new Set(Object.keys(import.meta.glob("../public/assets/music/*")).map((p) => p.split("/").pop()));
 const coda = (s: (typeof script.scenes)[number]): string | undefined => ("when" in s ? s.when : undefined);
@@ -62,7 +64,7 @@ describe("watching the endings again (AW-293)", () => {
   });
 
   it("unlocks every film with ?cinematics=all, for testing", () => {
-    expect(earnedFilms([], "?cinematics=all")).toEqual(["return", "return-covenant", "awaken", "infamy", "newhome"]);
+    expect(earnedFilms([], "?cinematics=all")).toEqual(["return", "return-covenant", "awaken", "infamy", "newhome", "shattered"]);
   });
 });
 
@@ -90,5 +92,22 @@ describe("the A New Home cinematic (AW-328)", () => {
     expect(filmFor(newGame({ seed: 42 }), "newhome")).toBe("newhome");
     const reached = { report: { ending: "newhome" } as CareerReport, finishedOn: "2026-12-10" };
     expect(earnedFilms([reached], "")).toEqual(["newhome"]);
+  });
+});
+
+describe("the Shattered Dreams cinematic (AW-315)", () => {
+  it("has the art and the voice for every panel, its score and its card", () => {
+    for (const s of shattered.scenes) {
+      expect(SHATTERED_FILES.has(`${s.image}.png`), s.image).toBe(true);
+      expect(SHATTERED_FILES.has(`vo-${s.id}.ogg`), `vo-${s.id}`).toBe(true);
+    }
+    expect(MUSIC_FILES.has(`${shattered.score}.ogg`)).toBe(true);
+    expect(ART_FILES.has("ending-shattered.png")).toBe(true);
+  });
+
+  it("plays when the fleet reaches the Intrepid, and is offered again once reached", () => {
+    expect(filmFor(newGame({ seed: 42 }), "shattered")).toBe("shattered");
+    const reached = { report: { ending: "shattered" } as CareerReport, finishedOn: "2026-12-13" };
+    expect(earnedFilms([reached], "")).toEqual(["shattered"]);
   });
 });

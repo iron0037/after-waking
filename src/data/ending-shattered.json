@@ -1,0 +1,80 @@
+{
+  "_comment": "The Shattered Dreams ending's cinematic (AW-315). Read by the game (src/ui/Cinematic.tsx) and by tools/audio/narrate.py --script, which renders public/assets/ending-shattered/vo-<id>.ogg. Same format as ending-newhome.json. \"score\" is a recorded music cue (public/assets/music/<score>.ogg) played under the film in place of the synthesized chords; the chords stay as the fallback.",
+  "voice": "bf_emma",
+  "speed": 0.9,
+  "title": "SHATTERED DREAMS",
+  "score": "music-ending-shattered",
+  "titleChord": [38, 45, 50, 53, 57],
+  "scenes": [
+    {
+      "id": "1",
+      "image": "sd-1",
+      "speaker": "Outer picket",
+      "voice": "am_michael",
+      "text": "Helm, this is the outer picket. We have lights, far out, past the last marker. A lot of them. Helm... they're in formation.",
+      "chord": [38, 45, 50, 53],
+      "from": { "scale": 1.05, "x": 0, "y": 0 },
+      "to": { "scale": 1.25, "x": 0, "y": 2 }
+    },
+    {
+      "id": "2",
+      "image": "sd-2",
+      "text": "They came out of the dark the way Helm said they would: dozens of long, dark hulls, and not one word.",
+      "chord": [36, 43, 48, 51],
+      "from": { "scale": 1.3, "x": 0, "y": 0 },
+      "to": { "scale": 1.05, "x": 0, "y": 0 }
+    },
+    {
+      "id": "3",
+      "image": "sd-3",
+      "text": "They strung themselves around the Intrepid like a net around a world. They never fired on the habitat decks. They didn't need to.",
+      "chord": [38, 45, 50, 56],
+      "from": { "scale": 1.05, "x": -2, "y": 0 },
+      "to": { "scale": 1.2, "x": 2, "y": 0 }
+    },
+    {
+      "id": "4",
+      "image": "sd-4",
+      "flash": true,
+      "text": "The plicite went first. Then the reactors, the hull plating, the machinery. Section by section, for nine days.",
+      "chord": [34, 41, 46, 50],
+      "from": { "scale": 1.05, "x": 2, "y": 0 },
+      "to": { "scale": 1.22, "x": -2, "y": 0 }
+    },
+    {
+      "id": "5",
+      "image": "sd-5",
+      "speaker": "Helm, all decks",
+      "voice": "bf_isabella",
+      "text": "All decks, this is Helm. Leave everything. If you can walk, help someone who can't.",
+      "chord": [36, 43, 48, 55],
+      "from": { "scale": 1.18, "x": 0, "y": 2 },
+      "to": { "scale": 1.05, "x": 0, "y": 0 }
+    },
+    {
+      "id": "6",
+      "image": "sd-6",
+      "text": "Two million people got away, because the strip-fleet has no use for people.",
+      "chord": [38, 45, 53, 57],
+      "from": { "scale": 1.05, "x": 0, "y": -2 },
+      "to": { "scale": 1.2, "x": 0, "y": 2 }
+    },
+    {
+      "id": "7",
+      "image": "sd-7",
+      "text": "Now every berth is full, and every outpost is a refugee camp. Nobody talks about Kepler-186 anymore.",
+      "say": "Now every berth is full, and every outpost is a refugee camp. Nobody talks about Kepler one eight six anymore.",
+      "chord": [34, 41, 50, 53],
+      "from": { "scale": 1.08, "x": -2, "y": 0 },
+      "to": { "scale": 1.16, "x": 2, "y": 0 }
+    },
+    {
+      "id": "8",
+      "image": "sd-8",
+      "text": "The Intrepid is still out there, dark and empty, drifting where they left it. Some nights, the old crews still dream they're going home.",
+      "chord": [38, 45, 50, 57],
+      "from": { "scale": 1.25, "x": 0, "y": 0 },
+      "to": { "scale": 1.04, "x": 0, "y": 0 }
+    }
+  ]
+}

@@ -38,6 +38,7 @@ import awakenScript from "../data/ending-awaken.json";
 import returnScript from "../data/ending-return.json";
 import infamyScript from "../data/ending-infamy.json";
 import newhomeScript from "../data/ending-newhome.json";
+import shatteredScript from "../data/ending-shattered.json";
 import { Cinematic, type CinematicScene } from "./Cinematic";
 import { audio } from "./audio/engine";
 import { musicUrl } from "./audio/music";
@@ -98,23 +99,22 @@ export function awakenScenes(): CinematicScene[] {
 }
 
 /** The ending cinematics: the Return comes in two cuts, with or without the Covenant's coda. */
-export type EndingFilm = "return" | "return-covenant" | "awaken" | "infamy" | "newhome";
+export type EndingFilm = "return" | "return-covenant" | "awaken" | "infamy" | "newhome" | "shattered";
 
-export const FILM_NAMES: Record<EndingFilm, string> = { return: "Return", "return-covenant": "Return (Covenant)", awaken: "Awaken", infamy: "Infamy", newhome: "A New Home" };
+export const FILM_NAMES: Record<EndingFilm, string> = { return: "Return", "return-covenant": "Return (Covenant)", awaken: "Awaken", infamy: "Infamy", newhome: "A New Home", shattered: "Shattered Dreams" };
 
-const FILMS: readonly EndingFilm[] = ["return", "return-covenant", "awaken", "infamy", "newhome"];
+const FILMS: readonly EndingFilm[] = ["return", "return-covenant", "awaken", "infamy", "newhome", "shattered"];
 
-/** Which film an ending plays for this captain (null for an ending without one). */
-export function filmFor(state: GameState, id: EndingId): EndingFilm | null {
-  if (id === "shattered") return null; // no film yet (AW-315: text first)
-  if (id === "infamy" || id === "newhome") return id;
+/** Which film an ending plays for this captain. */
+export function filmFor(state: GameState, id: EndingId): EndingFilm {
+  if (id === "infamy" || id === "newhome" || id === "shattered") return id;
   return id === "awaken" ? "awaken" : returnCoda(state) === "covenant" ? "return-covenant" : "return";
 }
 
 /** A film's panels, folder and closing title. */
 function filmParts(film: EndingFilm): { scenes: CinematicScene[]; dir: string; title: string; titleChord: number[]; score?: string } {
-  if (film === "infamy" || film === "newhome") {
-    const script = film === "infamy" ? infamyScript : newhomeScript;
+  if (film === "infamy" || film === "newhome" || film === "shattered") {
+    const script = { infamy: infamyScript, newhome: newhomeScript, shattered: shatteredScript }[film];
     return {
       scenes: script.scenes.map((s) => ({ ...s, audio: `vo-${s.id}` }) as CinematicScene),
       dir: `./assets/ending-${film}`,
@@ -148,7 +148,7 @@ export function earnedFilms(hall: readonly HallEntry[], search = typeof location
   const out = new Set<EndingFilm>();
   for (const { report } of hall) {
     if (report.ending === "awaken") out.add("awaken");
-    else if (report.ending === "infamy" || report.ending === "newhome") out.add(report.ending);
+    else if (report.ending === "infamy" || report.ending === "newhome" || report.ending === "shattered") out.add(report.ending);
     else if (report.ending === "return") {
       out.add("return");
       if ((report.clues ?? 0) >= 3) out.add("return-covenant");
