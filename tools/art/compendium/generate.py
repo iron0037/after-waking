@@ -19,6 +19,8 @@ from pathlib import Path
 
 API = "http://127.0.0.1:7860/sdapi/v1/txt2img"
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from generate import PINNED, require_checkpoint  # noqa: E402
 
 
 def seed_for(index: int, variant: int, base: int) -> int:
@@ -34,6 +36,7 @@ def main() -> int:
     ap.add_argument("--start", type=int, default=0, help="first variant number")
     args = ap.parse_args()
     m = json.loads((HERE / "manifest.json").read_text(encoding="utf-8"))
+    require_checkpoint()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     only = set(filter(None, args.only.split(",")))
@@ -60,6 +63,7 @@ def main() -> int:
                 "height": m["size"],
                 "sampler_name": "DPM++ SDE",
                 "scheduler": "Karras",
+                **PINNED,
             }
             req = urllib.request.Request(API, json.dumps(body).encode(), {"Content-Type": "application/json"})
             with urllib.request.urlopen(req, timeout=900) as r:

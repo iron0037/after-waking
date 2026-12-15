@@ -4,7 +4,7 @@
 
 **Hardware:** an RTX 5060 Ti with 16 GB VRAM, and 16 GB system RAM (since December 2026; everything before was made on an 8 GB card). RTX 50-series cards need PyTorch 2.7 or newer. SDXL fits whole, so `--medvram-sdxl` is off: it only slows things down.
 
-**Where the tools live:** `tools/local_paths.py` finds MOSS, Kokoro, Stable Audio, ComfyUI and Blender from `tools/paths.local.json`. The Stable Diffusion scripts talk to whichever WebUI is running on port 7860. **Check that Juggernaut XL Lightning is the loaded checkpoint first:** the scripts use whatever is selected there.
+**Where the tools live:** `tools/local_paths.py` finds MOSS, Kokoro, Stable Audio, ComfyUI and Blender from `tools/paths.local.json`. The Stable Diffusion scripts talk to whichever WebUI is running on port 7860. Every request names the checkpoint (`CHECKPOINT` in `tools/art/generate.py`, Juggernaut XL Lightning), so the one selected in the WebUI doesn't matter: the first request switches it, and it stays loaded.
 
 **Pixel Art XL is a LoRA, not a checkpoint.** `pixel-art-xl-v1.1.safetensors` is 170 MB. It modifies an SDXL base model and doesn't work on its own. Required setup:
 
@@ -54,9 +54,9 @@ Image-to-image keeps the outline, so it won't add parts outside it. For the land
 
 ## MOSS-Image (`<MOSS_HOME>`)
 - A 5B DiT text-to-image model with a Qwen text encoder; Apache-2.0 weights. It's strong at layout and in-image text, which makes it a candidate for title screens, UI mockups and concept art.
-- The full bf16 weights are about 27 GB, beyond this GPU. It runs through `run_lowvram.py` with NF4 quantization. The browser app (`start_moss.bat`) keeps the whole model on the GPU; `tools/art/moss.py` still uses CPU offload.
+- The full bf16 weights are about 27 GB, beyond this GPU. It runs through `run_lowvram.py` with NF4 quantization. Both the browser app (`start_moss.bat`) and `tools/art/moss.py` keep the whole model on the GPU (peak 15.9 GB of the 16). `moss.py --offload` keeps it in system memory between steps instead, for a smaller card: same images, about 10% slower (159 s against 142 s per 1344×768 image, 40 steps).
 - Launch on port 7870, so it doesn't collide with the SD WebUI on 7860. Don't run both at the same time: MOSS can use up to 15 GB of the 16 GB of VRAM.
-- `tools/art/moss.py` takes several asset ids per run, so the model (about 80 s to load) loads once. Each 1344×768 image took about 3 minutes on the old card; the browser app takes about 2.4 on the new one.
+- `tools/art/moss.py` takes several asset ids per run, so the model (about 80 s to load) loads once. Each 1344×768 image took about 3 minutes on the old card, and takes about 2.4 on the new one.
 - Close the SD WebUI first.
 
 ## Intro scenes (AW-234)

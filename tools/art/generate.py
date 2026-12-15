@@ -28,6 +28,23 @@ OUTPUT = ROOT / "output"
 PUBLIC = ROOT.parent.parent / "public" / "assets"
 API = "http://127.0.0.1:7860/sdapi/v1/txt2img"
 IMG2IMG = "http://127.0.0.1:7860/sdapi/v1/img2img"
+MODELS = "http://127.0.0.1:7860/sdapi/v1/sd-models"
+
+# Every Stable Diffusion asset uses this checkpoint (docs/art_pipeline.md). Each request names it, so whatever is
+# selected in the WebUI doesn't matter; the WebUI keeps it loaded afterwards instead of switching back each time.
+CHECKPOINT = "juggernautXL_v9Rdphoto2Lightning.safetensors"
+PINNED = {
+    "override_settings": {"sd_model_checkpoint": CHECKPOINT, "sd_vae": "Automatic", "CLIP_stop_at_last_layers": 1},
+    "override_settings_restore_afterwards": False,
+}
+
+
+def require_checkpoint() -> None:
+    """Stop with a clear message if the WebUI doesn't have the project's checkpoint (it would otherwise use another)."""
+    with urllib.request.urlopen(MODELS, timeout=60) as resp:
+        names = {m["filename"].replace("\\", "/").rsplit("/", 1)[-1] for m in json.load(resp)}
+    if CHECKPOINT not in names:
+        raise SystemExit(f"The WebUI has no {CHECKPOINT} in models/Stable-diffusion; the art is made with it.")
 
 
 def load_manifest() -> dict:
@@ -45,6 +62,7 @@ def txt2img(prompt: str, negative: str, seed: int, opts: dict) -> Image.Image:
         "scheduler": opts["scheduler"],
         "width": opts["width"],
         "height": opts["height"],
+        **PINNED,
     }
     req = urllib.request.Request(API, json.dumps(body).encode(), {"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=900) as resp:
@@ -68,6 +86,7 @@ def img2img(prompt: str, negative: str, seed: int, opts: dict, init: Image.Image
         "height": opts["height"],
         "init_images": [base64.b64encode(buf.getvalue()).decode()],
         "denoising_strength": opts.get("denoise", 0.5),
+        **PINNED,
     }
     req = urllib.request.Request(IMG2IMG, json.dumps(body).encode(), {"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=900) as resp:
@@ -181,6 +200,8 @@ def main() -> int:
     args = parser.parse_args()
 
     manifest = load_manifest()
+    if not args.promote:
+        require_checkpoint()
     if args.promote:
         asset_id, seed = args.promote
         src = OUTPUT / asset_id / f"{seed}.png"

@@ -17,7 +17,7 @@ from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-from generate import OUTPUT, txt2img  # noqa: E402
+from generate import OUTPUT, require_checkpoint, txt2img  # noqa: E402
 
 OPTS = {"steps": 8, "cfg": 2, "sampler": "DPM++ SDE", "scheduler": "Karras", "width": 1024, "height": 1024}
 TILE = 200
@@ -34,6 +34,8 @@ def main() -> None:
     out = OUTPUT / "equipment"
     out.mkdir(parents=True, exist_ok=True)
     only = set(filter(None, args.only.split(",")))
+    if not args.sheets_only:
+        require_checkpoint()
     rows = []
     for i, e in enumerate(m["entries"]):
         seeds = [m["seedBase"] + i * 100 + (e.get("take", 1) - 1) * 10 + v for v in range(args.n)]
