@@ -21,7 +21,7 @@
 | | Juggernaut XL Lightning | SDXL base 1.0 (+ optional LCM LoRA) |
 |---|---|---|
 | Sampler / schedule | DPM++ SDE / Karras | DPM++ 2M / Karras (or LCM sampler with the LCM LoRA) |
-| Steps | 6–8 | 25–30 (8 with LCM) |
+| Steps | 8 (the manifest default since AW-363; 6 speckles at 768 px) | 25–30 (8 with LCM) |
 | CFG | 1.5–2 | 5–7 (1.5 with LCM) |
 | LoRA tag | `<lora:pixel-art-xl-v1.1:1.0>` (0.8–1.2) | same |
 | Size | 1024×1024, or SDXL aspect buckets such as 1216×832 | same |
@@ -49,7 +49,7 @@ Image-to-image keeps the outline, so it won't add parts outside it. For the land
 ### Consistency rules
 - One checkpoint and one LoRA weight for the whole project.
 - A fixed style suffix appended to every prompt.
-- Recorded seeds, so each asset can be regenerated.
+- Recorded seeds, so each asset can be regenerated **on the same setup**. A seed doesn't survive a new GPU or PyTorch: the art made before December 2026 (RTX 3060 Ti, PyTorch 2.0) renders as a different design today even at the same settings (AW-363). Keep the chosen raw images; they are the record.
 - Every asset is defined in a manifest (`assets/manifest.yaml`: id, prompt, seed, size, post-process steps). A script calls the WebUI API (`/sdapi/v1/txt2img`) and writes the outputs.
 
 ## MOSS-Image (`<MOSS_HOME>`)
