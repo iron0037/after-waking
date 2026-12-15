@@ -32,6 +32,20 @@ export const BODY_COLOR: Record<BodyKind, string> = {
   iceGiant: "#7fc6e0",
 };
 
+/** The glow of each kind's air on the sunlit limb (AW-364): sky blue on living worlds, dust, sulfur haze, ash. */
+export const ATMOSPHERE_COLOR: Record<BodyKind, string> = {
+  asteroid: "#a9b4c4",
+  barren: "#a9b4c4",
+  desert: "#e8b98a",
+  terrestrial: "#7fb6ff",
+  ocean: "#6fa8ff",
+  ice: "#cfe6ff",
+  hothouse: "#f3d27a",
+  volcanic: "#f08a5a",
+  gasGiant: "#f2d3a6",
+  iceGiant: "#9fe6ff",
+};
+
 /** Surface terrain colors per body kind: [plain, rough, mountain, ice, liquid, lava]. */
 export const TERRAIN_COLORS: Record<BodyKind, readonly [string, string, string, string, string, string]> = {
   asteroid: ["#6f665e", "#5a524b", "#423c37", "#9fb4c4", "#2a4d78", "#c4462a"],

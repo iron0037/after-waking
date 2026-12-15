@@ -20,7 +20,7 @@ import {
   type Vec2,
   type World,
 } from "../../../sim";
-import { BODY_COLOR, UI } from "../../palette";
+import { ATMOSPHERE_COLOR, BODY_COLOR, UI } from "../../palette";
 import { drawOutpostIcon } from "../../OutpostIcon";
 import { bodySprite, SPRITE_MIN_RADIUS, spriteSize } from "./planetArt";
 import { discRadius, makeProjection, moonOrbitPx, type Projection, type ViewState } from "./projection";
@@ -333,6 +333,7 @@ function drawBodyDisc(
       }
       ctx.restore();
     }
+    drawAtmosphere(ctx, body, p, r, ux, uy);
   }
   if (scanned) {
     ctx.fillStyle = UI.cyan;
@@ -364,18 +365,67 @@ function drawSphere(ctx: CanvasRenderingContext2D, body: Body, p: Vec2, r: numbe
   ctx.fillStyle = shadow;
   ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
   ctx.restore();
+  drawAtmosphere(ctx, body, p, r, ux, uy);
+}
 
-  // Thin atmosphere on the lit limb.
-  if (body.pressureAtm > 0.05 || body.kind === "gasGiant" || body.kind === "iceGiant") {
-    ctx.save();
-    ctx.lineWidth = Math.max(1, r * 0.04);
-    ctx.strokeStyle = rgba(shade(BODY_COLOR[body.kind], 0.45), 0.35);
-    ctx.beginPath();
-    const a = Math.atan2(uy, ux);
-    ctx.arc(p.x, p.y, r - ctx.lineWidth / 2, a - 1.0, a + 1.0);
-    ctx.stroke();
-    ctx.restore();
-  }
+/**
+ * How much air shows at the limb, 0..1 (AW-364): none on airless rock, a trace on thin air, clear on
+ * Earth-like worlds, heavy on hothouses. Giants are all atmosphere.
+ */
+export function atmosphereStrength(body: Body): number {
+  if (body.kind === "gasGiant" || body.kind === "iceGiant") return 0.75;
+  if (!(body.pressureAtm > 0.01)) return 0;
+  return Math.min(1, Math.max(0.08, (Math.log10(body.pressureAtm) + 2) / 3.6));
+}
+
+let glowCanvas: HTMLCanvasElement | null = null;
+
+/**
+ * The air on the sunlit limb (AW-364): a soft glow just outside the disc and a little inside its edge,
+ * fading out across the terminator so the night side stays dark. Drawn on a scratch canvas so the
+ * day-side mask can cut it, then screened over the globe.
+ */
+function drawAtmosphere(ctx: CanvasRenderingContext2D, body: Body, p: Vec2, r: number, ux: number, uy: number): void {
+  const s = atmosphereStrength(body);
+  if (s <= 0 || typeof document === "undefined") return;
+  const k = ctx.getTransform().a || 1;
+  const reach = r * (1.1 + 0.14 * s) + 1.5;
+  const size = Math.ceil(reach * 2 * k);
+  glowCanvas ??= document.createElement("canvas");
+  if (glowCanvas.width < size) glowCanvas.width = glowCanvas.height = Math.max(64, size);
+  const g = glowCanvas.getContext("2d");
+  if (!g) return;
+  const c = size / 2;
+  const R = r * k;
+  const outer = reach * k;
+  const inner = R * 0.8;
+  const at = (rr: number) => (rr - inner) / (outer - inner);
+  const color = ATMOSPHERE_COLOR[body.kind];
+  const a = 0.22 + 0.6 * s;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = "source-over";
+  g.clearRect(0, 0, size, size);
+  const halo = g.createRadialGradient(c, c, inner, c, c, outer);
+  halo.addColorStop(0, rgba(color, 0));
+  halo.addColorStop(at(R * 0.95), rgba(color, a * 0.35));
+  halo.addColorStop(at(R), rgba(color, a));
+  halo.addColorStop(at(R + (outer - R) * 0.35), rgba(color, a * 0.35));
+  halo.addColorStop(1, rgba(color, 0));
+  g.fillStyle = halo;
+  g.fillRect(0, 0, size, size);
+  // Keep the day side: full toward the star, gone a little past the terminator.
+  g.globalCompositeOperation = "destination-in";
+  const day = g.createLinearGradient(c - ux * outer, c - uy * outer, c + ux * outer, c + uy * outer);
+  day.addColorStop(0, "rgba(0,0,0,0)");
+  day.addColorStop(0.42, "rgba(0,0,0,0)");
+  day.addColorStop(0.62, "rgba(0,0,0,0.6)");
+  day.addColorStop(1, "rgba(0,0,0,1)");
+  g.fillStyle = day;
+  g.fillRect(0, 0, size, size);
+  ctx.save();
+  ctx.globalCompositeOperation = "screen";
+  ctx.drawImage(glowCanvas, 0, 0, size, size, p.x - reach, p.y - reach, reach * 2, reach * 2);
+  ctx.restore();
 }
 
 /**
