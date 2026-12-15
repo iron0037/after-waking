@@ -58,6 +58,7 @@ Image-to-image keeps the outline, so it won't add parts outside it. For the land
 - Launch on port 7870, so it doesn't collide with the SD WebUI on 7860. Don't run both at the same time: MOSS can use up to 15 GB of the 16 GB of VRAM.
 - `tools/art/moss.py` takes several asset ids per run, so the model (about 80 s to load) loads once. Each 1344×768 image took about 3 minutes on the old card, and takes about 2.4 on the new one.
 - Close the SD WebUI first.
+- **Turbo, for drafts (AW-362):** in ComfyUI, the community 8-step add-on (lodestones/MOSS-Image-SFT-8-steps-dmd, a LoRA) renders a 1344×768 panel in about 12 s, against about 97 s for normal MOSS in ComfyUI and 142 s in `moss.py`. Tested on intro-2, ret-5, inf-1 and sd-5: the composition holds up, but it comes out darker and flatter, crowds lose detail, and at CFG 1 the negative prompt does nothing, so stray lettering can appear. Use it to try prompts and seeds, then render the keeper with `moss.py`. Its seeds don't carry over to `moss.py`. The workflow is "MOSS turbo (8 steps)" in ComfyUI. Its model files are in `<MOSS_HOME>/models` (`diffusion_models/moss_image_sft_bf16.safetensors` is the local transformer joined into one file by `merge_shards.py` there).
 
 ## Intro scenes (AW-234)
 - Seven panels, `intro-1` … `intro-7` in `tools/art/manifest.json`, rendered with MOSS at 1344×768 and pixel-snapped ×4 to 336×192. They're shown full-screen with `image-rendering: pixelated` and panned or zoomed by CSS.
