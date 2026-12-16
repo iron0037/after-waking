@@ -182,6 +182,15 @@
     {
       "id": "probeBay2",
       "subject": "open armored launch rack holding six spherical dark bronze pressure-rated probes with small portholes"
+    },
+    {
+      "id": "boatCells",
+      "subject": "pair of sealed waterproof marine battery boxes, orange-painted steel with rubber gaskets and glowing green charge lights, lashed to a small deck plate"
+    },
+    {
+      "id": "boatMotors",
+      "subject": "boat outboard motor seen from the side: a rounded engine cowling on top with copper cooling fins, a long straight vertical shaft below it, and a small three-bladed propeller at the very bottom",
+      "take": 2
     }
   ]
 }

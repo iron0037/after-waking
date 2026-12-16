@@ -71,5 +71,7 @@
   "seed": 24102,
   "dark": 0.97
  },
- "probeBay2": 24200
+ "probeBay2": 24200,
+ "boatCells": 24300,
+ "boatMotors": 24410
 }

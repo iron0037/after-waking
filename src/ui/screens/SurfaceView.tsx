@@ -127,6 +127,7 @@ import {
   contractSpecimens,
   step,
   stowRover,
+  fetchBoatBlocker,
   unloadingText,
   surfaceDeposit,
   surfaceFlora,
@@ -1318,13 +1319,12 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
       stepRover(dir, ev.repeat);
     } else if (key === "r") {
       if (!rover) doDeploy();
-      else if (parkedBoat) session.notify("The boat is still moored offshore: board it and sail it back first.", "error");
       else if (nearShip) doStow();
       else session.notify(isBoat ? "Sail the boat back to the ship first." : "Drive the rover back to the ship first.", "error");
     } else if (key === "b") {
       if (!rover && hasBoat(state)) {
         if (launchBlock) session.notify(launchBlock, "error");
-        else doLaunch(false);
+        else doLaunch(true);
       }
     } else if (key === "f") {
       // The selected deposit, or the one the vehicle is beside (AW-258).
@@ -1433,18 +1433,11 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
                         ? [
                             {
                               id: "launch",
-                              icon: "boat" as const,
+                              icon: "boatRover" as const,
                               label: "Launch boat",
                               hotkey: "B",
-                              detail: "Charge the cells and lower the survey boat into the water beside the ship.",
-                              blocked: launchBlock,
-                              onClick: () => doLaunch(false),
-                            },
-                            {
-                              id: "launch-rover",
-                              icon: "boatRover" as const,
-                              label: "Launch boat with rover",
-                              detail: "The rover rides on deck, to put it ashore on another coast.",
+                              detail:
+                                "Charge the cells and lower the survey boat into the water beside the ship. The rover rides on deck, ready to put ashore on another coast.",
                               blocked: launchBlock,
                               onClick: () => doLaunch(true),
                             },
@@ -1452,25 +1445,35 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
                         : []),
                     ]
                   : [
-                      {
-                        id: "return",
-                        icon: "home" as const,
-                        label: "Return to ship",
-                        detail: isBoat ? "Sail back to the water beside the ship." : "Drive back to the ship.",
-                        blocked: (isBoat ? nearShip : rover.x === ship.x && rover.y === ship.y) ? `The ${noun} is already at the ship.` : null,
-                        onClick: () => void driveTo(isBoat ? homeSpot : ship, false),
-                      },
+                      !isBoat && parkedBoat
+                        ? {
+                            // Put ashore from the boat: home is the moored boat, not the ship (AW-369).
+                            id: "return",
+                            icon: "home" as const,
+                            label: "Return to the boat",
+                            detail: "Drive back to the shore beside the moored boat.",
+                            blocked: hexDistance(rover, parkedBoat) <= 1 ? "The rover is already beside the boat." : null,
+                            onClick: () => void driveTo(parkedBoat, true),
+                          }
+                        : {
+                            id: "return",
+                            icon: "home" as const,
+                            label: "Return to ship",
+                            detail: isBoat ? "Sail back to the water beside the ship." : "Drive back to the ship.",
+                            blocked: (isBoat ? nearShip : rover.x === ship.x && rover.y === ship.y) ? `The ${noun} is already at the ship.` : null,
+                            onClick: () => void driveTo(isBoat ? homeSpot : ship, false),
+                          },
                       {
                         id: "stow",
                         icon: "stow" as const,
                         label: "Stow & unload",
                         hotkey: "R",
-                        detail: `Unloads the ${isBoat ? "hold" : "cargo bed"}${roverAboard ? " (and the rover on deck)" : ""} and recharges. 30 min.`,
-                        blocked: parkedBoat
-                          ? "The boat is still moored offshore: board it and sail it back first."
-                          : !nearShip
-                            ? `${isBoat ? "Sail the boat" : "Drive the rover"} back to the ship first.`
-                            : null,
+                        detail: parkedBoat
+                          ? `Unloads the cargo bed and recharges. The boat is still moored offshore, so the ship hops out and winches it aboard first: ${RECALL_FUEL} fuel and 3 h more. (Or drive the rover back aboard and sail it home.)`
+                          : `Unloads the ${isBoat ? "hold" : "cargo bed"}${roverAboard ? " (and the rover on deck)" : ""} and recharges. 30 min.`,
+                        blocked: !nearShip
+                          ? `${isBoat ? "Sail the boat" : "Drive the rover"} back to the ship first.`
+                          : fetchBoatBlocker(state),
                         onClick: doStow,
                       },
                       {

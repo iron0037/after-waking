@@ -27,6 +27,9 @@ import {
   World,
   workDeposit,
   collectSample,
+  effectiveStats,
+  fetchBoatBlocker,
+  RECALL_FUEL,
   type Body,
   type GameState,
   type Vec2,
@@ -148,8 +151,6 @@ describe("the boat (AW-17)", () => {
     expect(putRoverAshore(state, world, ashore.x, ashore.y).ok).toBe(true);
     expect(vehicleOf(loc.rover!)).toBe("rover");
     expect(loc.parkedBoat).toBeDefined();
-    // Can't stow the rover and leave the boat out.
-    expect(stowRover(state, world).ok).toBe(false);
     expect(boardBoat(state, world).ok).toBe(true);
     expect(vehicleOf(loc.rover!)).toBe("boat");
     expect(stowRover(state, world).ok).toBe(true);
@@ -265,5 +266,59 @@ describe("a ship between two waters (AW-245)", () => {
     const { world, state, b } = twoLakeScenario();
     expect(launchBoat(state, world, false, b).ok).toBe(true);
     expect((state.location as { rover: Vec2 | null }).rover).toMatchObject(b);
+  });
+});
+
+describe("boat follow-ups (AW-369 to AW-372)", () => {
+  /** Launch with the rover, put it ashore, and bring the rover back to the ship's own hex overland. */
+  function roverHomeBoatMoored() {
+    const { world, state } = seaScenario();
+    expect(launchBoat(state, world, true).ok).toBe(true);
+    const loc = state.location as Extract<GameState["location"], { kind: "surface" }>;
+    const boat = loc.rover!;
+    const ashore = neighbors(boat.x, boat.y).find((n) => canEnter(world.surface(loc.bodyId), n.x, n.y, roverMobility(state)))!;
+    expect(putRoverAshore(state, world, ashore.x, ashore.y).ok).toBe(true);
+    loc.rover = { ...loc.rover!, x: loc.ship!.x, y: loc.ship!.y };
+    return { world, state, loc };
+  }
+
+  it("a rover put ashore heads home to the moored boat, not the ship", () => {
+    const { world, state } = seaScenario();
+    launchBoat(state, world, true);
+    const loc = state.location as Extract<GameState["location"], { kind: "surface" }>;
+    const boat = loc.rover!;
+    const ashore = neighbors(boat.x, boat.y).find((n) => canEnter(world.surface(loc.bodyId), n.x, n.y, roverMobility(state)))!;
+    putRoverAshore(state, world, ashore.x, ashore.y);
+    expect(vehicleHome(state, world)).toEqual({ x: boat.x, y: boat.y });
+  });
+
+  it("stowing at the ship fetches a boat left moored, for the recall fuel and time", () => {
+    const { world, state, loc } = roverHomeBoatMoored();
+    const fuel = state.ship.fuel;
+    const t = state.time;
+    expect(fetchBoatBlocker(state)).toBeNull();
+    expect(stowRover(state, world).ok).toBe(true);
+    expect(state.ship.fuel).toBeCloseTo(fuel - RECALL_FUEL);
+    expect(state.time - t).toBeGreaterThanOrEqual(3 * 60);
+    expect(loc.parkedBoat).toBeUndefined();
+    expect(loc.rover).toBeNull();
+  });
+
+  it("without the fuel to fetch it, the boat has to be sailed home", () => {
+    const { world, state, loc } = roverHomeBoatMoored();
+    state.ship.fuel = RECALL_FUEL / 2;
+    expect(fetchBoatBlocker(state)).toMatch(/sail it home/);
+    expect(stowRover(state, world).ok).toBe(false);
+    expect(loc.parkedBoat).toBeDefined();
+  });
+
+  it("boat cells add range, and boat motors speed the boat (not the rover)", () => {
+    const { world, state } = seaScenario();
+    const before = effectiveStats(state).boatEnergy;
+    state.ship.upgrades.push("boatCells", "boatMotors");
+    expect(effectiveStats(state).boatEnergy).toBe(before + 100);
+    launchBoat(state, world);
+    expect(vehicleMinutesMult(state)).toBeCloseTo(0.75);
+    expect(effectiveStats(state).roverDriveTime).toBe(1);
   });
 });

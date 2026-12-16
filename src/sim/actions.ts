@@ -1022,10 +1022,10 @@ export function vehicleMobility(state: GameState, world: World): Mobility {
   return loc.kind === "surface" && loc.rover && vehicleOf(loc.rover) === "boat" ? boatMobility(shipTile(state, world)) : roverMobility(state);
 }
 
-/** Multiplier on route minutes: the drive motors are the rover's; the boat keeps its own pace. */
+/** Multiplier on route minutes: the rover's drive motors, or the boat's own (AW-370). */
 export function vehicleMinutesMult(state: GameState): number {
   const loc = state.location;
-  return loc.kind === "surface" && loc.rover && vehicleOf(loc.rover) === "boat" ? 1 : routeMinutesMult(state);
+  return loc.kind === "surface" && loc.rover && vehicleOf(loc.rover) === "boat" ? effectiveStats(state).boatDriveTime : routeMinutesMult(state);
 }
 
 /** Drive (or sail) toward (x, y), across region borders if needed. Stops early if energy runs short. */
@@ -1491,11 +1491,28 @@ export function stowRover(state: GameState, world: World): Result<Unloading> {
   if (!ctx.ok) return ctx;
   const { rover } = ctx.value;
   const loc = state.location as Extract<GameState["location"], { kind: "surface" }>;
-  if (loc.parkedBoat) return fail("The boat is still moored offshore: drive the rover aboard and sail it back first.");
   if (hexDistance(rover, shipTile(state, world)) > 1) {
     return fail(vehicleOf(rover) === "boat" ? "Sail the boat back to the ship first." : "Drive the rover back to the ship first.");
   }
+  if (loc.parkedBoat) {
+    // The rover came home overland and left the boat moored: the ship hops out for it (AW-371).
+    const why = fetchBoatBlocker(state);
+    if (why) return fail(why);
+    state.ship.fuel -= RECALL_FUEL;
+    advanceTime(state, RECALL_MINUTES);
+    log(state, "travel", "Hopped the ship out to the moored boat and winched it aboard, then set down by the rover again.");
+  }
   return ok(unloadAll(state));
+}
+
+/** Why the ship can't hop out for a boat left moored offshore (null if it can, or there's none to fetch). */
+export function fetchBoatBlocker(state: GameState): string | null {
+  const loc = state.location;
+  if (loc.kind !== "surface" || !loc.parkedBoat) return null;
+  if (state.ship.fuel < RECALL_FUEL) {
+    return `The boat is moored offshore, and fetching it with the ship takes ${RECALL_FUEL} fuel. Drive the rover back aboard and sail it home instead.`;
+  }
+  return null;
 }
 
 /** What stowing the vehicles moved: tonnes of cargo, and living samples into the racks (AW-353). */

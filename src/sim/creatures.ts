@@ -196,7 +196,8 @@ export function vehicleWeapons(state: GameState): VehicleWeapon[] {
 
 /** Hexes per fight round the vehicle covers when it chases or runs: faster with uprated motors. */
 export function vehicleChaseSpeed(state: GameState, v: RoverState): number {
-  return vehicleOf(v) === "boat" ? 1 : 1 / Math.max(0.3, effectiveStats(state).roverDriveTime);
+  const stats = effectiveStats(state);
+  return 1 / Math.max(0.3, vehicleOf(v) === "boat" ? stats.boatDriveTime : stats.roverDriveTime);
 }
 
 /** The vehicle's plating, full. */
@@ -458,7 +459,8 @@ function encounterOdds(state: GameState, entry: CreatureEntry, hp: number, scare
  */
 export function speciesCaptureChance(state: GameState, entry: CreatureEntry): number {
   const boat = !!entry.aquatic;
-  const speed = boat ? 1 : 1 / Math.max(0.3, effectiveStats(state).roverDriveTime);
+  const stats = effectiveStats(state);
+  const speed = 1 / Math.max(0.3, boat ? stats.boatDriveTime : stats.roverDriveTime);
   const odds = encounterOdds(state, entry, entry.hp, entry.temperament === "skittish", vehicleHullMax(state), speed, boat ? "boat" : "rover");
   return Math.max(0, Math.min(0.97, odds.chance));
 }

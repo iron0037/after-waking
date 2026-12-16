@@ -160,6 +160,8 @@ Gear already fitted stays fitted. Later projects can open new tech (sub-ocean so
 
 **Boat v1 [DECIDED 2026-10-25] (AW-17).** Ocean worlds are about three-quarters sea in island chains; the ship lands on an island. The survey boat (Midshipmen) launches from a ship standing at the water's edge, sails open water only, dredges seabed deposits, samples sea life, and can carry the rover to put it ashore elsewhere (the boat waits, moored, until the rover boards again). Seabed deposits and sea life come from their own random streams, so land sites never moved, and the first scouts never worked anything at sea. The rover and boat are both carried; one is driven at a time.
 
+**Boat follow-ups [DECIDED 2026-12-16] (AW-369 to AW-372).** One "Launch boat" button: the rover always rides on deck (the only cost is charging its cells too). A rover put ashore returns to the moored boat ("Return to the boat"), as Safe range already assumed. If the rover comes home overland and leaves the boat moored, Stow at the ship hops out for the boat (1.5 fuel, 3 h, the same as a recall); without that fuel, the rover has to go back and sail it home. The boat gets its own range and speed upgrades: Boat power cells (+100 energy, Midshipmen, 8,000 cr) and Uprated boat motors (25% faster, and faster chases after sea life, Diggers, 12,000 cr). Creature gear (nets, stun gun, turret laser, vehicle armor) and the reactor fast charger already served both vehicles; their names and descriptions now say so.
+
 **Scope note.** The rover and boat share one surface engine with different terrain passability. The submersible adds a depth layer. Probes and EVA are short, focused sequences. That's three real modes in total, not five.
 
 ## 5. Surface Operations: Planets Are Big **[DECIDED]**

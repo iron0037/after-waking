@@ -52,6 +52,8 @@ export interface ShipStats {
   roverChargeMult: number;
   /** Multiplies the time each hex takes the rover (below 1 is faster). */
   roverDriveTime: number;
+  /** Multiplies the time each water hex takes the boat (below 1 is faster). */
+  boatDriveTime: number;
   /** Combat (M3): hull points, laser and kinetic battery damage per hit, shields absorbed per turn. */
   combatHull: number;
   laserDmg: number;
@@ -112,6 +114,7 @@ export const BASE_STATS: ShipStats = {
   roverCanClimb: false,
   roverChargeMult: 1,
   roverDriveTime: 1,
+  boatDriveTime: 1,
   combatHull: 100,
   laserDmg: 6,
   kineticDmg: 0,
@@ -360,6 +363,30 @@ export const UPGRADES: readonly Upgrade[] = [
     },
   },
   {
+    id: "boatCells",
+    category: "boat",
+    requires: "boat",
+    name: "Boat power cells",
+    vendor: "midshipmen",
+    price: 8_000,
+    description: "+100 boat energy: longer voyages before the boat has to come home to charge.",
+    apply: (s) => {
+      s.boatEnergy += 100;
+    },
+  },
+  {
+    id: "boatMotors",
+    category: "boat",
+    requires: "boat",
+    name: "Uprated boat motors",
+    vendor: "diggers",
+    price: 12_000,
+    description: "The survey boat sails 25% faster (same energy per hex), and runs down fleeing sea life faster.",
+    apply: (s) => {
+      s.boatDriveTime *= 0.75;
+    },
+  },
+  {
     id: "acidLining",
     category: "boat",
     requires: "boat",
@@ -508,10 +535,10 @@ export const UPGRADES: readonly Upgrade[] = [
   {
     id: "roverFastCharger",
     category: "rover",
-    name: "Rover fast charger",
+    name: "Reactor fast charger",
     vendor: "midshipmen",
     price: 9_000,
-    description: "A heavy feed from the ship's reactor: the rover charges twice as fast at the ship.",
+    description: "A heavy feed from the ship's reactor: the rover and the boat charge twice as fast at the ship.",
     apply: (s) => {
       s.roverChargeMult *= 2;
     },
@@ -538,14 +565,14 @@ export const UPGRADES: readonly Upgrade[] = [
       s.roverEnergy += 80;
     },
   },
-  // --- creature gear (AW-217): mounts on the rover and the boat alike --------------------------------
+  // --- creature gear (AW-217): mounts on the rover and the boat alike (the descriptions say so) -------
   {
     id: "netLauncher",
     category: "rover",
     name: "Net launcher",
     vendor: "lyceum",
     price: 7_000,
-    description: "Throws a weighted capture net two hexes: the gentle way to take a creature alive. Works on hunters only once they're worn down.",
+    description: "Throws a weighted capture net two hexes: the gentle way to take a creature alive. Works on hunters only once they're worn down. Fits the rover and the boat.",
     apply: (s) => {
       s.vehicleWeapons = [...s.vehicleWeapons, "net-launcher"];
     },
@@ -557,7 +584,7 @@ export const UPGRADES: readonly Upgrade[] = [
     name: "Tangle cannon",
     vendor: "lyceum",
     price: 16_000,
-    description: "A gas-fired net that spreads wide and reaches three hexes. Far likelier to hold, even on the big ones.",
+    description: "A gas-fired net that spreads wide and reaches three hexes. Far likelier to hold, even on the big ones. Fits the rover and the boat.",
     apply: (s) => {
       s.vehicleWeapons = [...s.vehicleWeapons, "tangle-cannon"];
     },
@@ -568,7 +595,7 @@ export const UPGRADES: readonly Upgrade[] = [
     name: "Stun gun",
     vendor: "midshipmen",
     price: 9_000,
-    description: "A turret-mounted shock projector: reaches three hexes and hits much harder than the stock prod. Draws rover energy.",
+    description: "A turret-mounted shock projector: reaches three hexes and hits much harder than the stock prod. Draws on the cells of the rover or boat it's fitted to.",
     apply: (s) => {
       s.vehicleWeapons = [...s.vehicleWeapons, "stun-gun"];
     },
@@ -576,10 +603,10 @@ export const UPGRADES: readonly Upgrade[] = [
   {
     id: "roverLaser",
     category: "rover",
-    name: "Rover laser",
+    name: "Turret laser",
     vendor: "midshipmen",
     price: 20_000,
-    description: "A low-power cutting laser on a turret, tuned to stun rather than burn. Four hexes and the hardest hitter, but a heavy draw on the cells.",
+    description: "A low-power cutting laser on a turret, tuned to stun rather than burn. Four hexes and the hardest hitter, but a heavy draw on the cells. Fits the rover and the boat.",
     apply: (s) => {
       s.vehicleWeapons = [...s.vehicleWeapons, "rover-laser"];
     },
@@ -587,10 +614,10 @@ export const UPGRADES: readonly Upgrade[] = [
   {
     id: "roverArmour",
     category: "rover",
-    name: "Rover armor",
+    name: "Vehicle armor",
     vendor: "diggers",
     price: 10_000,
-    description: "Bolted plate over the cab and cells: the rover takes far more punishment, and a quarter less from each bite.",
+    description: "Bolted plate over the cabs and cells of the rover and the boat: they take far more punishment, and a quarter less from each bite.",
     apply: (s) => {
       s.roverHull += 30;
       s.roverArmour *= 0.75;
