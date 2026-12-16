@@ -60,6 +60,25 @@ Image-to-image keeps the outline, so it won't add parts outside it. For the land
 - Close the SD WebUI first.
 - **Turbo, for drafts (AW-362):** in ComfyUI, the community 8-step add-on (lodestones/MOSS-Image-SFT-8-steps-dmd, a LoRA) renders a 1344×768 panel in about 12 s, against about 97 s for normal MOSS in ComfyUI and 142 s in `moss.py`. Tested on intro-2, ret-5, inf-1 and sd-5: the composition holds up, but it comes out darker and flatter, crowds lose detail, and at CFG 1 the negative prompt does nothing, so stray lettering can appear. Use it to try prompts and seeds, then render the keeper with `moss.py`. Its seeds don't carry over to `moss.py`. The workflow is "MOSS turbo (8 steps)" in ComfyUI. Its model files are in `<MOSS_HOME>/models` (`diffusion_models/moss_image_sft_bf16.safetensors` is the local transformer joined into one file by `merge_shards.py` there).
 
+## ComfyUI (`<COMFYUI_HOME>`)
+Comfy Desktop, with its build, models and output in `ComfyUI-Installs`, `ComfyUI-Shared` and `ComfyUI-Cache` beside the app. It also reads the WebUI's checkpoints, LoRAs and VAEs, through an `extra_model_paths.yaml` in the build's ComfyUI folder, and the MOSS models folder. Workflows are run by hand in its UI; no script drives it yet. The saved workflows (Workflows panel):
+
+| Workflow | Model | Speed (1344×768 unless noted) | Use it for |
+|---|---|---|---|
+| Juggernaut XL quick | Juggernaut XL Lightning, optional pixel-art LoRA | 5–7 s at 1024² | Quick SDXL images and sprite ideas (the game's sprites still come from the scripts above) |
+| MOSS turbo (8 steps) | MOSS-Image SFT + 8-step LoRA (AW-362) | about 12 s | Drafting film-panel prompts and seeds; render the keeper with `moss.py` |
+| Krea 2 Turbo - text to image | Krea 2 Turbo, fp8 (AW-368) | 18–30 s | Photographic images that follow long prompts closely: promotion, store-page art, concept references |
+| Krea 2 Turbo - style reference | Krea 2 Turbo + ostris's style-reference LoRA | about 40 s | New subjects in the look of a reference image |
+
+- **Style reference is the suggested use for game art:** load a finished panel or sprite as the reference and describe a new subject; it takes on the reference's palette and rendering. Tested with intro-3 (the cryodeck) as the reference and a rover on an ice shore as the subject: both seeds took its teal-and-slate palette, and one came out fully pixel-art, so try several seeds. Pixel-process the result like any other raw image.
+- **Krea 2 has no negative prompt** at its settings (CFG 1): describe what you want instead. It takes about 14 GB of VRAM, so close the WebUI and MOSS first.
+- **License:** the Krea 2 Community License. Sources disagree on its commercial limits (a seat cap or a revenue cap), so read the license itself before anything made with Krea 2 ships or is published. Like Stable Audio's, note it in the README credits if it does.
+- Comfy-Org repackages each model for ComfyUI (Comfy-Org/MOSS-Image, Comfy-Org/Krea-2), and ComfyUI ships matching template workflows. Hugging Face downloads here often reset mid-file: resume with `curl -C -` and check the SHA-256 against the file's `x-linked-etag`.
+
+## Blender (`<BLENDER_HOME>`)
+- `tools/art/planets.py` renders a lit, rotating globe per world type, then pixel-processes 24-frame spins and a contact sheet (AW-359). Candidates only: the system view keeps its procedural planets, which are unique per body. The globes are for hero art or fixed story worlds if a spot comes up.
+- The system view's atmosphere glow (AW-364) came out of that work. Rings on giants are an open idea; see AW-359 for how they'd fit the moon orbits.
+
 ## Intro scenes (AW-234)
 - Seven panels, `intro-1` … `intro-7` in `tools/art/manifest.json`, rendered with MOSS at 1344×768 and pixel-snapped ×4 to 336×192. They're shown full-screen with `image-rendering: pixelated` and panned or zoomed by CSS.
 - Script, captions, spoken forms and motion are in `src/data/intro.json`.

@@ -6,7 +6,7 @@ The paths are personal, so they stay out of the repository: set them in tools/pa
      "comfyui": "D:/ComfyUI", "blender": "D:/Blender"}
 
 or in the environment variables KOKORO_HOME, STABLE_AUDIO_HOME, MOSS_HOME, COMFYUI_HOME and BLENDER_HOME, which win
-over the file. No script uses ComfyUI or Blender yet.
+over the file. tools/art/planets.py uses Blender; no script drives ComfyUI yet (its workflows are run by hand).
 """
 from __future__ import annotations
 
