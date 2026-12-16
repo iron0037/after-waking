@@ -86,3 +86,10 @@ Image-to-image keeps the outline, so it won't add parts outside it. For the land
 One 64 px sprite per upgrade. Prompts are in `tools/art/equipment/manifest.json`, the chosen seeds in `picks.json`. With the WebUI running, `python tools/art/equipment/generate.py` renders candidates and contact sheets; `build_atlas.py` cuts out the picks and writes `public/assets/equipment/atlas.webp` and `src/data/equipment-sprites.json`. A new upgrade needs an entry in both files (tests/art-assets.test.ts checks).
 
 Start the WebUI with `HF_HUB_OFFLINE=1` (set in its webui-user.bat): without it, a missing tokenizer file makes it download 12 GB of CLIP weights it does not need. Do not poll its API while it starts (wait for "Model loaded" in its log), or it crashes.
+
+## World colors (AW-333)
+Terrain textures are drawn once and recolored per world, so new terrain art should stay close to neutral in hue; its color comes from the palette.
+- `src/sim/worldlook.ts` decides each world's tones: rock from the ore it holds unusually much of for its kind (not always the top resource signature), plants from its star (G green; K gold, rust or red; M violet or near-black; F and A teal). Lifeless continental and ocean worlds get bare dust and rubble in place of plants.
+- `src/ui/worldPalette.ts` turns the tones into colors. It recolors the kind palettes in `palette.ts` in OKLab, keeping each color's lightness, so marker contrast carries over.
+- `tests/world-colors.test.ts` checks every tone combination against the map markers and checks that terrain types stay distinct from each other. Run it after changing either palette.
+- The Blender globes (`tools/art/planets.py`, AW-359) are rendered once per world type. Before they go into the game, they need tinting per palette, or one render per tone family.

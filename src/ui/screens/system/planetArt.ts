@@ -6,8 +6,8 @@
  */
 import { SEAS } from "../../../data/seas";
 import { continentalLevel, fbm, hashSeed, polarCapLat, surfaceLayout, Zone, zoneAt, type Body } from "../../../sim";
-import { BODY_COLOR, TERRAIN_COLORS } from "../../palette";
 import { hexRgb } from "./util";
+import { worldPalette } from "../../worldPalette";
 
 type RGB = [number, number, number];
 
@@ -88,7 +88,8 @@ interface Ctx {
 
 function makeCtx(seed: number, body: Body, size: number): Ctx {
   const h = (tag: string) => hashSeed(seed, body.id, tag);
-  const t = TERRAIN_COLORS[body.kind];
+  const pal = worldPalette(body);
+  const t = pal.terrain;
   const rnd = stream(h("art"));
   const liquidWorld = body.surface === "liquid";
   // A global ocean has no dry land at all: sea level above every peak (depth still shades the water).
@@ -111,11 +112,11 @@ function makeCtx(seed: number, body: Body, size: number): Ctx {
     ice: hexRgb(t[3]),
     liquid: hexRgb(body.sea ? SEAS[body.sea].color : t[4]),
     lava: hexRgb(t[5]),
-    base: hexRgb(BODY_COLOR[body.kind]),
+    base: hexRgb(pal.body),
     sea,
     capLat,
     climate: body.climateBands
-      ? { seed, w: layout.width, h: layout.height, desert: hexRgb(TERRAIN_COLORS.desert[0]), desertRough: hexRgb(TERRAIN_COLORS.desert[1]) }
+      ? { seed, w: layout.width, h: layout.height, desert: hexRgb((pal.arid ?? pal).terrain[0]), desertRough: hexRgb((pal.arid ?? pal).terrain[1]) }
       : null,
     bands: giant ? (body.kind === "gasGiant" ? 6 + Math.floor(rnd() * 5) : 3 + Math.floor(rnd() * 3)) : 0,
     bandPhase: rnd() * 6.28,

@@ -82,6 +82,7 @@ import { prefetchSurface } from "./surface/terrainImage";
 import { contractTargets, fmtAU } from "./system/util";
 import "./system.css";
 import "../covenant.css";
+import { worldPalette } from "../worldPalette";
 
 /** The camera: a view plus the body it rides along with as game time passes (see ViewAnchor). */
 interface Camera {
@@ -485,7 +486,7 @@ function SystemScreen({ session, systemId }: { session: GameSession; systemId: s
   useEffect(() => {
     if (prefetchBodyId === null) return;
     const body = world.body(prefetchBodyId).body;
-    prefetchSurface(world.surface(prefetchBodyId), body.kind, { seed: state.seed, gen: state.worldGen ?? 1 }, region);
+    prefetchSurface(world.surface(prefetchBodyId), worldPalette(body), { seed: state.seed, gen: state.worldGen ?? 1 }, region);
   }, [world, prefetchBodyId, region]);
 
   return (

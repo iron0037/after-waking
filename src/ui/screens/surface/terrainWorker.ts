@@ -5,7 +5,7 @@
  * is showing -- loads the texture atlas itself, computes a region's terrain and fogged pixels (terrainPixels.ts), and
  * sends them back as transferable ImageBitmaps (or raw pixel buffers where OffscreenCanvas is missing).
  */
-import type { BodyKind } from "../../../sim";
+import type { WorldPalette } from "../../worldPalette";
 import { World } from "../../../sim";
 import { computeFoggedPixels, computeTerrainPixels, type RegionPixels } from "./terrainPixels";
 import { loadTexturesOffscreen } from "./terrainTextures";
@@ -30,7 +30,8 @@ export interface RequestMessage {
   seed: number;
   gen: number;
   bodyId: string;
-  kind: BodyKind;
+  /** The world's colors (worldPalette.ts; plain JSON). */
+  world: WorldPalette;
   region: number;
   /** "full": the full-size images (and thumbnails too); "thumb": thumbnails only (for far zoom). */
   want: "full" | "thumb";
@@ -139,7 +140,7 @@ scope.onmessage = (ev) => {
     const textured = await atlasReady; // draw with the textures, not the flat fallback
     try {
       const surface = worldFor(msg.seed, msg.gen).surface(msg.bodyId);
-      const terrain = computeTerrainPixels(surface, msg.region, msg.kind);
+      const terrain = computeTerrainPixels(surface, msg.region, msg.world);
       const fogged = computeFoggedPixels(terrain);
       const transfer: Transferable[] = [];
       const full = msg.want === "full";

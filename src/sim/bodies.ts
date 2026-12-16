@@ -70,6 +70,8 @@ export interface Body {
   climateBands?: boolean;
   /** World generation 9 (AW-338): the galaxy's one world where song moss is sure to grow (world.ts). */
   songMoss?: boolean;
+  /** The class of the star this world orbits (moons take their planet's star). Drives its plant colors (worldlook.ts, AW-333). */
+  star?: SpectralClass;
 }
 
 export interface SystemDetail {
@@ -94,7 +96,7 @@ export const KIND_LABEL: Record<BodyKind, string> = {
 };
 
 /** Which commodities each kind of body tends to hold. */
-const RESOURCE_WEIGHTS: Record<BodyKind, Partial<Record<CommodityId, number>>> = {
+export const RESOURCE_WEIGHTS: Record<BodyKind, Partial<Record<CommodityId, number>>> = {
   asteroid: { ironNickel: 1, platinum: 0.35, rareEarths: 0.2, waterIce: 0.3, plicite: 0.07 },
   barren: { ironNickel: 0.8, copper: 0.4, titanium: 0.5, rareEarths: 0.2, platinum: 0.1, uranium: 0.2, plicite: 0.03 },
   desert: { ironNickel: 0.6, copper: 0.5, titanium: 0.35, rareEarths: 0.3, uranium: 0.3 },
@@ -374,6 +376,7 @@ function finishBody(ctx: Ctx, core: BodyCore): Body {
     resources,
     life,
     moonIds: [],
+    star: sys.spectral,
   };
 }
 

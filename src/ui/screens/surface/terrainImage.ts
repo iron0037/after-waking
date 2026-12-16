@@ -10,7 +10,8 @@
  * one-tile margin borrowed from the neighbors, and sits on whole-pixel offsets of that shared space, so
  * neighboring images overlap pixel for pixel and the seams between regions don't show.
  */
-import type { BodyKind, BodySurface } from "../../../sim";
+import type { BodySurface } from "../../../sim";
+import type { WorldPalette } from "../../worldPalette";
 import { hexCorners } from "../../../sim";
 import { ATLAS_PATH, loadTextures, texturesReady } from "./terrainTextures";
 import { computeFoggedPixels, computeTerrainPixels, HEX, tileRange, type RegionPixels } from "./terrainPixels";
@@ -59,8 +60,8 @@ function pixelsToImage(px: RegionPixels): RegionImage {
 }
 
 /** Builds a region's terrain image on this thread. */
-export function buildTerrainImage(surface: BodySurface, region: number, kind: BodyKind): RegionImage {
-  return pixelsToImage(computeTerrainPixels(surface, region, kind));
+export function buildTerrainImage(surface: BodySurface, region: number, world: WorldPalette): RegionImage {
+  return pixelsToImage(computeTerrainPixels(surface, region, world));
 }
 
 /** Offsets of a hexagon's six corners from its center, at the size the swept-ground clip uses (a hair oversized so neighbors leave no seams). */
@@ -278,7 +279,7 @@ export class TerrainCache {
 
   constructor(
     readonly surface: BodySurface,
-    readonly kind: BodyKind,
+    readonly world: WorldPalette,
     readonly source: SurfaceSource | null = null,
   ) {}
 
@@ -372,7 +373,7 @@ export class TerrainCache {
     }
     if (!force && this.budget <= 0) return null;
     this.budget--;
-    const px = computeTerrainPixels(this.surface, region, this.kind);
+    const px = computeTerrainPixels(this.surface, region, this.world);
     const terrain = pixelsToImage(px);
     const fogged = pixelsToImage(computeFoggedPixels(px));
     return this.store(this.entries, region, { terrain, fogged, painted: null, paintedSig: "", paintedMask: null, textured: texturesReady() }, CACHE_LIMIT);
@@ -441,7 +442,7 @@ export class TerrainCache {
         seed: this.source.seed,
         gen: this.source.gen,
         bodyId: this.surface.body.id,
-        kind: this.kind,
+        world: this.world,
         region: job.region,
         want: job.want,
       };
@@ -522,7 +523,7 @@ let shared: TerrainCache | null = null;
  * Starts building the region the player is about to land in, and the ones around it, so the surface is ready when it
  * opens (the cache is the one the surface view will pick up).
  */
-export function prefetchSurface(surface: BodySurface, kind: BodyKind, source: SurfaceSource, region: number): void {
+export function prefetchSurface(surface: BodySurface, world: WorldPalette, source: SurfaceSource, region: number): void {
   const { cols, regions } = surface.layout;
   const row = Math.floor(region / cols);
   const col = region % cols;
@@ -533,14 +534,14 @@ export function prefetchSurface(surface: BodySurface, kind: BodyKind, source: Su
       if ((dr !== 0 || dc !== 0) && col + dc >= 0 && col + dc < cols && row + dr >= 0 && r < regions) list.push(r);
     }
   }
-  terrainCache(surface, kind, source).prefetch(list);
+  terrainCache(surface, world, source).prefetch(list);
 }
 
 /** The cache for this surface (a new world or body starts a fresh one). `source` lets the workers rebuild the world. */
-export function terrainCache(surface: BodySurface, kind: BodyKind, source: SurfaceSource | null = null): TerrainCache {
-  if (!shared || shared.surface !== surface || shared.kind !== kind) {
+export function terrainCache(surface: BodySurface, world: WorldPalette, source: SurfaceSource | null = null): TerrainCache {
+  if (!shared || shared.surface !== surface || shared.world.key !== world.key) {
     shared?.dispose();
-    shared = new TerrainCache(surface, kind, source);
+    shared = new TerrainCache(surface, world, source);
   }
   return shared;
 }

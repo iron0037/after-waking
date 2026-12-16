@@ -6,9 +6,9 @@
  * Each image covers its region plus a one-tile margin borrowed from the neighbors, and sits on whole-pixel offsets
  * of that shared space, so neighboring images overlap pixel for pixel and the seams between regions don't show.
  */
-import type { BodyKind, BodySurface } from "../../../sim";
+import type { BodySurface } from "../../../sim";
 import { hexToPixel, REGION_SIZE, Terrain, Zone } from "../../../sim";
-import { TERRAIN_COLORS } from "../../palette";
+import type { WorldPalette } from "../../worldPalette";
 import {
   DEPTH_STEPS,
   depthGradient,
@@ -133,7 +133,8 @@ export interface RegionPixels {
   data: Uint8ClampedArray;
 }
 
-export function computeTerrainPixels(surface: BodySurface, region: number, kind: BodyKind): RegionPixels {
+export function computeTerrainPixels(surface: BodySurface, region: number, world: WorldPalette): RegionPixels {
+  const kind = world.kind;
   const map = surface.region(region);
   const o = surface.origin(region);
   const { x0: tx0, y0: ty0, x1: tx1, y1: ty1 } = tileRange(surface, region);
@@ -149,14 +150,14 @@ export function computeTerrainPixels(surface: BodySurface, region: number, kind:
   const out: RegionPixels = { x: px0, y: py0, region, width, height, data };
   // A world with an exotic sea paints its liquid in the sea's color (data/seas.ts, AW-189).
   const seaKind = surface.body.sea;
-  const palette = TERRAIN_COLORS[kind].map(parseHex);
-  if (seaKind) palette[Terrain.liquid] = parseHex(terrainHex(kind, Terrain.liquid, seaKind));
-  const textures = [0, 1, 2, 3, 4, 5].map((t) => tintedTexture(kind, t, seaKind));
+  const palette = world.terrain.map(parseHex);
+  if (seaKind) palette[Terrain.liquid] = parseHex(terrainHex(world, Terrain.liquid, seaKind));
+  const textures = [0, 1, 2, 3, 4, 5].map((t) => tintedTexture(world, t, seaKind));
   // Verdant plains (steppe blends to lush meadow near the water) and liquid shaded by depth.
   const lush = lushRule({ kind, life: surface.body.life, tempC: surface.body.tempC });
-  const lushTex = lush ? lushTexture(kind) : null;
+  const lushTex = lush ? lushTexture(world) : null;
   const water = liquidRule(kind, seaKind);
-  const depthColors = depthGradient(kind, seaKind);
+  const depthColors = depthGradient(world, seaKind);
   const waterTex = waterDetail();
   const hasSea = kind === "terrestrial" || kind === "ocean" || seaKind !== undefined;
   const image = { data };
@@ -312,8 +313,9 @@ export function computeTerrainPixels(surface: BodySurface, region: number, kind:
   // The desert belt of a world with latitude climate (AW-265): its plains, scrub and ranges are painted with the desert
   // world's sand, hardpan and rock, fading in over a ragged edge (a smooth field again) rather than at hex outlines.
   let AF: Float32Array | null = null;
-  const desertTex = [Terrain.plain, Terrain.rough, Terrain.mountain].map((t) => tintedTexture("desert", t));
-  if (surface.body.climateBands && kind === "terrestrial" && desertTex.every((t) => t !== null)) {
+  const arid = world.arid;
+  const desertTex = arid ? [Terrain.plain, Terrain.rough, Terrain.mountain].map((t) => tintedTexture(arid, t)) : [];
+  if (arid && surface.body.climateBands && kind === "terrestrial" && desertTex.every((t) => t !== null)) {
     const aridGrid = new Float32Array(span * span);
     let any = false;
     for (let j = 0; j < span; j++) {

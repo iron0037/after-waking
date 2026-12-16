@@ -166,6 +166,7 @@ import { RescuePanel } from "../Rescue";
 import { OutlawRescue } from "../Piracy";
 import { CreatureGlyph, floraRarity, LeafMark, RARITY_LABEL, RarityLegend } from "../rarity";
 import { terrainHex, terrainSwatch } from "./surface/terrainTextures";
+import { worldPalette } from "../worldPalette";
 import { Canvas } from "../Canvas";
 import {
   cameraLayout,
@@ -825,7 +826,7 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
 
     // Terrain: each region in view, fogged where the sensors haven't swept (fog comes from each region's knowledge).
     const regions = visibleRegions(L, surface.layout);
-    const cache = terrainCache(surface, body.kind, { seed: state.seed, gen: state.worldGen ?? 1 });
+    const cache = terrainCache(surface, worldPalette(body), { seed: state.seed, gen: state.worldGen ?? 1 });
     cache.beginFrame(1, L.k * (window.devicePixelRatio || 1));
     const knowMemo = new Map<number, RegionKnowledge | null>();
     const know = (r: number): RegionKnowledge | null => {
@@ -1409,8 +1410,8 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
                 <i
                   style={(() => {
                     // The legend shows a sample of the real texture, once the textures are in.
-                    const url = terrainSwatch(body.kind, t, 28, body.sea);
-                    return url ? { background: `url(${url}) center / cover` } : { background: terrainHex(body.kind, t, body.sea) };
+                    const url = terrainSwatch(worldPalette(body), t, 28, body.sea);
+                    return url ? { background: `url(${url}) center / cover` } : { background: terrainHex(worldPalette(body), t, body.sea) };
                   })()}
                 />
                 {terrainName(body, t)}

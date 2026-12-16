@@ -3,7 +3,7 @@
  * generated with Stable Diffusion + the pixel-art LoRA and tiled with the "tiling" option; see docs/art_pipeline.md).
  *
  * One texture set serves every world: each (body kind, terrain) pair picks a texture and recolours it so its
- * average color is the kind's palette color (`TERRAIN_COLORS`). The result keeps the texture's detail and
+ * average color is the world's palette color (`WorldPalette`, worldPalette.ts: the kind's colors in the world's own rock and plant tones, AW-333). The result keeps the texture's detail and
  * its color variation around the mean. Lava is used as painted. Until the atlas has loaded (or if it fails)
  * `tintedTexture` returns null and the map falls back to flat palette colors.
  *
@@ -15,7 +15,7 @@
 import type { BodyKind } from "../../../sim";
 import { Terrain } from "../../../sim";
 import { SEAS, type SeaKind } from "../../../data/seas";
-import { TERRAIN_COLORS } from "../../palette";
+import type { WorldPalette } from "../../worldPalette";
 
 /** Edge length of one tile in the atlas, in pixels. */
 export const TEX = 192;
@@ -52,6 +52,13 @@ const TEXTURE_FOR: Record<BodyKind, readonly [TexName, TexName, TexName, TexName
   iceGiant: ["dust", "rubble", "rock", "frost", "water", "lava"],
 };
 
+/** A lifeless continental or ocean world's ground: bare dust and rubble where plants would be (AW-365). */
+const BARE_TEXTURES = ["dust", "rubble", "rock", "frost", "water", "lava"] as const;
+
+function textureName(pal: WorldPalette, terrain: number): TexName | undefined {
+  return (pal.bare ? BARE_TEXTURES : TEXTURE_FOR[pal.kind])[terrain];
+}
+
 /** How much of the texture's contrast to keep, per terrain (bright palettes clip if pushed). */
 const AMOUNT: readonly number[] = [0.75, 0.75, 0.8, 0.22, 0.5, 1];
 /** Ordinary plains on worlds that use the steppe tile: a flat few-tone meadow (its own contrast is already low), so ground cover doesn't shout. */
@@ -61,8 +68,7 @@ const SHRUB_AMOUNT = 0.6;
 /** The ice worlds' own rock tiles: frozen scree on rough ground, snow-capped ranges on mountains. */
 const SCREE_AMOUNT = 0.5;
 const PEAKS_AMOUNT = 0.6;
-/** Steppe leans toward this dry olive, so it reads apart from the lush meadow. */
-const STEPPE_TINT = [150, 156, 92] as const;
+/* Steppe leans toward the palette's `steppeTint` (a dry olive for green plants), so it reads apart from the lush meadow. */
 /** The lush meadow tile is toned down from the full-strength grass the first pass painted everywhere. */
 const LUSH_AMOUNT = 0.55;
 /** Share of its color that grassland gives up toward gray (steppe, then meadow), so it sits back on the map. */
@@ -185,15 +191,16 @@ function parseHex(hex: string): [number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-/** The hex color of a kind's terrain; liquid is the sea's own color on a world with an exotic sea (AW-189). */
-export function terrainHex(kind: BodyKind, terrain: number, sea?: SeaKind): string {
+/** The hex color of a world's terrain; liquid is the sea's own color on a world with an exotic sea (AW-189). */
+export function terrainHex(world: WorldPalette, terrain: number, sea?: SeaKind): string {
   if (sea && terrain === Terrain.liquid) return SEAS[sea].color;
-  return TERRAIN_COLORS[kind][terrain] as string;
+  return world.terrain[terrain] as string;
 }
 
 /** The palette color a terrain is recoloured to (ice and snow are pulled toward a darker blue-gray). */
-function paletteColor(kind: BodyKind, terrain: number, sea?: SeaKind): [number, number, number] {
-  const pal = parseHex(terrainHex(kind, terrain, sea));
+function paletteColor(world: WorldPalette, terrain: number, sea?: SeaKind): [number, number, number] {
+  const kind = world.kind;
+  const pal = parseHex(terrainHex(world, terrain, sea));
   if (kind === "ice" && terrain !== Terrain.ice && terrain !== Terrain.lava && terrain !== Terrain.liquid) {
     // The bare ground between the sheets: greyer and darker than the palette's blue, mountains most.
     return desaturate(pal, ICE_ROCK_GRAY).map((v) => v * ICE_ROCK_TONE * (terrain === Terrain.mountain ? 0.9 : 1)) as [number, number, number];
@@ -230,12 +237,12 @@ function texture(name: TexName): Decoded | null {
  * or null if textures aren't available. (Liquid comes back at its mid-depth color; the map shades it by depth
  * with `depthGradient` and `waterDetail` instead.)
  */
-export function tintedTexture(kind: BodyKind, terrain: number, sea?: SeaKind): Uint8ClampedArray | null {
+export function tintedTexture(world: WorldPalette, terrain: number, sea?: SeaKind): Uint8ClampedArray | null {
   if (!atlas || !enabled) return null;
-  const key = `${kind}:${terrain}${sea && terrain === Terrain.liquid ? ":" + sea : ""}`;
+  const key = `${world.key}:${terrain}${sea && terrain === Terrain.liquid ? ":" + sea : ""}`;
   const hit = tinted.get(key);
   if (hit) return hit;
-  const name = TEXTURE_FOR[kind][terrain];
+  const name = textureName(world, terrain);
   if (name === undefined) return null;
   const tex = texture(name);
   if (!tex) return null;
@@ -244,9 +251,9 @@ export function tintedTexture(kind: BodyKind, terrain: number, sea?: SeaKind): U
     out = new Uint8ClampedArray(tex.rgb); // painted colors as they are
   } else {
     const amount = name === "steppe" ? STEPPE_AMOUNT : name === "shrub" ? SHRUB_AMOUNT : name === "scree" ? SCREE_AMOUNT : name === "peaks" ? PEAKS_AMOUNT : (AMOUNT[terrain] ?? 1);
-    let pal = paletteColor(kind, terrain, sea);
+    let pal = paletteColor(world, terrain, sea);
     if (name === "steppe") {
-      pal = pal.map((v, c) => (v + ((STEPPE_TINT[c] as number) - v) * 0.3) * 0.95) as [number, number, number];
+      pal = pal.map((v, c) => (v + ((world.steppeTint[c] as number) - v) * 0.3) * 0.95) as [number, number, number];
       pal = desaturate(pal, STEPPE_DESAT);
     }
     out = recolor(tex, pal, amount);
@@ -273,15 +280,15 @@ export function lushRule(body: { kind: BodyKind; life: boolean; tempC: number })
   return null;
 }
 
-/** The lush meadow tile recoloured for a `kind` world's plains (null until textures are ready). */
-export function lushTexture(kind: BodyKind): Uint8ClampedArray | null {
+/** The lush meadow tile recoloured for a world's plains (null until textures are ready). */
+export function lushTexture(world: WorldPalette): Uint8ClampedArray | null {
   if (!atlas || !enabled) return null;
-  const key = `${kind}:lush`;
+  const key = `${world.key}:lush`;
   const hit = tinted.get(key);
   if (hit) return hit;
   const tex = texture("grass");
   if (!tex) return null;
-  const out = recolor(tex, desaturate(paletteColor(kind, Terrain.plain), LUSH_DESAT), LUSH_AMOUNT);
+  const out = recolor(tex, desaturate(paletteColor(world, Terrain.plain), LUSH_DESAT), LUSH_AMOUNT);
   tinted.set(key, out);
   return out;
 }
@@ -309,8 +316,8 @@ export const DEPTH_STEPS = 12;
  * lightened toward the shore and darkened to a deep tone offshore. It works from the body kind's liquid color,
  * so methane and acid seas deepen the same way water does.
  */
-export function depthGradient(kind: BodyKind, sea?: SeaKind): Float32Array {
-  const pal = parseHex(terrainHex(kind, Terrain.liquid, sea));
+export function depthGradient(world: WorldPalette, sea?: SeaKind): Float32Array {
+  const pal = parseHex(terrainHex(world, Terrain.liquid, sea));
   const out = new Float32Array(DEPTH_STEPS * 3);
   for (let k = 0; k < DEPTH_STEPS; k++) {
     const d = k / (DEPTH_STEPS - 1);
@@ -353,11 +360,11 @@ const swatches = new Map<string, string>();
  * A small sample of the textured terrain as a data URL, for the map legend; null until the
  * textures load (the legend falls back to the flat palette color).
  */
-export function terrainSwatch(kind: BodyKind, terrain: number, size = 28, sea?: SeaKind): string | null {
-  const key = `${kind}:${terrain}:${size}${sea && terrain === Terrain.liquid ? ":" + sea : ""}`;
+export function terrainSwatch(world: WorldPalette, terrain: number, size = 28, sea?: SeaKind): string | null {
+  const key = `${world.key}:${terrain}:${size}${sea && terrain === Terrain.liquid ? ":" + sea : ""}`;
   const hit = swatches.get(key);
   if (hit) return hit;
-  const tex = tintedTexture(kind, terrain, sea);
+  const tex = tintedTexture(world, terrain, sea);
   if (!tex || typeof document === "undefined") return null;
   const canvas = document.createElement("canvas");
   canvas.width = size;

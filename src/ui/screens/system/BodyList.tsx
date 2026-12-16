@@ -2,8 +2,8 @@
 import { outpostTitle, type LandingTier, type Outpost } from "../../../sim";
 import { useEffect, useRef } from "preact/hooks";
 import { bodyNickname, bodyPosition, dist, type BodyProgress, type Contract, type SystemDetail, type Vec2 } from "../../../sim";
-import { BODY_COLOR } from "../../palette";
 import { fmtAU, progressLabel, shortKind } from "./util";
+import { bodyColor } from "../../worldPalette";
 
 /** The name's color says whether the ship can land there (AW-247); the tooltip says it in words. */
 const TIER_TITLE: Record<LandingTier | "unknown", string> = {
@@ -71,7 +71,7 @@ export function BodyList({ detail, time, shipPos, nicknames, scanned, orbitingId
             return (
               <tr key={b.id} class={cls} onClick={() => onSelect(b.id)} onMouseEnter={() => onHover(b.id)}>
                 <td class={b.parentId ? "sys-moon" : ""}>
-                  <span class="sys-dot" style={{ background: BODY_COLOR[b.kind] }} />
+                  <span class="sys-dot" style={{ background: bodyColor(b) }} />
                   <span class={`sys-name land-${tiers.get(b.id) ?? "unknown"}`} title={TIER_TITLE[tiers.get(b.id) ?? "unknown"]}>
                     {b.name}
                   </span>

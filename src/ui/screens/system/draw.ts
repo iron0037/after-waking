@@ -20,11 +20,12 @@ import {
   type Vec2,
   type World,
 } from "../../../sim";
-import { ATMOSPHERE_COLOR, BODY_COLOR, UI } from "../../palette";
+import { ATMOSPHERE_COLOR, UI } from "../../palette";
 import { drawOutpostIcon } from "../../OutpostIcon";
 import { bodySprite, SPRITE_MIN_RADIUS, spriteSize } from "./planetArt";
 import { discRadius, makeProjection, moonOrbitPx, type Projection, type ViewState } from "./projection";
 import { FONT, fmtAU, rgba, shade, shortKind } from "./util";
+import { bodyColor } from "../../worldPalette";
 
 /** A planned (or in-progress) burn from where the ship was to where it will arrive. */
 export interface Route {
@@ -302,7 +303,7 @@ function drawBodyDisc(
   seed: number,
   scanned: boolean,
 ): void {
-  const base = BODY_COLOR[body.kind];
+  const base = bodyColor(body);
   // Light from the star: toward the center of the orrery.
   const dx = proj.cx - p.x;
   const dy = proj.cy - p.y;

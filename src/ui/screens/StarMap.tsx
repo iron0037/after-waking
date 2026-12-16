@@ -57,7 +57,7 @@ import { CLAN_NAMES } from "../../data/ship";
 import { COMMODITIES } from "../../data/commodities";
 import { tonnes } from "../format";
 import { Canvas } from "../Canvas";
-import { BODY_COLOR, UI } from "../palette";
+import { UI } from "../palette";
 import { arrivalView, useSession, type GameSession } from "../session";
 import { DeepSweepPanel } from "../DeepSweep";
 import { AnomalyPanel, EdgePanel } from "../Ending";
@@ -70,6 +70,7 @@ import { ActionRail } from "../ActionRail";
 import { Section } from "../Section";
 import "./starmap.css";
 import "../covenant.css";
+import { bodyColor } from "../worldPalette";
 
 const FONT = '"Cascadia Mono", "JetBrains Mono", Consolas, monospace';
 const FLASH_MS = 600;
@@ -1751,7 +1752,7 @@ function BodyList({ session, systemId, picked, onPick }: { session: GameSession;
             }
           }}
         >
-          <span class="sm-dot" style={{ background: BODY_COLOR[body.kind] }} />
+          <span class="sm-dot" style={{ background: bodyColor(body) }} />
           <span class="sm-body-name">
             {body.name}
             {bodyNickname(session.state, body) && <span class="muted"> · {bodyNickname(session.state, body)}</span>}

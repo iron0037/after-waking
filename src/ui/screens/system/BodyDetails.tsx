@@ -25,10 +25,11 @@ import {
   type SystemDetail,
   lifeSigns,
 } from "../../../sim";
-import { BODY_COLOR } from "../../palette";
 import { pct } from "../../format";
 import type { GameSession } from "../../session";
 import { fmtAU } from "./util";
+import { bodyColor } from "../../worldPalette";
+import { groundText } from "../../../sim";
 
 const SURFACE_LABEL = { solid: "Solid", ice: "Ice crust", liquid: "Global ocean", none: "None (gaseous)" } as const;
 
@@ -117,7 +118,7 @@ export function BodyHeader({
           ✕
         </button>
       )}
-      <span class="sys-swatch" style={{ background: BODY_COLOR[body.kind] }} />
+      <span class="sys-swatch" style={{ background: bodyColor(body) }} />
       <div>
         {/* The name is the component's title (AW-255); the nickname line stays. */}
         <NicknameLine session={session} body={body} />
@@ -252,6 +253,12 @@ export function Environment({ body, ratings, state }: { body: Body; ratings: Rat
         <dd>{WEATHER_LABEL[body.weather]}</dd>
         <dt>Tectonics</dt>
         <dd>{TECTONICS_LABEL[body.tectonics]}</dd>
+        {groundText(body) && (
+          <>
+            <dt>Ground</dt>
+            <dd title="Plants take their color from their star's light; rock from the ore it holds unusually much of, for its type of world.">{groundText(body)}</dd>
+          </>
+        )}
         <dt>Regions</dt>
         <dd>{regionText}</dd>
         <dt>Life signs</dt>
