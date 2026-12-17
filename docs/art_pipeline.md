@@ -104,6 +104,8 @@ Comfy Desktop, with its build, models and output in `ComfyUI-Installs`, `ComfyUI
 ## Shipyard equipment sprites (AW-332)
 One 64 px sprite per upgrade. Prompts are in `tools/art/equipment/manifest.json`, the chosen seeds in `picks.json`. With the WebUI running, `python tools/art/equipment/generate.py` renders candidates and contact sheets; `build_atlas.py` cuts out the picks and writes `public/assets/equipment/atlas.webp` and `src/data/equipment-sprites.json`. A new upgrade needs an entry in both files (tests/art-assets.test.ts checks).
 
+Two pieces of rover art are built, not generated (AW-376): `tools/art/rover_afloat.py` makes the map's afloat rover (`public/assets/rover-afloat-top.png`) from `rover-top.png`, and `tools/art/equipment/amphibious_icon.py` puts that sprite on a patch of water as the amphibious conversion's candidate (`boat__1.png`, picked as seed 1). Rerun both, then `build_atlas.py`, if the rover sprite changes.
+
 Start the WebUI with `HF_HUB_OFFLINE=1` (set in its webui-user.bat): without it, a missing tokenizer file makes it download 12 GB of CLIP weights it does not need. Do not poll its API while it starts (wait for "Model loaded" in its log), or it crashes.
 
 ## World colors (AW-333)

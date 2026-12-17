@@ -157,11 +157,10 @@ describe("taking command of another ship", () => {
     expect(s.berthed![0]!.upgrades).toContain("deepDrill");
   });
 
-  it("the rover, the boat, the hold and the racks come across; fitted gear, fuel and probes stay", () => {
+  it("the rover and its gear, the hold and the racks come across; fitted gear, fuel and probes stay", () => {
     const s = rich();
     s.ship.upgrades.push("roverCells", "boat", "expandedHold", "probeBay");
     s.ship.roverEnergy = 55;
-    s.ship.boatEnergy = 90;
     s.ship.probes = 2;
     s.ship.fuel = 12;
     s.ship.cargo = { ironNickel: 150 };
@@ -177,7 +176,6 @@ describe("taking command of another ship", () => {
     expect(s.ship.upgrades).toEqual(expect.arrayContaining(["roverCells", "boat"]));
     expect(s.ship.upgrades).not.toContain("expandedHold");
     expect(s.ship.roverEnergy).toBeGreaterThanOrEqual(55); // and it charges while the crew moves across
-    expect(s.ship.boatEnergy).toBeGreaterThanOrEqual(90);
     expect(s.ship.cargo).toEqual({ ironNickel: 150 });
     expect(s.ship.specimens).toEqual({ "x|Glassweed": 3 });
     expect(s.ship.fuel).toBe(100);

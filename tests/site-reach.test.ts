@@ -22,10 +22,10 @@ describe("site reach (AW-257)", () => {
     expect(deep.why).toMatch(/drill reaches/);
   });
 
-  it("the sea needs a boat, the mountains treads", () => {
+  it("the sea needs the amphibious conversion, the mountains treads", () => {
     const s = newGame({ seed: 42 });
     const sea = find(Terrain.liquid);
-    expect(siteReach(s, world, body.id, sea)).toMatchObject({ tier: "gear", why: expect.stringMatching(/boat/) });
+    expect(siteReach(s, world, body.id, sea)).toMatchObject({ tier: "gear", why: expect.stringMatching(/amphibious/) });
     s.ship.upgrades.push("boat");
     expect(siteReach(s, world, body.id, sea).tier).toBe("now");
     const peak = find(Terrain.mountain);

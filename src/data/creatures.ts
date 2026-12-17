@@ -17,7 +17,7 @@ export interface CreatureEntry {
   id: string;
   name: string;
   climates: readonly Climate[];
-  /** Lives in open water: only the boat meets it. */
+  /** Lives in open water: only the amphibious rover meets it. */
   aquatic?: boolean;
   /** Found only on Badlands worlds. */
   badlands?: boolean;
@@ -58,7 +58,7 @@ export const CREATURES: readonly CreatureEntry[] = [
   { id: "glass-scorpid", name: "glass scorpid", climates: ["warm"], rarity: 2, temperament: "territorial", size: 1, speed: 4, sense: 2, hp: 18, attack: 8, danger: 2, priceMult: 3, color: "#d6e6e0", blurb: "A clear-shelled ambusher that buries itself in the sand by a rover's likely path." },
   { id: "mirage-stilt", name: "mirage stilt", climates: ["warm"], rarity: 2, temperament: "skittish", size: 2, speed: 7, sense: 6, hp: 9, attack: 0, danger: 0, priceMult: 3, color: "#f2d6a2", blurb: "So tall and thin it shimmers in the heat haze. The crew argued for an hour about whether it was real." },
   { id: "dust-drake", name: "dust drake", climates: ["warm"], rarity: 3, temperament: "hostile", size: 2, speed: 6, sense: 7, hp: 45, attack: 13, danger: 3, priceMult: 7, color: "#a4573a", blurb: "A long, armored hunter that rides in on the dust storms. Whole crews have been rescued from its territory." },
-  // --- the seas (boat only) --------------------------------------------------------------------------
+  // --- the seas (amphibious rover only) --------------------------------------------------------------------------
   { id: "lantern-eel", name: "lantern eel", climates: ["temperate", "warm"], aquatic: true, rarity: 1, temperament: "docile", size: 1, speed: 3, sense: 2, hp: 8, attack: 0, danger: 0, priceMult: 1.6, color: "#7fe0d0", blurb: "A slow, glowing eel that coils around the boat's lights at night." },
   { id: "glassfin-shoal", name: "glassfin shoal", climates: ["temperate", "warm", "cold"], aquatic: true, rarity: 1, temperament: "skittish", size: 1, speed: 7, sense: 4, hp: 5, attack: 0, danger: 0, priceMult: 1.5, color: "#bfe8ff", blurb: "Hundreds of clear fish that turn as one. Net one and you have them all." },
   { id: "reef-roller", name: "reef roller", climates: ["warm"], aquatic: true, rarity: 2, temperament: "docile", size: 2, speed: 2, sense: 2, hp: 20, attack: 0, danger: 0, priceMult: 2.5, color: "#e09a7a", blurb: "A spined ball the size of the boat that rolls along the shallows grazing the reefs." },

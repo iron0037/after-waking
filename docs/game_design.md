@@ -484,10 +484,10 @@ Avoid: **Homeworld** (a major franchise), **ADR1FT** (an existing game, too clos
   | Methane | Pressure hull Mk II, for the cold |
   | Acid | Ceramic hull cladding (AW-188), plus Mk II or the new **Pressure hull Mk III** (100 atm, 400 °C; research "Deep-pressure hulls", Midshipmen: 40 t titanium, 8 t uranium) |
 
-- **The boat:**
-  - ammonia: as it is;
-  - methane: **cryo floats** (Midshipmen, 18k);
-  - acid: **acid-lined boat hull** (Diggers, 20k).
+- **Crossing the seas** (AW-376 replaced the boat with the amphibious rover; see exploration.md):
+  - ammonia: the **amphibious conversion** as it is (Midshipmen, 12k);
+  - methane, nitrogen and acid: the conversion plus the **sealed hull** (Midshipmen, 10k).
+  - (Until AW-376: cryo floats 18k, cryo floats Mk II 26k and an acid-lined boat hull 20k, all for a separate survey boat.)
 - **Phase 2 (AW-190), world generation 4 [DECIDED 2026-10-31].**
   - **Thick-air moons.** Moons of giants (radius ≥ 0.3, ice or barren, bare temperature below −110 °C) keep thick air with a 45% chance: 0.8–1.8 atm of nitrogen and methane, with a toxic haze. Titan's haze cancels most greenhouse warming, so they warm by only 4–14 K. They become ice worlds with lower radiation, and each decides from its own stream.
   - **What they get:** the warmer ones get methane seas, the coldest **nitrogen seas** (−213 to −196 °C). Nitrogen seabeds hold water ice and deuterium-rich ice.

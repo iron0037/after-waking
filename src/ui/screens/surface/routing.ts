@@ -5,7 +5,7 @@ import { findPath, neighbors, type Mobility, type PathStep, type TileSource, typ
 export interface Mover {
   mobility: Mobility;
   energyMult: number;
-  /** Drive-time multiplier (uprated drive motors; the boat has none). */
+  /** Drive-time multiplier (uprated drive motors). */
   minutesMult: number;
 }
 
@@ -53,7 +53,7 @@ export function evaluate(tiles: TileSource, path: PathStep[], start: Vec2, home:
   };
 }
 
-/** Energy to get from `from` home (or, if home can't be entered, to the cheapest hex beside it: the shore by a moored boat), or null if there is no route. */
+/** Energy to get from `from` home (or, if home can't be entered, to the cheapest hex beside it), or null if there is no route. */
 export function energyHome(tiles: TileSource, from: Vec2, home: Vec2, mover: Mover): number | null {
   const path = planPath(tiles, from, home, mover, true);
   return path ? path.reduce((s, p) => s + p.energy, 0) : null;

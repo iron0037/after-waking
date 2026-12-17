@@ -32,21 +32,21 @@ Legend: ✅ works with today's systems · ⏳ needs a later system (named)
 
 | Tier | Interstellar | Interplanetary | Planetary |
 |---|---|---|---|
-| 1 | **Fold Plotter** ✅: preview the fuel and recharge for every star on the map at a glance | **Efficient Burns** ✅: +2 effective Navigation levels for flight fuel | **Pathfinder** ✅: rover and boat routes use 10% less energy |
+| 1 | **Fold Plotter** ✅: preview the fuel and recharge for every star on the map at a glance | **Efficient Burns** ✅: +2 effective Navigation levels for flight fuel | **Pathfinder** ✅: rover routes use 10% less (on land and water) energy |
 | 2 | **Fold Calibration** ✅: a precise target lock needs less clear space, so folds can start from 80% of the way to the system edge | **Gravity Assist** ✅: in-system flights take 20% less time | **Hop Master** ✅: ship hops cost half the fuel (moved up from tier 3 when Pinpoint Landing was retired, AW-182) |
 | 3 | **Long Fold** ✅: +1 ly fold range | **Close Orbit** ✅: detailed surveys take half the time | **Survey Pattern** ✅: auto-explore follows a planned sweep, with lanes spaced to the sensors' full width (+1 hex of sweep while it runs), and goes where it uncovers the most fog for the energy: about a quarter fewer days and a fifth fewer recharge trips (AW-182) |
 | 4 | **Shoal Reader** ⏳ (fold shoals): finds cheap, unstable shortcuts | **Evasive Pilot** ✅: in battle, wins more maneuvers and evading dodges more fire (AW-198) | **Storm Pilot** ✅: landing ratings +20% for weather and gravity |
-| 5 | **Wake Masking** ✅: a third fewer raiders waiting as you fold out (AW-198) | **Pursuit Course** ✅: raiders met in flight: +15% to outrun, +10% to slip past (AW-198) | **Ground Navigator** ✅: the rover crosses rough ground as if it were plain, and the boat sails 15% faster (boat: AW-374) |
+| 5 | **Wake Masking** ✅: a third fewer raiders waiting as you fold out (AW-198) | **Pursuit Course** ✅: raiders met in flight: +15% to outrun, +10% to slip past (AW-198) | **Ground Navigator** ✅: the rover crosses rough ground as if it were plain |
 
 ## Engineering: Astronautics · Electronics · Mechanics
 
 | Tier | Astronautics | Electronics | Mechanics |
 |---|---|---|---|
-| 1 | **Drive Tuning** ✅: +2 effective Navigation levels for flight fuel | **Power Management** ✅: +15% rover and boat energy capacity (boat: AW-374) | **Drill Master** ✅: +2 effective Engineering levels for drill rate (stacks with the engineer's own) |
-| 2 | **Afterburner** ✅: +10% cruise speed | **Fast Charge** ✅: the rover and the boat charge twice as fast at the ship | **Jury-Rig** ✅: the first incident each expedition costs no time |
+| 1 | **Drive Tuning** ✅: +2 effective Navigation levels for flight fuel | **Power Management** ✅: +15% rover energy capacity | **Drill Master** ✅: +2 effective Engineering levels for drill rate (stacks with the engineer's own) |
+| 2 | **Afterburner** ✅: +10% cruise speed | **Fast Charge** ✅: the rover charges twice as fast at the ship | **Jury-Rig** ✅: the first incident each expedition costs no time |
 | 3 | **Lift Rating** ✅: +0.2 g landing gravity rating | **Sensor Boost** ✅: +1 hex sensor sweep (supports Science) | **Deep Bore** ✅: drill reaches 20% deeper, so some "too deep" seams open up |
-| 4 | **Drive Repair** ✅: battle damage control fixes drives twice as fast; yard repairs take half the time (AW-198) | **Fire Control** ✅: in battle, weapons hit more often and 10% harder (AW-198) | **Vehicle Overhaul** ✅ (was Rover Overhaul): +25% rover and boat cargo capacity (boat: AW-374) |
-| 5 | **Overdrive** ✅: breaking away in battle gives a 40% speed burst, with a 1-in-4 chance of straining the drives (AW-198) | **Shield Tuning** ✅: in battle, shields soak 15% more (AW-198) | **Long Shifts** ✅: the rover and the boat each carry a spare cell pack (half a charge; boat: AW-374), plugged in automatically once per trip out instead of driving home; auto-explore and deposit runs plan with it (AW-213, from AW-182; replaced Field Refinery when the refinery left the yard) |
+| 4 | **Drive Repair** ✅: battle damage control fixes drives twice as fast; yard repairs take half the time (AW-198) | **Fire Control** ✅: in battle, weapons hit more often and 10% harder (AW-198) | **Rover Overhaul** ✅: +25% rover cargo capacity |
+| 5 | **Overdrive** ✅: breaking away in battle gives a 40% speed burst, with a 1-in-4 chance of straining the drives (AW-198) | **Shield Tuning** ✅: in battle, shields soak 15% more (AW-198) | **Long Shifts** ✅: the rover carries a spare cell pack (half a charge), plugged in automatically once per trip out instead of driving home; auto-explore and deposit runs plan with it (AW-213, from AW-182; replaced Field Refinery when the refinery left the yard) |
 
 ## Comms: Diplomacy · Signals · Linguistics
 
@@ -62,7 +62,7 @@ Legend: ✅ works with today's systems · ⏳ needs a later system (named)
 
 | Tier | Field Medicine | Xenomedicine | Crew Care |
 |---|---|---|---|
-| 1 | **Triage** ✅: +2 effective Medical levels for incident time | **Containment** ✅: +2 specimen slots on the rover, the boat and the ship | **Mentor** ✅: the whole crew earns 10% more XP |
+| 1 | **Triage** ✅: +2 effective Medical levels for incident time | **Containment** ✅: +2 specimen slots on the rover and the ship | **Mentor** ✅: the whole crew earns 10% more XP |
 | 2 | **Hazard Suits** ✅: +1 radiation rating and ±20 °C temperature rating for landing | **Culture Lab** ✅: +2 effective Medical levels for specimen prices | **Morale** ⏳ (crew sentiment): happiness recovers twice as fast |
 | 3 | **Stabilize** ✅: injuries heal twice as fast (AW-214) | **Pathogen Screen** ⏳ (hostile life): immunity to alien sickness events | **Steady Hands** ✅: drilling incidents are 15% rarer (supports Engineering) |
 | 4 | **Surgeon** ✅: operates on critical injuries aboard, so there's no race home (unless the medic is the patient) (AW-214) | **Bio-Assay** ✅: specimens show which research projects want them, at the specimen desk and on the surface (AW-198) | **Longevity** ✅: crew retire 5 years later (AW-206) |

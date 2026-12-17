@@ -18,7 +18,6 @@ import {
   trackedProjects,
   refineBlockers,
   refineOre,
-  vehiclesOut,
   hullOf,
 } from "../sim";
 import { cr, damageSummary, pct, tonnes } from "./format";
@@ -28,7 +27,7 @@ export function ShipStatus({ session, onClose }: { session: GameSession; onClose
   const { state } = session;
   const stats = effectiveStats(state);
   const m = holdManifest(state);
-  const out = vehiclesOut(state);
+  const roverOut = state.location.kind === "surface" && state.location.rover !== null;
   const hasRefinery = stats.refineryRateTph > 0;
   const fight = playerSide(state);
   const hurt = damageSummary(shipDamage(state));
@@ -210,13 +209,10 @@ export function ShipStatus({ session, onClose }: { session: GameSession; onClose
                 {state.ship.fuel.toFixed(1)} / {stats.fuelCapacity}
               </dd>
               <dt>Rover</dt>
-              <dd>{out.rover ? "out on the surface" : `in the bay, cells ${Math.round(state.ship.roverEnergy ?? stats.roverEnergy)} / ${stats.roverEnergy}`}</dd>
-              {stats.boatEnergy > 0 && (
-                <>
-                  <dt>Boat</dt>
-                  <dd>{out.boat ? "out on the water" : `in the bay, cells ${Math.round(state.ship.boatEnergy ?? stats.boatEnergy)} / ${stats.boatEnergy}`}</dd>
-                </>
-              )}
+              <dd>
+                {roverOut ? "out on the surface" : `in the bay, cells ${Math.round(state.ship.roverEnergy ?? stats.roverEnergy)} / ${stats.roverEnergy}`}
+                {stats.amphibious && <span class="muted"> · amphibious</span>}
+              </dd>
               {stats.probeCapacity > 0 && (
                 <>
                   <dt>Probes</dt>

@@ -48,8 +48,6 @@ export interface RoverState {
   cargo: Cargo;
   /** Specimens riding in the rover's sample cases, keyed "bodyId|species". */
   specimens?: Record<string, number>;
-  /** Which vehicle this is (AW-17); absent means the rover. */
-  vehicle?: "rover" | "boat";
   /** Plating left (AW-216); full if absent. */
   hull?: number;
   /** Wrecked by a creature: can't move until the ship recovers it. */
@@ -81,10 +79,6 @@ export type Location =
       freeHop?: boolean;
       /** Jury-Rig already used on this landing. */
       juryRigUsed?: boolean;
-      /** The boat, moored offshore while the rover it carried is ashore (AW-17). */
-      parkedBoat?: RoverState;
-      /** The rover, riding on the boat's deck while the boat is the one being driven. */
-      roverAboard?: RoverState;
     };
 
 export interface YardJob {
@@ -153,6 +147,8 @@ export interface GameState {
   worldGen?: number;
   /** 2 once the save uses the slower clock (AW-142); older saves get their loan terms rescaled. */
   clock?: number;
+  /** Set once the survey boat was folded into the amphibious rover (AW-376): retired boat gear refunded once. */
+  amphibiousMerge?: boolean;
   /** A raider's hail or a battle in progress (combat v1, M3). */
   encounter?: Encounter;
   /** How the last encounter ended, for the debrief. */
@@ -181,7 +177,7 @@ export interface GameState {
   /** The Archive's guidance (AW-24): entries read, and whether it's speaking at all (on unless false). */
   archiveSeen?: string[];
   guidance?: boolean;
-  /** Safe range (AW-237): the rover and boat won't drive or work past what gets them home. On unless false. */
+  /** Safe range (AW-237): the rover won't drive or work past what gets them home. On unless false. */
   safeRange?: boolean;
   /** Pirate's dens this visit (AW-23): the system whose den refused you, or cleared you. Reset on every fold. */
   denBarred?: string;
@@ -231,7 +227,7 @@ export interface GameState {
   credits: number;
   loan: Loan;
   ship: ShipState;
-  /** Ships laid up at the Intrepid, free of charge (AW-103). The rover and the boat travel with the captain. */
+  /** Ships laid up at the Intrepid, free of charge (AW-103). The rover travels with the captain. */
   berthed?: ShipState[];
   /** Ships bought so far, for default names. */
   shipsBought?: number;
@@ -323,6 +319,7 @@ export function newGame({ seed: base, captainName = "Reyes", shipName = "Second 
     foldReadyAt: GAME_START,
     visitedSystems: [],
     clock: 2,
+    amphibiousMerge: true,
     worldGen: WORLD_GEN_LATEST,
     scannedBodies: [],
     surveyedBodies: [],

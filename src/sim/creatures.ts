@@ -30,10 +30,10 @@ import { siteKey, type SiteKey, type SurfaceCreature } from "./bodysurface";
 import { isExplored, regionKey } from "./surface";
 import { stationLevel } from "./crew";
 import { DAY, type Vec2 } from "./units";
-import { boatMobility, vehicleEnergyMax, vehicleOf } from "./vehicles";
+import { isAmphibious, waterOnlyMobility } from "./vehicles";
 import type { World } from "./world";
-import { boatDock } from "./boat";
 import { placeName, routeEnergy, roverMobility, shipTile } from "./actions";
+import { Terrain } from "./surface";
 
 /** Hunters never come this close to the freighter, and no fight starts this close to it. */
 export const SAFE_RADIUS = 2;
@@ -196,8 +196,8 @@ export function vehicleWeapons(state: GameState): VehicleWeapon[] {
 
 /** Hexes per fight round the vehicle covers when it chases or runs: faster with uprated motors. */
 export function vehicleChaseSpeed(state: GameState, v: RoverState): number {
-  const stats = effectiveStats(state);
-  return 1 / Math.max(0.3, vehicleOf(v) === "boat" ? stats.boatDriveTime : stats.roverDriveTime);
+  void v;
+  return 1 / Math.max(0.3, effectiveStats(state).roverDriveTime);
 }
 
 /** The vehicle's plating, full. */
@@ -209,12 +209,17 @@ function hullOf(state: GameState, v: RoverState): number {
   return v.hull ?? vehicleHullMax(state);
 }
 
-function dockOf(state: GameState, world: World, v: RoverState): Vec2 {
-  return (vehicleOf(v) === "boat" ? boatDock(state, world, v) : null) ?? shipTile(state, world);
+function dockOf(state: GameState, world: World): Vec2 {
+  return shipTile(state, world);
 }
 
-function mobilityOf(state: GameState, world: World, v: RoverState): Mobility {
-  return vehicleOf(v) === "boat" ? boatMobility(shipTile(state, world)) : roverMobility(state);
+function mobilityOf(state: GameState, world: World): Mobility {
+  return roverMobility(state, world);
+}
+
+/** Is the rover out on the water (AW-376)? Sea creatures only meet it there. */
+function afloat(state: GameState, world: World, v: Vec2): boolean {
+  return state.location.kind === "surface" && world.surface(state.location.bodyId).terrainAt(v.x, v.y) === Terrain.liquid;
 }
 
 /** Energy kept back in any fight: the drive home, plus 15% of a full charge (at least 8). */
@@ -222,12 +227,12 @@ export function energyReserve(state: GameState, world: World, v: RoverState): nu
   const loc = state.location;
   if (loc.kind !== "surface") return 0;
   const surface = world.surface(loc.bodyId);
-  const home = findPath(surface, v, dockOf(state, world, v), mobilityOf(state, world, v));
-  return routeEnergy(state, home) + Math.max(8, 0.15 * vehicleEnergyMax(state, vehicleOf(v)));
+  const home = findPath(surface, v, dockOf(state, world), mobilityOf(state, world));
+  return routeEnergy(state, home) + Math.max(8, 0.15 * effectiveStats(state).roverEnergy);
 }
 
 function creatureMobility(c: CreatureEntry): Mobility {
-  return c.aquatic ? boatMobility() : { canClimb: true, roughAsPlain: true };
+  return c.aquatic ? waterOnlyMobility() : { canClimb: true, roughAsPlain: true };
 }
 
 // --- roaming --------------------------------------------------------------------------------------
@@ -261,12 +266,12 @@ function setPos(state: GameState, bodyId: string, c: LiveCreature, p: Vec2): voi
 }
 
 /** Does this creature want the rover right now? */
-function hunting(state: GameState, c: LiveCreature, rover: RoverState, ship: Vec2): boolean {
+function hunting(state: GameState, world: World, c: LiveCreature, rover: RoverState, ship: Vec2): boolean {
   if (c.down || !isHunter(c.entry)) return false;
   const f = state.fauna?.[state.location.kind === "surface" ? state.location.bodyId : ""]?.[c.key];
   if (f?.calmUntil !== undefined && state.time < f.calmUntil) return false;
   if (hexDistance(rover, ship) <= SAFE_RADIUS) return false;
-  if (!!c.entry.aquatic !== (vehicleOf(rover) === "boat")) return false;
+  if (!!c.entry.aquatic !== afloat(state, world, rover)) return false;
   // Territorial creatures only defend their patch.
   if (c.entry.temperament === "territorial") return hexDistance(rover, c.home) <= 3;
   return hexDistance(rover, c) <= c.entry.sense;
@@ -305,7 +310,7 @@ export function stirCreatures(state: GameState, world: World, minutes: number): 
       while (f.move >= 1) {
         f.move -= 1;
         let next: Vec2 | null = null;
-        if (rover && hunting(state, c, rover, ship)) {
+        if (rover && hunting(state, world, c, rover, ship)) {
           if (hexDistance(c, rover) <= Math.max(1, reach(state))) break;
           next = stepCreature(world, loc.bodyId, c, rover, 1, ship);
         } else if (fleeing(state, loc.bodyId, c, rover)) {
@@ -318,7 +323,7 @@ export function stirCreatures(state: GameState, world: World, minutes: number): 
         }
         if (next) setPos(state, loc.bodyId, c, next);
       }
-      if (!attacker && rover && hunting(state, c, rover, ship) && hexDistance(c, rover) <= Math.max(1, reach(state))) attacker = c;
+      if (!attacker && rover && hunting(state, world, c, rover, ship) && hexDistance(c, rover) <= Math.max(1, reach(state))) attacker = c;
     }
   }
   return attacker;
@@ -375,7 +380,8 @@ interface EncounterOdds {
  * `hp` is how worn down it is, `scared` whether it runs from the start, `hull` the plating the vehicle has now and
  * `speed` how fast it chases (vehicleChaseSpeed). captureOdds adds the drive out and back and the energy budget.
  */
-function encounterOdds(state: GameState, entry: CreatureEntry, hp: number, scared: boolean, hull: number, speed: number, vehicle: "rover" | "boat"): EncounterOdds {
+function encounterOdds(state: GameState, entry: CreatureEntry, hp: number, scared: boolean, hull: number, speed: number): EncounterOdds {
+  const vehicle = "rover";
   const notes: string[] = [];
   const gear = vehicleWeapons(state);
   const hunter = isHunter(entry);
@@ -455,13 +461,11 @@ function encounterOdds(state: GameState, entry: CreatureEntry, hp: number, scare
 
 /**
  * The odds of taking a creature of this kind with the gear aboard now, met fresh and unhurt, from alongside it with
- * the rover's (or for sea life, the boat's) plating whole. For deciding whether a specimen job is fair to post (AW-242).
+ * the rover's plating whole. For deciding whether a specimen job is fair to post (AW-242).
  */
 export function speciesCaptureChance(state: GameState, entry: CreatureEntry): number {
-  const boat = !!entry.aquatic;
-  const stats = effectiveStats(state);
-  const speed = 1 / Math.max(0.3, boat ? stats.boatDriveTime : stats.roverDriveTime);
-  const odds = encounterOdds(state, entry, entry.hp, entry.temperament === "skittish", vehicleHullMax(state), speed, boat ? "boat" : "rover");
+  const speed = 1 / Math.max(0.3, effectiveStats(state).roverDriveTime);
+  const odds = encounterOdds(state, entry, entry.hp, entry.temperament === "skittish", vehicleHullMax(state), speed);
   return Math.max(0, Math.min(0.97, odds.chance));
 }
 
@@ -476,12 +480,12 @@ export function captureOdds(state: GameState, world: World, key: SiteKey): Captu
   const budget = Math.max(0, v.energy - energyReserve(state, world, v));
 
   // Out to it and back: the rover ends where it started.
-  const path = hexDistance(v, c) <= 1 ? [] : findPath(surface, v, c, mobilityOf(state, world, v));
+  const path = hexDistance(v, c) <= 1 ? [] : findPath(surface, v, c, mobilityOf(state, world));
   const approachEnergy = path ? 2 * routeEnergy(state, path) : Infinity;
   const approachMinutes = path ? 2 * path.reduce((m, s) => m + s.minutes, 0) * 1.5 : 0;
 
   const scared = c.entry.temperament === "skittish" || !!state.fauna?.[loc.bodyId]?.[c.key]?.spooked;
-  const fight = encounterOdds(state, c.entry, c.hp, scared, hullOf(state, v), vehicleChaseSpeed(state, v), vehicleOf(v) === "boat" ? "boat" : "rover");
+  const fight = encounterOdds(state, c.entry, c.hp, scared, hullOf(state, v), vehicleChaseSpeed(state, v));
   let chance = fight.chance;
   const energy = approachEnergy + fight.energy;
   const minutes = approachMinutes + fight.minutes;
@@ -489,7 +493,7 @@ export function captureOdds(state: GameState, world: World, key: SiteKey): Captu
 
   if (!path) {
     chance = 0;
-    notes.push(`No route for the ${vehicleOf(v) === "boat" ? "boat" : "rover"} to reach it.`);
+    notes.push("No route for the rover to reach it.");
   } else if (energy > budget) {
     // Not enough to spare: the crew can still try, but it's likelier to run out of margin first.
     chance *= budget <= 0 ? 0 : Math.pow(budget / energy, 1.5);
@@ -513,12 +517,12 @@ export function captureBlockers(state: GameState, world: World, key: SiteKey): s
   const loc = state.location;
   if (loc.kind !== "surface") return ["Not on a surface."];
   const rover = loc.rover;
-  if (!rover) return ["Deploy the rover (or launch the boat) first."];
+  if (!rover) return ["Deploy the rover first."];
   if (rover.disabled) return ["The rover is disabled. Recall it."];
   const c = creatureByKey(state, world, loc.bodyId, key);
   if (!c) return ["That creature is gone."];
   if (c.down) return ["It's already down: drive alongside and collect it."];
-  if (!!c.entry.aquatic !== (vehicleOf(rover) === "boat")) return [c.entry.aquatic ? "That lives in the water: take the boat out." : "That lives ashore: put the rover ashore."];
+  if (c.entry.aquatic && !isAmphibious(state)) return ["That lives in the water: the rover needs its amphibious conversion to reach it."];
   if (vehicleWeapons(state).length === 0) return ["The rover's gear is offline until the Intrepid's yard repairs it."];
   // A capture with nowhere to keep it would only leave it stunned (AW-269).
   const noRoom = specimenRoomBlocker(state, rover, c.entry.size);
@@ -549,14 +553,16 @@ export function settleFight(state: GameState, world: World, key: SiteKey, mode: 
   const f = (faunaOf(state, bodyId)[c.key] ??= { x: c.x, y: c.y });
   const hunter = isHunter(c.entry);
   const name = c.entry.name;
-  const noun = vehicleOf(v) === "boat" ? "boat" : "rover";
+  // Out on the water the science officer rides along to handle sea life (as the old boat's crew did).
+  const wet = afloat(state, world, v);
+  const noun = "rover";
   const won = withRng(state, (rng) => rng.chance(odds.chance));
   const minutes = Math.round(odds.minutes * withRng(state, (rng) => rng.range(0.8, 1.2)));
   advanceTime(state, minutes);
   const hurt = hunter && withRng(state, (rng) => rng.chance(odds.injuryRisk));
   if (hurt) {
     injureCrew(state, {
-      stations: noun === "boat" ? ["science", "engineering", "medical"] : ["engineering", "science"],
+      stations: wet ? ["science", "engineering", "medical"] : ["engineering", "science"],
       cause: `mauled by a ${name}`,
       weights: DANGER_SEVERITY[Math.max(1, c.entry.danger) as 1 | 2 | 3],
       lighten: hasPerk(state, "fauna-handler") ? 1 : 0,
@@ -653,7 +659,7 @@ function disable(state: GameState, c: CreatureEntry): void {
   state.ship.roverWrecked = true;
   injureCrew(state, {
     stations: ["engineering", "science"],
-    cause: `when a ${c.name} wrecked the ${vehicleOf(v) === "boat" ? "boat" : "rover"}`,
+    cause: `when a ${c.name} wrecked the rover`,
     weights: [30, 45, 25],
     lighten: hasPerk(state, "fauna-handler") ? 1 : 0,
   });
@@ -677,7 +683,7 @@ export function collectCreature(state: GameState, world: World, key: SiteKey): R
   if (!c) return fail("That creature is gone.");
   if (!c.down) return fail("It isn't down: capture it first.");
   if (hexDistance(v, c) > 1) return fail("Drive alongside it first.");
-  if (!!c.entry.aquatic !== (vehicleOf(v) === "boat")) return fail(c.entry.aquatic ? "Take the boat out to haul it in." : "Use the rover to load it.");
+  if (c.entry.aquatic && !isAmphibious(state)) return fail("The rover needs its amphibious conversion to haul it in.");
   const noRoom = specimenRoomBlocker(state, v, c.entry.size);
   if (noRoom) return fail(noRoom);
   takeAboard(state, loc.bodyId, c);

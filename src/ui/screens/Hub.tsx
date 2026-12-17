@@ -1075,7 +1075,7 @@ function Shipyard({ session }: { session: GameSession }) {
         </dl>
       </Section>
 
-      {/* The rover and the boat go with the captain from ship to ship (AW-103), so they get their own panels (AW-231). */}
+      {/* The rover goes with the captain from ship to ship (AW-103), so it gets its own panel (AW-231). */}
       <Section id="yard-stats-rover" title="Rover" level={2} summary={`${tonnes(stats.roverCargoT)} cargo · ${stats.roverEnergy} energy`}>
         <dl class="kv">
           <dt>Cargo</dt>
@@ -1089,6 +1089,10 @@ function Shipyard({ session }: { session: GameSession }) {
           </dd>
           <dt>Climbs</dt>
           <dd class={stats.roverCanClimb ? "good" : "muted"}>{stats.roverCanClimb ? "Mountains" : "Flat and rough only"}</dd>
+          <dt>Water</dt>
+          <dd class={stats.amphibious ? "good" : "muted"}>
+            {stats.amphibious ? (stats.sealedHull ? "Amphibious, every sea (water, ammonia, methane, nitrogen, acid)" : "Amphibious: water and ammonia seas") : "Stays ashore"}
+          </dd>
           <dt>Drive speed</dt>
           <dd>{stats.roverDriveTime < 1 ? <span class="good">{Math.round((1 / stats.roverDriveTime - 1) * 100)}% faster</span> : "Standard"}</dd>
           <dt>Charging</dt>
@@ -1107,21 +1111,6 @@ function Shipyard({ session }: { session: GameSession }) {
             )}
           </dd>
         </dl>
-      </Section>
-
-      <Section id="yard-stats-boat" title="Boat" level={2} summary={stats.boatEnergy > 0 ? `${tonnes(stats.boatCargoT)} hold · ${stats.boatEnergy} energy` : "None aboard"}>
-        {stats.boatEnergy > 0 ? (
-          <dl class="kv">
-            <dt>Hold</dt>
-            <dd>{tonnes(stats.boatCargoT)}</dd>
-            <dt>Energy</dt>
-            <dd>{stats.boatEnergy}</dd>
-            <dt>Sails on</dt>
-            <dd>{["water", stats.boatCryo && "liquid methane", stats.boatCryoDeep && "liquid nitrogen", stats.boatAcidProof && "acid"].filter(Boolean).join(", ")}</dd>
-          </dl>
-        ) : (
-          <p class="muted small">No boat aboard. The Midshipmen sell one under Boat below. It works the seas a rover can't reach, and goes with you from ship to ship.</p>
-        )}
       </Section>
 
       <section class="hub-upgrades yard-full">

@@ -1,12 +1,12 @@
 /**
- * Boat study (AW-373): the same careers played with and without a survey boat. Skipped in the normal run.
+ * Boat study (AW-373, AW-376): the same careers played with and without an amphibious rover (the survey boat until
+ * AW-376; the upgrade id is still "boat"). Skipped in the normal run.
  * Run with: BOATS=1 npx vitest run tests/boat.report.test.ts
  * Options: SEEDS=<count, up to 20>, SALTS=<reshuffles per seed, default 1>, TRIPS (default 40).
  *
- * A bot that owns a boat works the seabed after the land in each region it lands in: it hops the ship to a shore if it
- * isn't on one (keeping half its fuel), sweeps the water, then has the crew work the best seabed seams (bot.ts
- * `workSea`). Net worth gained per game year is compared against the boatless baseline, with a reshuffled baseline
- * as the noise floor (see clans.report.test.ts).
+ * An amphibious bot ranks water worlds higher and counts seabed seams among the deposits it drives to (bot.ts).
+ * Net worth gained per game year is compared against the land-only baseline, with a reshuffled baseline as the noise
+ * floor (see clans.report.test.ts).
  */
 import { describe, it } from "vitest";
 import { runBot, DEFAULT_UPGRADES, type BotOptions } from "../src/sim/bot";
@@ -22,15 +22,15 @@ const avg = (xs: number[]) => Math.round(xs.reduce((a, b) => a + b, 0) / Math.ma
 const pctOf = (x: number, base: number) => `${x >= base ? "+" : ""}${Math.round(((x - base) / Math.max(1, Math.abs(base))) * 100)}%`;
 
 const VARIANTS: { label: string; upgrades: readonly string[]; saltBase: number }[] = [
-  { label: "no boat", upgrades: DEFAULT_UPGRADES, saltBase: 0 },
-  { label: "no boat (reshuffled)", upgrades: DEFAULT_UPGRADES, saltBase: 1000 },
-  { label: "boat first", upgrades: ["boat", ...DEFAULT_UPGRADES], saltBase: 0 },
-  { label: "boat first + cells, motors", upgrades: ["boat", "boatCells", "boatMotors", ...DEFAULT_UPGRADES], saltBase: 0 },
-  { label: "boat after the basics", upgrades: [...DEFAULT_UPGRADES, "boat", "boatCells"], saltBase: 0 },
+  { label: "land only", upgrades: DEFAULT_UPGRADES, saltBase: 0 },
+  { label: "land only (reshuffled)", upgrades: DEFAULT_UPGRADES, saltBase: 1000 },
+  { label: "amphibious first", upgrades: ["boat", ...DEFAULT_UPGRADES], saltBase: 0 },
+  { label: "amphibious first + motors", upgrades: ["boat", "roverMotors", ...DEFAULT_UPGRADES], saltBase: 0 },
+  { label: "amphibious after the basics", upgrades: [...DEFAULT_UPGRADES, "boat"], saltBase: 0 },
 ];
 
 describe.skipIf(!env.BOATS)("boat report", () => {
-  it("compares careers with and without a boat", () => {
+  it("compares careers with and without an amphibious rover", () => {
     const profiles: Record<string, BotOptions> = {
       competent: { survey: true, crewShare: 0.05 },
       novice: { novice: true },
@@ -43,15 +43,15 @@ describe.skipIf(!env.BOATS)("boat report", () => {
         const start = newGame({ seed: 1 });
         const perYear = runs.map((r) => (r.state.credits - r.state.loan.balance - (start.credits - start.loan.balance)) / Math.max(0.1, (r.state.time - start.time) / YEAR));
         const mean = avg(perYear);
-        if (label === "no boat") base = mean;
-        const launches = runs.map((r) => r.state.journal.filter((j) => j.text.startsWith("Launched the boat")).length);
+        if (label === "land only") base = mean;
+        const dredges = runs.map((r) => r.state.journal.filter((j) => j.text.startsWith("Dredged")).length);
         rows.push({
           variant: label,
           "net worth / yr": mean,
-          "vs no boat": label === "no boat" ? "" : pctOf(mean, base),
+          "vs land only": label === "land only" ? "" : pctOf(mean, base),
           "tonnes / career": avg(runs.map((r) => r.state.stats.tonnesMined)),
-          "boat launches": avg(launches),
-          "owned a boat": `${runs.filter((r) => r.state.ship.upgrades.includes("boat")).length}/${runs.length}`,
+          "dredge jobs": avg(dredges),
+          "amphibious": `${runs.filter((r) => r.state.ship.upgrades.includes("boat")).length}/${runs.length}`,
           "below start": runs.filter((r) => r.state.credits - r.state.loan.balance < start.credits - start.loan.balance).length,
           errors: runs.reduce((n, r) => n + r.errors.length, 0),
         });

@@ -205,7 +205,7 @@ export function Environment({ body, ratings, state }: { body: Body; ratings: Rat
         : body.tempC < ratings.minTempC
           ? `Your hull is rated down to ${ratings.minTempC} °C.`
           : null,
-    surface: body.surface === "liquid" ? "No solid ground: needs a boat." : body.surface === "none" ? "No surface to land on." : null,
+    surface: body.surface === "liquid" ? "No solid ground to set down on." : body.surface === "none" ? "No surface to land on." : null,
     chemistry: body.chemistry === "corrosive" && !ratings.corrosionProof ? "Needs a corrosion-proof hull." : null,
     radiation: body.radiation > ratings.maxRadiation ? `Your shielding is rated to ${RADIATION_LABEL[ratings.maxRadiation]}.` : null,
   };

@@ -6,7 +6,7 @@ import {
   effectiveStats,
   exoticSea,
   landingAccess,
-  launchBoatBlockers,
+  seaBlocker,
   newGame,
   World,
   WORLD_GEN_LATEST,
@@ -86,7 +86,7 @@ describe("exotic seas", () => {
     expect(thick).toBeGreaterThan(5);
   });
 
-  it("nitrogen worlds need the cryogenic hull to land and cryo floats Mk II to sail", () => {
+  it("nitrogen worlds need the cryogenic hull to land and the sealed hull to cross", () => {
     for (const seed of SEEDS) {
       const world = new World(seed);
       const b = bodies(world).find((x) => x.sea === "nitrogen");
@@ -96,10 +96,10 @@ describe("exotic seas", () => {
       expect(landingAccess(b, effectiveStats(s).ratings).reasons.join(" ")).toMatch(/°C/);
       s.ship.upgrades.push("cryoHull");
       expect(landingAccess(b, effectiveStats(s).ratings).ok).toBe(true);
-      s.ship.upgrades.push("boat", "cryoFloats");
-      expect(effectiveStats(s).boatCryoDeep).toBe(false);
-      s.ship.upgrades.push("cryoFloats2");
-      expect(effectiveStats(s).boatCryoDeep).toBe(true);
+      s.ship.upgrades.push("boat");
+      expect(effectiveStats(s).sealedHull).toBe(false);
+      s.ship.upgrades.push("cryoFloats");
+      expect(effectiveStats(s).sealedHull).toBe(true);
       return;
     }
     throw new Error("no nitrogen world");
@@ -116,26 +116,23 @@ describe("exotic seas", () => {
     expect(living).toBeGreaterThan(0);
   });
 
-  it("the boat needs cryo floats for methane and a lined hull for acid", () => {
+  it("the amphibious rover needs the sealed hull for methane, nitrogen and acid seas, not for ammonia (AW-376)", () => {
+    const seen = new Set<string>();
     for (const seed of SEEDS) {
       const world = new World(seed);
-      for (const b of bodies(world).filter((x) => x.sea === "methane" || x.sea === "acid")) {
-        const surface = world.surface(b.id);
-        // A landing region with a shore the ship can stand on.
-        for (let r = 0; r < Math.min(b.regions, 40); r++) {
-          const s = newGame({ seed });
-          s.ship.upgrades.push("boat");
-          s.location = { kind: "surface", systemId: b.id.split(".")[0]!, bodyId: b.id, region: r, rover: null, globalCoords: true, ship: surface.landing(r) };
-          const blockers = launchBoatBlockers(s, world);
-          if (blockers.some((x) => /water's edge/.test(x))) continue;
-          expect(blockers.join(" ")).toMatch(b.sea === "methane" ? /cryo floats/ : /acid-lined/);
-          s.ship.upgrades.push(b.sea === "methane" ? "cryoFloats" : "acidLining");
-          expect(effectiveStats(s)[b.sea === "methane" ? "boatCryo" : "boatAcidProof"]).toBe(true);
-          expect(launchBoatBlockers(s, world)).toEqual([]);
-          return;
-        }
+      for (const b of bodies(world).filter((x) => x.sea)) {
+        if (seen.has(b.sea!)) continue;
+        seen.add(b.sea!);
+        const s = newGame({ seed });
+        s.location = { kind: "surface", systemId: b.id.split(".")[0]!, bodyId: b.id, region: 0, rover: null, globalCoords: true, ship: world.surface(b.id).landing(0) };
+        expect(seaBlocker(s, world, b.id)).toMatch(/amphibious/);
+        s.ship.upgrades.push("boat");
+        if (b.sea === "ammonia") expect(seaBlocker(s, world, b.id)).toBeNull();
+        else expect(seaBlocker(s, world, b.id)).toMatch(/sealed hull/);
+        s.ship.upgrades.push("cryoFloats");
+        expect(seaBlocker(s, world, b.id)).toBeNull();
       }
     }
-    throw new Error("no exotic shore found");
+    expect(seen.size).toBeGreaterThanOrEqual(3);
   });
 });

@@ -1,18 +1,20 @@
 /**
- * Safe range (AW-237): an option, on unless the captain turns it off, that won't let the rover or the
- * boat drive somewhere it can't get home from, and keeps drilling, prospecting and sampling from
- * spending the energy the trip home needs. "Home" is where the vehicle returns to (vehicleHome): the
- * ship, the water beside it for the boat, or the moored boat for a rover put ashore.
+ * Safe range (AW-237): an option, on unless the captain turns it off, that won't let the rover drive
+ * somewhere it can't get home to the ship from, and keeps drilling, prospecting and sampling from
+ * spending the energy the trip home needs.
  */
 import { canEnter, findPath, type Mobility } from "./pathfinding";
 import { neighbors } from "./hex";
-import { routeEnergy, spareCellEnergy, vehicleMobility } from "./actions";
-import { vehicleHome } from "./boat";
+import { routeEnergy, shipTile, spareCellEnergy, vehicleMobility } from "./actions";
 import { fail, ok, type Result } from "./result";
-import { vehicleOf } from "./vehicles";
 import type { GameState, RoverState } from "./state";
 import type { Vec2 } from "./units";
 import type { World } from "./world";
+
+/** Where the rover goes home to: the ship. */
+export function vehicleHome(state: GameState, world: World): Vec2 {
+  return state.location.kind === "surface" ? shipTile(state, world) : { x: 0, y: 0 };
+}
 
 export function safeRangeOn(state: GameState): boolean {
   return state.safeRange !== false;
@@ -30,7 +32,7 @@ function surfaceOf(state: GameState, world: World) {
 
 /**
  * Energy to get from `from` home, or null if there's no route. If home can't be entered (a moored
- * boat out on the water), the cheapest hex beside it will do, as the surface screen plans it.
+ * the ship's own hex, for instance), the cheapest hex beside it will do, as the surface screen plans it.
  */
 export function energyHomeFrom(state: GameState, world: World, from: Vec2, mobility: Mobility = vehicleMobility(state, world)): number | null {
   const surface = surfaceOf(state, world);
@@ -66,9 +68,9 @@ export function strandingBlocker(state: GameState, world: World, x: number, y: n
   const surface = surfaceOf(state, world);
   if (loc.kind !== "surface" || !loc.rover || !surface) return null;
   const v = loc.rover;
-  const noun = vehicleOf(v) === "boat" ? "boat" : "rover";
+  const noun = "rover";
   const home = vehicleHome(state, world);
-  const where = vehicleOf(v) !== "boat" && loc.parkedBoat ? "the boat" : "the ship";
+  const where = "the ship";
   const path = findPath(surface, v, { x, y }, vehicleMobility(state, world));
   if (!path) return null; // no route at all: the drive itself says so
   const go = routeEnergy(state, path);
@@ -99,8 +101,7 @@ export function jobBlocker(state: GameState, world: World, energy: number, job: 
   const reserve = homeReserve(state, world);
   const have = energyInHand(state, loc.rover);
   if (have - energy >= reserve - 1e-6) return null;
-  const where = vehicleOf(loc.rover) !== "boat" && loc.parkedBoat ? "the boat" : "the ship";
-  return `Safe range: ${job} would leave too little to get back to ${where} (the trip takes ${reserve.toFixed(1)}).`;
+  return `Safe range: ${job} would leave too little to get back to the ship (the trip takes ${reserve.toFixed(1)}).`;
 }
 
 /** Guard a job: fail with the reason, or carry on. */

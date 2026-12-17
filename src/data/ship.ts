@@ -37,11 +37,10 @@ export interface ShipStats {
   deepScanLy: number;
   /** Field xenolab (AW-201): rare plant life shows in the orbital region chart. */
   rareLifeSense: boolean;
-  /** Boat kits for exotic seas (AW-189): cryo floats for liquid methane, an acid-lined hull for acid. */
-  boatCryo: boolean;
-  boatAcidProof: boolean;
-  /** Cryo floats Mk II: liquid nitrogen (AW-190). */
-  boatCryoDeep: boolean;
+  /** Amphibious conversion (AW-376): the rover crosses open water and works the seabed. */
+  amphibious: boolean;
+  /** Sealed hull (AW-376): the amphibious rover also crosses exotic seas (methane, nitrogen, acid). */
+  sealedHull: boolean;
   drillMaxDepthM: number;
   /** Tonnes per hour from a grade-1.0 deposit. */
   drillRateTph: number;
@@ -52,8 +51,6 @@ export interface ShipStats {
   roverChargeMult: number;
   /** Multiplies the time each hex takes the rover (below 1 is faster). */
   roverDriveTime: number;
-  /** Multiplies the time each water hex takes the boat (below 1 is faster). */
-  boatDriveTime: number;
   /** Combat (M3): hull points, laser and kinetic battery damage per hit, shields absorbed per turn. */
   combatHull: number;
   laserDmg: number;
@@ -67,12 +64,9 @@ export interface ShipStats {
   specimenSlotBonus: number;
   /** Portable refinery (AW-18): tonnes of ore processed per crew hour; 0 means none aboard. */
   refineryRateTph: number;
-  /** Boat (AW-17): cargo and cell capacity; boatEnergy 0 means no boat aboard. */
-  boatCargoT: number;
-  boatEnergy: number;
-  /** Gear the rover and boat carry against creatures (AW-217): VEHICLE_WEAPONS ids. */
+  /** Gear the rover carries against creatures (AW-217): VEHICLE_WEAPONS ids. */
   vehicleWeapons: string[];
-  /** The rover's (and boat's) plating, and the share of a creature's bite that gets through it. */
+  /** The rover's plating, and the share of a creature's bite that gets through it. */
   roverHull: number;
   roverArmour: number;
   /** Ship classes (AW-103): speed in a fight (1 = the starter freighter; raiders run 0.95-1.15). */
@@ -104,9 +98,8 @@ export const BASE_STATS: ShipStats = {
   sensorTier: 1,
   deepScanLy: 0,
   rareLifeSense: false,
-  boatCryo: false,
-  boatAcidProof: false,
-  boatCryoDeep: false,
+  amphibious: false,
+  sealedHull: false,
   drillMaxDepthM: 250,
   drillRateTph: 1.2,
   roverCargoT: 20,
@@ -114,7 +107,6 @@ export const BASE_STATS: ShipStats = {
   roverCanClimb: false,
   roverChargeMult: 1,
   roverDriveTime: 1,
-  boatDriveTime: 1,
   combatHull: 100,
   laserDmg: 6,
   kineticDmg: 0,
@@ -126,8 +118,6 @@ export const BASE_STATS: ShipStats = {
   vehicleWeapons: ["stun-prod"],
   roverHull: 40,
   roverArmour: 1,
-  boatCargoT: 0,
-  boatEnergy: 0,
   combatSpeed: 1,
   spotBonus: 0,
   raidChanceMult: 1,
@@ -324,79 +314,77 @@ export const UPGRADES: readonly Upgrade[] = [
       s.drillRateTph *= 2;
     },
   },
+  // --- amphibious rover (AW-376): the survey boat was merged into the rover ------------------------
+  // The ids are the old boat gear's, so saves keep what they bought: "boat" is the conversion, "cryoFloats" the sealed hull.
   {
     id: "boat",
-    category: "boat",
-    name: "Survey boat",
+    category: "rover",
+    name: "Amphibious conversion",
     vendor: "midshipmen",
-    price: 22_000,
+    price: 12_000,
     description:
-      "A flat-bottomed boat that launches from a ship standing at the water's edge. Sails open water, dredges seabed deposits, samples sea life, and carries the rover to far shores. 30 t cargo.",
+      "Sealed cells, a buoyant hull skirt and water jets: the rover pulls its wheels up and crosses open water, dredges seabed deposits and meets sea life. No boat to launch, no coast to find.",
     apply: (s) => {
-      s.boatCargoT = 30;
-      s.boatEnergy = 140;
+      s.amphibious = true;
     },
   },
   {
     id: "cryoFloats",
-    category: "boat",
+    category: "rover",
     requires: "boat",
-    name: "Cryo floats",
+    name: "Sealed hull",
     vendor: "midshipmen",
-    price: 18_000,
-    description: "Wide foam floats and a heated drive: the survey boat sails seas of liquid methane, thin and at −180 °C.",
+    price: 10_000,
+    description:
+      "Aerogel floats, a glass-and-ceramic skin and jets kept warm by the cells: the amphibious rover also crosses seas of liquid methane, liquid nitrogen and sulfuric acid.",
     apply: (s) => {
-      s.boatCryo = true;
+      s.sealedHull = true;
     },
   },
+  // Retired with the boat (AW-376). Careers that bought them are refunded when the save loads (save.ts).
   {
     id: "cryoFloats2",
-    category: "boat",
+    category: "rover",
     requires: "cryoFloats",
     name: "Cryo floats Mk II",
     vendor: "midshipmen",
     price: 26_000,
-    description: "Aerogel floats and a drive kept warm by the reactor: the survey boat sails liquid nitrogen at −200 °C.",
-    apply: (s) => {
-      s.boatCryo = true;
-      s.boatCryoDeep = true;
-    },
+    description: "Folded into the sealed hull.",
+    retired: "The sealed hull does this now.",
+    apply: () => {},
   },
   {
     id: "boatCells",
-    category: "boat",
+    category: "rover",
     requires: "boat",
     name: "Boat power cells",
     vendor: "midshipmen",
     price: 8_000,
-    description: "+100 boat energy: longer voyages before the boat has to come home to charge.",
-    apply: (s) => {
-      s.boatEnergy += 100;
-    },
+    description: "Retired with the boat: the rover's cells serve it on the water.",
+    retired: "There's no boat any more: the rover's cells serve it on the water.",
+    apply: () => {},
   },
   {
     id: "boatMotors",
-    category: "boat",
+    category: "rover",
     requires: "boat",
     name: "Uprated boat motors",
     vendor: "diggers",
     price: 12_000,
-    description: "The survey boat sails 25% faster (same energy per hex), and runs down fleeing sea life faster.",
-    apply: (s) => {
-      s.boatDriveTime *= 0.75;
-    },
+    description: "Retired with the boat: the rover's motors drive its water jets.",
+    retired: "There's no boat any more: the rover's motors drive its water jets.",
+    apply: () => {},
   },
   {
     id: "acidLining",
-    category: "boat",
+    category: "rover",
     requires: "boat",
     name: "Acid-lined boat hull",
     vendor: "diggers",
     price: 20_000,
-    description: "A glass-and-ceramic skin for the survey boat: it sails seas of hot sulfuric acid and dredges the metals dissolved in them.",
-    apply: (s) => {
-      s.boatAcidProof = true;
-    },
+    description: "Folded into the sealed hull.",
+    retired: "The sealed hull does this now.",
+    apply: () => {},
   },
   {
     id: "refinery",
@@ -538,7 +526,7 @@ export const UPGRADES: readonly Upgrade[] = [
     name: "Reactor fast charger",
     vendor: "midshipmen",
     price: 9_000,
-    description: "A heavy feed from the ship's reactor: the rover and the boat charge twice as fast at the ship.",
+    description: "A heavy feed from the ship's reactor: the rover charges twice as fast at the ship.",
     apply: (s) => {
       s.roverChargeMult *= 2;
     },
@@ -565,14 +553,14 @@ export const UPGRADES: readonly Upgrade[] = [
       s.roverEnergy += 80;
     },
   },
-  // --- creature gear (AW-217): mounts on the rover and the boat alike (the descriptions say so) -------
+  // --- creature gear (AW-217): mounts on the rover --------------------------------------------------
   {
     id: "netLauncher",
     category: "rover",
     name: "Net launcher",
     vendor: "lyceum",
     price: 7_000,
-    description: "Throws a weighted capture net two hexes: the gentle way to take a creature alive. Works on hunters only once they're worn down. Fits the rover and the boat.",
+    description: "Throws a weighted capture net two hexes: the gentle way to take a creature alive. Works on hunters only once they're worn down.",
     apply: (s) => {
       s.vehicleWeapons = [...s.vehicleWeapons, "net-launcher"];
     },
@@ -584,7 +572,7 @@ export const UPGRADES: readonly Upgrade[] = [
     name: "Tangle cannon",
     vendor: "lyceum",
     price: 16_000,
-    description: "A gas-fired net that spreads wide and reaches three hexes. Far likelier to hold, even on the big ones. Fits the rover and the boat.",
+    description: "A gas-fired net that spreads wide and reaches three hexes. Far likelier to hold, even on the big ones.",
     apply: (s) => {
       s.vehicleWeapons = [...s.vehicleWeapons, "tangle-cannon"];
     },
@@ -595,7 +583,7 @@ export const UPGRADES: readonly Upgrade[] = [
     name: "Stun gun",
     vendor: "midshipmen",
     price: 9_000,
-    description: "A turret-mounted shock projector: reaches three hexes and hits much harder than the stock prod. Draws on the cells of the rover or boat it's fitted to.",
+    description: "A turret-mounted shock projector: reaches three hexes and hits much harder than the stock prod. Draws rover energy.",
     apply: (s) => {
       s.vehicleWeapons = [...s.vehicleWeapons, "stun-gun"];
     },
@@ -603,10 +591,10 @@ export const UPGRADES: readonly Upgrade[] = [
   {
     id: "roverLaser",
     category: "rover",
-    name: "Turret laser",
+    name: "Rover laser",
     vendor: "midshipmen",
     price: 20_000,
-    description: "A low-power cutting laser on a turret, tuned to stun rather than burn. Four hexes and the hardest hitter, but a heavy draw on the cells. Fits the rover and the boat.",
+    description: "A low-power cutting laser on a turret, tuned to stun rather than burn. Four hexes and the hardest hitter, but a heavy draw on the cells.",
     apply: (s) => {
       s.vehicleWeapons = [...s.vehicleWeapons, "rover-laser"];
     },
@@ -614,10 +602,10 @@ export const UPGRADES: readonly Upgrade[] = [
   {
     id: "roverArmour",
     category: "rover",
-    name: "Vehicle armor",
+    name: "Rover armor",
     vendor: "diggers",
     price: 10_000,
-    description: "Bolted plate over the cabs and cells of the rover and the boat: they take far more punishment, and a quarter less from each bite.",
+    description: "Bolted plate over the cab and cells: the rover takes far more punishment, and a quarter less from each bite.",
     apply: (s) => {
       s.roverHull += 30;
       s.roverArmour *= 0.75;

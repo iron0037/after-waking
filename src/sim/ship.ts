@@ -24,8 +24,6 @@ export interface ShipState {
   damage?: ShipDamage;
   /** A creature wrecked the rover (AW-216): its gear is offline until the yard repairs it. */
   roverWrecked?: boolean;
-  /** Boat cell charge while stowed (AW-17). */
-  boatEnergy?: number;
   /** Live specimens in the containment racks, keyed "bodyId|species". */
   specimens?: Record<string, number>;
   /** Atmospheric probes in the bay. */
@@ -56,11 +54,10 @@ export function hasFitted(ship: ShipState, id: string): boolean {
   return ship.upgrades.includes(id) || hullOf(ship).builtIn.includes(id);
 }
 
-/** Gear that belongs to the rover or the boat, which go with the captain from ship to ship (AW-103). */
 /** Drill gear rides on the rover with its rig (AW-268), so it goes from ship to ship with the rover. */
 const DRILL_GEAR = new Set(["deepDrill", "coreDrill", "latticeSleeves"]);
 
-/** Gear that belongs to the rover or the boat, not the ship: it moves with the crew when they change ships. */
+/** Gear that belongs to the rover, not the ship: it moves with the crew when they change ships. */
 export function isVehicleGear(id: string): boolean {
   const c = UPGRADES_BY_ID.get(id)?.category;
   return c === "rover" || c === "boat" || DRILL_GEAR.has(id);

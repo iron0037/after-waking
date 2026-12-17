@@ -20,7 +20,6 @@ export * from "../data/outposts";
 export * from "../data/hulls";
 export * from "./burnpath";
 export * from "./vehicles";
-export * from "./boat";
 export * from "./refinery";
 export * from "./manifest";
 export * from "./research";

@@ -9,6 +9,55 @@ import { specimensCollected } from "./ending";
 import { SAVE_VERSION, type GameState } from "./state";
 import { migrateLanguage } from "./aliens";
 import { SPECIES } from "../data/aliens";
+import { addCargo, type ShipState } from "./ship";
+import { log } from "./state";
+import type { RoverState } from "./state";
+import type { CommodityId } from "../data/commodities";
+
+/** What the boat gear cost before the merge (AW-376), for the refund. */
+const OLD_BOAT_PRICES: Record<string, number> = { boat: 22_000, cryoFloats: 18_000, cryoFloats2: 26_000, acidLining: 20_000, boatCells: 8_000, boatMotors: 12_000 };
+/** What the merged gear costs now: the amphibious conversion ("boat") and the sealed hull ("cryoFloats"). */
+const NEW_PRICES: Record<string, number> = { boat: 12_000, cryoFloats: 10_000 };
+
+/**
+ * The survey boat became the amphibious rover (AW-376). A ship's boat gear turns into the conversion (the boat) and
+ * the sealed hull (any exotic-sea kit), and the rest is refunded: what was paid, less what the merged gear costs now.
+ * Returns the refund.
+ */
+function mergeBoatGear(ship: ShipState): number {
+  const had = ship.upgrades.filter((id) => id in OLD_BOAT_PRICES);
+  if (had.length === 0) return 0;
+  const paid = had.reduce((sum, id) => sum + (OLD_BOAT_PRICES[id] ?? 0), 0);
+  const keep: string[] = [];
+  if (had.includes("boat")) keep.push("boat");
+  if (keep.length && had.some((id) => id === "cryoFloats" || id === "cryoFloats2" || id === "acidLining")) keep.push("cryoFloats");
+  ship.upgrades = [...ship.upgrades.filter((id) => !(id in OLD_BOAT_PRICES)), ...keep];
+  const worth = keep.reduce((sum, id) => sum + (NEW_PRICES[id] ?? 0), 0);
+  return Math.max(0, paid - worth);
+}
+
+/** Old saves may have the boat out on the water (AW-17): everything aboard comes into the ship, and the vehicles are stowed. */
+function stowBoatVehicles(data: GameState): void {
+  const loc = data.location as { kind: string; rover?: (RoverState & { vehicle?: string }) | null; parkedBoat?: RoverState; roverAboard?: RoverState };
+  delete (data.ship as { boatEnergy?: number }).boatEnergy;
+  if (loc.kind !== "surface") return;
+  const boatOut = loc.rover?.vehicle === "boat" || loc.parkedBoat || loc.roverAboard;
+  if (!boatOut) {
+    if (loc.rover) delete loc.rover.vehicle;
+    return;
+  }
+  for (const v of [loc.rover, loc.parkedBoat, loc.roverAboard]) {
+    if (!v) continue;
+    for (const [id, t] of Object.entries(v.cargo) as [CommodityId, number][]) addCargo(data.ship.cargo, id, t, Infinity);
+    for (const [key, n] of Object.entries(v.specimens ?? {})) {
+      data.ship.specimens ??= {};
+      data.ship.specimens[key] = (data.ship.specimens[key] ?? 0) + n;
+    }
+  }
+  loc.rover = null;
+  delete loc.parkedBoat;
+  delete loc.roverAboard;
+}
 
 export function serialize(state: GameState): string {
   return JSON.stringify(state);
@@ -41,6 +90,16 @@ export function deserialize(json: string): GameState {
       c.title = c.title.replace(/\d+ t of/, "6 t of");
       c.reward = Math.max(c.reward, gasDeliveryReward("methane", 6));
     }
+  }
+  // The survey boat became the amphibious rover (AW-376).
+  stowBoatVehicles(data);
+  if (!data.amphibiousMerge) {
+    const refund = [data.ship, ...(data.berthed ?? [])].reduce((sum, ship) => sum + mergeBoatGear(ship), 0);
+    if (refund > 0) {
+      data.credits += refund;
+      log(data, "trade", `The Midshipmen took back the survey boat gear and fitted the rover for water instead (amphibious conversion, sealed hull where you had sea kits). Refunded ${refund.toLocaleString("en-US")} cr.`);
+    }
+    data.amphibiousMerge = true;
   }
   // Saves from before world generations existed were built by generation 1 (AW-145).
   data.worldGen ??= 1;

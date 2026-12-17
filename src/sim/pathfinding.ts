@@ -11,17 +11,22 @@ import type { Vec2 } from "./units";
 export interface Mobility {
   canClimb: boolean;
   roughAsPlain?: boolean;
-  /** The boat: open water only (AW-17). */
+  /** The amphibious rover (AW-376): open water as well as land. */
+  swim?: boolean;
+  /** Open water only: sea creatures (AW-17). */
   water?: boolean;
-  /**
-   * The boat may also pass over the ship's own hex, from the water on one side of it to the water
-   * on another (AW-245): a ship standing between two lakes can reach both.
-   */
-  ship?: Vec2;
 }
 
-/** A boat's step across open water. */
-export const BOAT_STEP = { minutes: 10, energy: 0.8 } as const;
+/**
+ * A step across open water (AW-376). Fair-weather amphibians are about as slow afloat as cross-country: a little
+ * slower than plains, faster than rough ground, and pushing a hull through water costs a little more energy.
+ */
+export const WATER_STEP = { minutes: 12, energy: 1.2 } as const;
+/**
+ * Crossing the shoreline, on top of the step (AW-376): surf and shoals, finding a firm ramp, lowering or raising the
+ * wheels. The coast is the slow part of a sea crossing, not the open water.
+ */
+export const SHORE_STEP = { minutes: 15, energy: 1 } as const;
 
 function mobilityOf(m: boolean | Mobility): Mobility {
   return typeof m === "boolean" ? { canClimb: m } : m;
@@ -54,17 +59,29 @@ export function canEnter(tiles: TileSource | RegionMap, x: number, y: number, mo
   const t = source(tiles).terrainAt(x, y);
   if (t === null) return false;
   const m = mobilityOf(mobility);
-  if (m.water) return t === Terrain.liquid || (!!m.ship && m.ship.x === x && m.ship.y === y);
+  if (m.water) return t === Terrain.liquid;
+  if (t === Terrain.liquid) return !!m.swim;
   const passable = TERRAIN_INFO[t].passable;
   return passable === "yes" || (passable === "climb" && m.canClimb);
 }
 
-export function stepCost(tiles: TileSource | RegionMap, x: number, y: number, mobility: boolean | Mobility = false): { minutes: number; energy: number } {
-  let t = (source(tiles).terrainAt(x, y) ?? 0) as Terrain;
-  if (mobilityOf(mobility).water) return { minutes: BOAT_STEP.minutes, energy: BOAT_STEP.energy };
-  if (t === Terrain.rough && mobilityOf(mobility).roughAsPlain) t = Terrain.plain;
-  const info = TERRAIN_INFO[t];
-  return { minutes: info.minutes, energy: info.energy };
+/** The cost of stepping onto (x, y), from `from` if given (crossing the shoreline costs extra: SHORE_STEP). */
+export function stepCost(
+  tiles: TileSource | RegionMap,
+  x: number,
+  y: number,
+  mobility: boolean | Mobility = false,
+  from?: Vec2,
+): { minutes: number; energy: number } {
+  const src = source(tiles);
+  let t = (src.terrainAt(x, y) ?? 0) as Terrain;
+  const m = mobilityOf(mobility);
+  if (m.water) return { minutes: WATER_STEP.minutes, energy: WATER_STEP.energy };
+  const wet = t === Terrain.liquid;
+  const shore = from !== undefined && (src.terrainAt(from.x, from.y) === Terrain.liquid) !== wet;
+  if (t === Terrain.rough && m.roughAsPlain) t = Terrain.plain;
+  const base = wet ? WATER_STEP : TERRAIN_INFO[t];
+  return shore ? { minutes: base.minutes + SHORE_STEP.minutes, energy: base.energy + SHORE_STEP.energy } : { minutes: base.minutes, energy: base.energy };
 }
 
 /** Path from `from` (exclusive) to `to` (inclusive), or null if unreachable. */
@@ -92,7 +109,7 @@ export function findPath(tiles: TileSource | RegionMap, from: Vec2, to: Vec2, mo
     for (const n of neighbors(x, y)) {
       if (!canEnter(src, n.x, n.y, canClimb)) continue;
       const next = keyOf(n.x, n.y);
-      const nc = c + stepCost(src, n.x, n.y, mobility).minutes;
+      const nc = c + stepCost(src, n.x, n.y, mobility, { x, y }).minutes;
       if (nc < (cost.get(next) ?? Infinity)) {
         cost.set(next, nc);
         prev.set(next, node);
@@ -106,7 +123,9 @@ export function findPath(tiles: TileSource | RegionMap, from: Vec2, to: Vec2, mo
   for (let node = goal; node !== start; node = prev.get(node) as number) {
     const x = node % w;
     const y = (node - x) / w;
-    steps.push({ x, y, ...stepCost(src, x, y, mobility) });
+    const p = prev.get(node) as number;
+    const px = p % w;
+    steps.push({ x, y, ...stepCost(src, x, y, mobility, { x: px, y: (p - px) / w }) });
   }
   return steps.reverse();
 }

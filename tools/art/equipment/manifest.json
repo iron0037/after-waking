@@ -55,11 +55,13 @@
     },
     {
       "id": "boat",
-      "subject": "small flat-bottomed survey boat with a cabin, a sensor mast and a small crane, side view"
+      "subject": "small rust orange rover floating in a round patch of blue water with white ripples, a thick inflatable orange float ring around its body, wheels folded up out of the water, a water jet spraying behind it",
+      "take": 3
     },
     {
       "id": "cryoFloats",
-      "subject": "pair of wide white foam pontoon floats joined by a metal frame with a small heated motor"
+      "subject": "kit of sealed hull panels: a curved glossy glass-and-ceramic panel with a pale yellow acid-proof coating, beside two frosted white aerogel float pods glowing faintly cold blue",
+      "take": 2
     },
     {
       "id": "cryoFloats2",

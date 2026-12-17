@@ -93,7 +93,7 @@ export function ShipsPanel({ session }: { session: GameSession }) {
       <p class="muted small">
         Each clan builds one hull, and sells it only to captains it counts as friends. Ships you're not flying stay berthed for free where
         you left them, with their own fittings, fuel and probes: at the Intrepid, or at the den that sold or keeps them (an outlaw finds them
-        all waiting at any den). The rover, the boat and their gear, the hold and the specimen racks go with you. A berthed ship sells back for
+        all waiting at any den). The rover and its gear, the hold and the specimen racks go with you. A berthed ship sells back for
         half of what its hull and fittings cost, where she's berthed.
       </p>
       <div class="hub-cards">
@@ -170,7 +170,7 @@ function ShipCard({ session, ship, index }: { session: GameSession; ship: ShipSt
           <button
             class="btn primary"
             disabled={blockers.length > 0}
-            title={blockers[0] ?? `Move the crew, the rover and the boat across (half a day).`}
+            title={blockers[0] ?? `Move the crew and the rover across (half a day).`}
             onClick={() => session.act((s) => commandShip(s, index))}
           >
             Take command

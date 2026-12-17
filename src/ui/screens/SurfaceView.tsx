@@ -24,8 +24,6 @@ import {
   activeRegion,
   autoExplore,
   autoExploreBlockers,
-  autoWorkVehicleBlocker,
-  boardBoat,
   canEnter,
   cargoTonnes,
   collectSample,
@@ -46,7 +44,6 @@ import {
   formatPressure,
   hexInfo,
   lastKnownPrice,
-  hasBoat,
   hexDistance,
   hexToPixel,
   HOP_MINUTES,
@@ -56,8 +53,9 @@ import {
   KEY_TO_DIR,
   KIND_LABEL,
   launch,
-  launchBoat,
-  launchBoatBlockers,
+  isAmphibious,
+  seaBlocker,
+  wetSiteBlocker,
   mapPixelSize,
   moveRoverTo,
   safeRangeOn,
@@ -70,7 +68,6 @@ import {
   PROSPECT_ENERGY,
   PROSPECT_MINUTES,
   prospect,
-  putRoverAshore,
   RECALL_FUEL,
   recallRover,
   rechargeRover,
@@ -127,7 +124,6 @@ import {
   contractSpecimens,
   step,
   stowRover,
-  fetchBoatBlocker,
   unloadingText,
   surfaceDeposit,
   surfaceFlora,
@@ -148,14 +144,9 @@ import {
   type SurfaceFlora,
   type Vec2,
   type World,
-  type Vehicle,
-  vehicleCargoT,
-  vehicleEnergyMax,
   vehicleHome,
   vehicleMinutesMult,
-  vehicleMismatch,
   vehicleMobility,
-  vehicleOf,
   workDeposit,
   specimenResearchUses,
 } from "../../sim";
@@ -173,7 +164,7 @@ import {
   cameraLayout,
   drawBase,
   drawBlockedTile,
-  drawBoat,
+  drawRoverAfloat,
   drawDeposits,
   drawEnergyBar,
   drawFlora,
@@ -188,7 +179,6 @@ import {
   drawSelectedHex,
   drawShip,
   drawShipBeacon,
-  drawShoreTargets,
   drawTooltip,
   drawCreatures,
   type CreatureMark,
@@ -325,9 +315,9 @@ function workBlockers(state: GameState, world: World, know: RegionKnowledge, dep
   const peak = out.length === 0 && state.location.kind === "surface" ? mountainBlocker(state, world, state.location.bodyId, dep) : null;
   if (peak) out.push(peak);
   if (out.length === 0 && stats.cargoCapacityT - cargoTonnes(state.ship.cargo) <= 0.5) out.push("The ship's hold is full.");
-  // Seabed seams need the boat, land seams the rover (and the other one stowed).
-  const vehicle = out.length === 0 ? autoWorkVehicleBlocker(state, world, dep) : null;
-  if (vehicle) out.push(vehicle);
+  // Seabed seams need the amphibious rover (AW-376).
+  const wet = out.length === 0 && state.location.kind === "surface" ? wetSiteBlocker(state, world, state.location.bodyId, dep, "deposit") : null;
+  if (wet) out.push(wet);
   return out;
 }
 
@@ -397,16 +387,15 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
   const active = activeRegion(state, world);
   const activeKnow = peekKnowledge(state, loc.bodyId, active);
   const stats = effectiveStats(state);
-  // The vehicle being driven: the rover, or (AW-17) the survey boat. `loc.parkedBoat` waits offshore while the
-  // rover is ashore; `loc.roverAboard` rides the boat's deck.
+  // The rover. Amphibious (AW-376), it can be out on the water: `afloat` draws and sounds it that way.
   const rover = loc.rover;
-  const vehicle: Vehicle | null = rover ? vehicleOf(rover) : null;
-  const isBoat = vehicle === "boat";
-  const noun = isBoat ? "boat" : "rover";
-  const parkedBoat = loc.parkedBoat ?? null;
-  const roverAboard = loc.roverAboard ?? null;
-  const energyMax = vehicle ? vehicleEnergyMax(state, vehicle) : stats.roverEnergy;
-  const cargoMax = vehicle ? vehicleCargoT(state, vehicle) : stats.roverCargoT;
+  const afloat = rover !== null && surface.terrainAt(rover.x, rover.y) === Terrain.liquid;
+  const noun = "rover";
+  const energyMax = stats.roverEnergy;
+  const cargoMax = stats.roverCargoT;
+  /** Why the rover can't work this site (a sea site without the amphibious conversion), or null. */
+  const mismatch = (site: Vec2, what: "deposit" | "plants"): string | null =>
+    rover ? wetSiteBlocker(state, world, loc.bodyId, site, what) : siteOnWater(world, loc.bodyId, site) && !isAmphibious(state) ? wetSiteBlocker(state, world, loc.bodyId, site, what) : "Deploy the rover first.";
   const busy = session.busy;
   const mover: Mover = { mobility: vehicleMobility(state, world), energyMult: routeEnergyMult(state), minutesMult: vehicleMinutesMult(state) };
   const canClimb = mover.mobility.canClimb;
@@ -488,12 +477,6 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
   const stopDragRef = useRef<(() => void) | null>(null);
   // "Move ship" targeting mode (only while the rover is stowed).
   const [moveMode, setMoveMode] = useState(false);
-  // "Put rover ashore" targeting mode (boat out with the rover aboard): pick a shore hex beside the boat.
-  const [ashoreMode, setAshoreModeRaw] = useState(false);
-  const setAshoreMode = (on: boolean): void => {
-    setAshoreModeRaw(on);
-    if (on) setMoveMode(false);
-  };
   // Offer a recharge after a drive ends beside the ship with low cells.
   const [rechargeHint, setRechargeHint] = useState(false);
   const keyRef = useRef<(ev: KeyboardEvent) => void>(() => {});
@@ -520,10 +503,6 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
 
   const ship = shipTile(state, world);
   const home = rover ?? ship;
-  // Boat out with the rover on deck: the land hexes beside the boat where it can be put ashore.
-  const ashoreOn = ashoreMode && isBoat && roverAboard !== null;
-  const shoreTargets: Vec2[] =
-    isBoat && roverAboard && rover ? neighbors(rover.x, rover.y).filter((n) => canEnter(surface, n.x, n.y, roverMobility(state))) : [];
   // The side panel lists everything found anywhere on this world (playtest 14), untapped first.
   const foundRegions = regionsWithFinds(state, loc.bodyId);
   const discovered = knownDeposits(state, surface, loc.bodyId, foundRegions);
@@ -583,9 +562,9 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
     else if (revealedFlora) setFloraKey(revealedFlora.f.key);
   }, [revealedDep?.d.key, revealedFlora?.f.key]);
 
-  // Where the vehicle heads to go home: the boat to the water beside the ship, a rover to its moored boat's shore.
+  // Where the rover heads to go home: the ship.
   const homeSpot = vehicleHome(state, world);
-  const homeName = !isBoat && parkedBoat ? "the boat" : "the ship";
+  const homeName = "the ship";
   const homeEnergy = rover ? energyHome(surface, rover, homeSpot, mover) : null;
   const stranded = rover !== null && (homeEnergy === null || homeEnergy > rover.energy);
 
@@ -674,7 +653,7 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
     }
     const steps = affordablePrefix(path, rover.energy);
     if (steps.length === 0) {
-      session.notify(`${isBoat ? "Boat" : "Rover"} energy is too low to move.`, "error");
+      session.notify("Rover energy is too low to move.", "error");
       return false;
     }
     const startedNearShip = hexDistance(rover, ship) <= 1;
@@ -686,7 +665,7 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
     setRechargeHint(false);
     session.setBusy(true);
     // The motor runs for the drive (AW-281).
-    const motor = audio.loop(isBoat ? "boat" : "rover");
+    const motor = audio.loop(afloat ? "boat" : "rover");
     await new Promise<void>((resolve) => setTimeout(resolve, steps.length * STEP_MS + 40));
     motor.stop();
     if (!aliveRef.current) return false;
@@ -704,7 +683,7 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
     if (cut) {
       // A creature fight can end a drive early (AW-216); otherwise it's the cells.
       const stop = result.value.stopped;
-      const why = stop && !stop.toLowerCase().includes("energy too low") ? stop : `${isBoat ? "Boat" : "Rover"} energy ran out before it reached the target.`;
+      const why = stop && !stop.toLowerCase().includes("energy too low") ? stop : "Rover energy ran out before it reached the target.";
       session.notify(why, "error");
       return false;
     }
@@ -731,7 +710,7 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
     if (approach && atSite(target)) return true;
     const path = planPath(surface, rover, target, mover, approach);
     if (!path) {
-      session.notify(isBoat ? "No open water route there." : "No route there for this rover.", "error");
+      session.notify(surface.terrainAt(target.x, target.y) === Terrain.liquid && seaBlocker(state, world, loc.bodyId) ? (seaBlocker(state, world, loc.bodyId) as string) : "No route there for this rover.", "error");
       return false;
     }
     return drive(path, quiet);
@@ -751,17 +730,17 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
 
   // --- map -------------------------------------------------------------------------------
 
-  /** Why the vehicle that's out can't work the site on this tile (sea life from the rover, a shore seam from the boat), or null. */
+  /** Why the rover can't work the site on this tile (a sea site without the amphibious conversion), or null. */
   const siteMismatch = (tile: Vec2): string | null => {
     const dep = depositAt(tile);
     const flora = floraAt(tile);
     if (!rover || (!dep && !flora)) return null;
-    return vehicleMismatch(vehicle, siteOnWater(world, loc.bodyId, tile), dep ? "deposit" : "plants");
+    return mismatch(tile, dep ? "deposit" : "plants");
   };
 
   const hoverPlan = (tile: Vec2): RoutePlan | null => {
     if (!rover || siteMismatch(tile)) return null;
-    const key = `${vehicle},${rover.x},${rover.y},${tile.x},${tile.y},${rover.energy},${homeSpot.x},${homeSpot.y}`;
+    const key = `${rover.x},${rover.y},${tile.x},${tile.y},${rover.energy},${homeSpot.x},${homeSpot.y}`;
     if (routeRef.current.key === key) return routeRef.current.plan;
     const site = depositAt(tile) !== undefined || floraAt(tile) !== undefined;
     const inRange = site ? atSite(tile) : rover.x === tile.x && rover.y === tile.y;
@@ -958,7 +937,6 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
       const rest = anim.pts.slice(1).map((p) => ({ ...p, minutes: 0, energy: 0 }));
       drawRoute(ctx, L, anim.pts[0] as Vec2, rest, "rgba(95, 212, 255, 0.8)", null);
     }
-    if (ashoreOn) drawShoreTargets(ctx, L, shoreTargets, hover?.tile ?? null, t);
     if (hover && hopping && hopBlocker(hover.tile) !== null && !isShipTile(hover.tile)) {
       drawBlockedTile(ctx, L, hover.tile);
     } else if (hover && hopping && !isShipTile(hover.tile)) {
@@ -969,11 +947,10 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
       drawHoverTile(ctx, L, hover.tile);
     } else if (hover) drawHoverTile(ctx, L, hover.tile);
 
-    // The boat waiting offshore while the rover is ashore.
-    if (parkedBoat) drawBoat(ctx, L, tileCenter(L, parkedBoat), t, 0, { moored: true });
     if (pos && tile && rover) {
-      if (isBoat) {
-        drawBoat(ctx, L, pos, t, hd.cur, { moving: anim !== null, roverAboard: roverAboard !== null });
+      // Out on the water the rover draws afloat, wheels up (AW-376).
+      if (surface.terrainAt(tile.x, tile.y) === Terrain.liquid) {
+        drawRoverAfloat(ctx, L, pos, t, hd.cur, anim !== null);
         drawEnergyBar(ctx, L, pos, false, Math.max(0, rover.energy - spent), energyMax, preview);
       } else {
         const onPad = tile.x === ship.x && tile.y === ship.y;
@@ -1042,13 +1019,13 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
         text: `${COMMODITIES[dep.d.commodity].name} · ${status === "new" ? "unsurveyed" : status === "depleted" ? "worked out" : `${tonnes(remainingTonnes(dep.know, dep.d))} left`}`,
         color: COMMODITIES[dep.d.commodity].color,
       });
-      if (terrain === Terrain.liquid) lines.push({ text: "Seabed deposit (dredge with the boat)", color: UI.cyan });
+      if (terrain === Terrain.liquid) lines.push({ text: isAmphibious(state) ? "Seabed deposit (dredge it from the water)" : "Seabed deposit (needs the amphibious conversion)", color: UI.cyan });
       if (terrain === Terrain.mountain) {
         const climb = effectiveStats(state).roverCanClimb;
         lines.push({ text: climb ? "Mountain deposit" : "Mountain deposit (needs all-terrain treads)", color: climb ? UI.muted : UI.danger });
       }
     }
-    if (flora && terrain === Terrain.liquid) lines.push({ text: "Sea life (sample from the boat)", color: UI.cyan });
+    if (flora && terrain === Terrain.liquid) lines.push({ text: isAmphibious(state) ? "Sea life (sample it from the water)" : "Sea life (needs the amphibious conversion)", color: UI.cyan });
     if (dep && flora) lines.push({ text: "Click again to switch between them", color: UI.muted });
     if (!dep && !flora && local && tileKnow) {
       const sensedDep = tileKnow.sensed?.length && surface.deposits(local.region).some((d) => d.x === tile.x && d.y === tile.y && tileKnow.sensed!.includes(d.id) && !tileKnow.discovered.includes(d.id));
@@ -1058,19 +1035,15 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
     }
     const site = dep !== undefined || flora !== undefined;
     const sea = terrain === Terrain.liquid;
-    if (ashoreOn) {
-      const ok = shoreTargets.some((n) => n.x === tile.x && n.y === tile.y);
-      lines.push(ok ? { text: "Click to put the rover ashore here", color: UI.good } : { text: "Pick a lit shore hex beside the boat", color: UI.muted });
-    } else if (isBoat && !sea && !site) {
-      lines.push({ text: "Dry land: the boat sails open water only", color: UI.muted });
-    } else if (!isBoat && sea && !site) {
-      lines.push({ text: hasBoat(state) ? "Open water: take the boat out to sail it" : "Impassable", color: UI.muted });
+    const seaWhy = sea ? seaBlocker(state, world, loc.bodyId) : null;
+    if (sea && seaWhy && !site) {
+      lines.push({ text: isAmphibious(state) ? seaWhy : "Open water: the rover needs its amphibious conversion", color: UI.muted });
     } else if (!sea && info.passable === "no") {
       lines.push({ text: "Impassable", color: UI.muted });
-    } else if (!isBoat && needsClimber) {
+    } else if (needsClimber) {
       lines.push({ text: "Rover can't climb this", color: UI.muted });
     } else if (!rover) {
-      lines.push({ text: sea && hasBoat(state) ? "Launch the boat to sail" : "Deploy the rover to drive", color: UI.muted });
+      lines.push({ text: "Deploy the rover to drive", color: UI.muted });
     } else if (site && siteMismatch(tile)) {
       // AW-284: no route to a site this vehicle can't work; say which vehicle it needs instead.
       lines.push({ text: siteMismatch(tile) as string, color: UI.muted });
@@ -1080,17 +1053,17 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
         const bad = plan.energy > rover.energy;
         const strands = plan.back === null || plan.energy + plan.back > rover.energy;
         lines.push({
-          text: `${isBoat ? "Sail" : "Drive"} ${formatDuration(plan.minutes * SHIFT_FACTOR)} · ${plan.energy.toFixed(1)} energy`,
+          text: `${sea ? "Cross" : "Drive"} ${formatDuration(plan.minutes * SHIFT_FACTOR)} · ${plan.energy.toFixed(1)} energy`,
           color: bad || strands ? UI.danger : UI.good,
         });
         if (bad) lines.push({ text: "Not enough energy", color: UI.danger });
         else if (strands) lines.push({ text: `Too far to return to ${homeName}${safeRangeOn(state) ? " · Safe range won't go" : ""}`, color: UI.danger });
       } else if (site && atSite(tile)) {
-        lines.push({ text: `${isBoat ? "Boat" : "Rover"} is in range`, color: UI.good });
+        lines.push({ text: "Rover is in range", color: UI.good });
       } else if (!(rover.x === tile.x && rover.y === tile.y)) {
         lines.push({ text: "No route", color: UI.danger });
       }
-      const wrong = dep ? vehicleMismatch(vehicle, sea, "deposit") : flora ? vehicleMismatch(vehicle, sea, "plants") : null;
+      const wrong = dep ? mismatch(tile, "deposit") : flora ? mismatch(tile, "plants") : null;
       if (wrong) lines.push({ text: wrong, color: UI.muted });
     }
     return lines;
@@ -1113,19 +1086,6 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
     if (dragRef.current?.moved) return;
     const tile = surfaceTileAt(px, py);
     if (!tile || session.busy) return;
-    if (ashoreOn) {
-      if (!shoreTargets.some((n) => n.x === tile.x && n.y === tile.y)) {
-        session.notify("Pick one of the lit shore hexes right beside the boat.", "error");
-        return;
-      }
-      const r = session.act((s, w) => putRoverAshore(s, w, tile.x, tile.y));
-      if (r.ok) {
-        setAshoreMode(false);
-        setFollowing(true);
-        session.notify("The rover is ashore. The boat waits, moored offshore: drive back beside it and board to sail on.");
-      }
-      return;
-    }
     if (moveMode && !rover) {
       const blocker = hopBlocker(tile);
       if (blocker) {
@@ -1156,7 +1116,7 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
     } else if (dep) setSelectedKey(dep.d.key);
     else if (flora) setFloraKey(flora.f.key);
     else setHexSel(tile); // a bare hex: show its card (and drop any deposit selection); driving below is unchanged
-    // AW-284: the wrong vehicle for the site (sea life from the rover) stays put; the panel says to take the boat.
+    // AW-284: a site the rover can't work (sea life without the amphibious conversion) stays put; the panel says why.
     if (siteMismatch(tile)) return;
     void driveTo(tile, dep !== undefined || flora !== undefined);
   };
@@ -1175,30 +1135,10 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
     }
   };
 
-  const launchBlock = launchBoatBlockers(state, world)[0] ?? null;
-  const doLaunch = (withRover: boolean): void => {
-    const r = session.act((s, w) => launchBoat(s, w, withRover));
-    if (!r.ok) return;
-    setMoveMode(false);
-    setAshoreMode(false);
-    setFollowing(true);
-    if (r.value.chargedHours >= 0.5) {
-      session.notify(`Charged the ${withRover ? "boat's and rover's cells" : "boat's cells"} for ${formatDuration(r.value.chargedHours * HOUR)} before launching.`);
-    }
-  };
-
-  const doBoard = (): void => {
-    const r = session.act((s, w) => boardBoat(s, w));
-    if (!r.ok) return;
-    setFollowing(true);
-    session.notify("The rover is back aboard the boat. Sail on, or put it ashore elsewhere.");
-  };
-
   const doStow = (): void => {
     const r = session.act((s, w) => stowRover(s, w));
     if (!r.ok) return;
     setRechargeHint(false);
-    setAshoreMode(false);
     setSelectedKey(null);
     setFloraKey(null);
     setHexSelRaw(null);
@@ -1222,7 +1162,7 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
     const region = world.surface(loc.bodyId).regionAt(ship.x, ship.y) ?? loc.region;
     const r = session.act((s, w) => autoExplore(s, w));
     // The sweep plays as a time-lapse: the motor runs for it (AW-281).
-    if (r.ok && session.timelapse) audio.loopFor(isBoat ? "boat" : "rover", session.timelapse.durMs);
+    if (r.ok && session.timelapse) audio.loopFor(afloat ? "boat" : "rover", session.timelapse.durMs);
     setRechargeHint(false);
     if (!r.ok) return;
     const { before, after, days } = r.value;
@@ -1242,7 +1182,7 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
       return;
     }
     // A vehicle already beside the deposit moves onto it first, where you can see it.
-    const rightVehicle = rover !== null && vehicleMismatch(vehicle, siteOnWater(world, loc.bodyId, dep), "deposit") === null;
+    const rightVehicle = rover !== null && mismatch(dep, "deposit") === null;
     if (rightVehicle && rover && hexDistance(rover, dep) <= 1 && !(await driveTo(dep, true, true))) return;
     const name = COMMODITIES[dep.commodity].name.toLowerCase();
     const { result: r, xp } = session.actLearning((s, w) => workDeposit(s, w, dep.key, maxTonnes));
@@ -1271,7 +1211,7 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
     if (!rover) return;
     const to = step(rover.x, rover.y, dir);
     if (!canEnter(surface, to.x, to.y, mover.mobility)) {
-      if (!repeat) session.notify(isBoat ? "The boat sails open water only." : "The rover can't go that way.", "error");
+      if (!repeat) session.notify("The rover can't go that way.", "error");
       return;
     }
     const path = planPath(surface, rover, to, mover, false);
@@ -1284,7 +1224,7 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
   // Recharge also drops the living samples off at the racks (AW-269), so it's worth doing with full cells too.
   const samplesAboard = hasSamplesAboard(rover);
   const canRecharge = rover !== null && nearShip && (energyMax - rover.energy >= 0.5 || samplesAboard);
-  const autoBlocker = rover !== null && !isBoat ? (autoExploreBlockers(state, world)[0] ?? null) : null;
+  const autoBlocker = rover !== null ? (autoExploreBlockers(state, world)[0] ?? null) : null;
 
   keyRef.current = (ev: KeyboardEvent): void => {
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
@@ -1293,7 +1233,6 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
     const key = ev.key.toLowerCase();
     if (key === "escape") {
       if (moveMode) setMoveMode(false);
-      if (ashoreMode) setAshoreMode(false);
       return;
     }
     if (key === "+" || key === "=") {
@@ -1320,12 +1259,7 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
     } else if (key === "r") {
       if (!rover) doDeploy();
       else if (nearShip) doStow();
-      else session.notify(isBoat ? "Sail the boat back to the ship first." : "Drive the rover back to the ship first.", "error");
-    } else if (key === "b") {
-      if (!rover && hasBoat(state)) {
-        if (launchBlock) session.notify(launchBlock, "error");
-        else doLaunch(true);
-      }
+      else session.notify("Drive the rover back to the ship first.", "error");
     } else if (key === "f") {
       // The selected deposit, or the one the vehicle is beside (AW-258).
       const mark = selected ?? hereDep;
@@ -1335,17 +1269,17 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
   };
 
   // The site whose verbs go on the action rail (AW-258, AW-259): the one selected on the map or in a list,
-  // wherever it is (the verb drives there first), or else the one the rover or boat is on or beside.
+  // wherever it is (the verb drives there first), or else the one the rover is on or beside.
   const hereOf = <T,>(items: T[], at: (t: T) => Vec2, chosen: T | null | undefined): T | null => {
     // Only while there's still work there: not once it's sampled or worked out.
     if (chosen && items.includes(chosen)) return chosen;
     if (!rover) return null;
-    const close = items.filter((t) => hexDistance(rover, at(t)) <= 1 && vehicleMismatch(vehicle, siteOnWater(world, loc.bodyId, at(t)), "deposit") === null);
+    const close = items.filter((t) => hexDistance(rover, at(t)) <= 1 && mismatch(at(t), "deposit") === null);
     return close.sort((a, b) => hexDistance(rover, at(a)) - hexDistance(rover, at(b)))[0] ?? null;
   };
   /** Drive beside a site if the vehicle isn't already; true once it's there. */
   const reach = async (site: Vec2): Promise<boolean> => (rover !== null && hexDistance(rover, site) <= 1) || driveTo(site, true, true);
-  const farNote = (site: Vec2): string => (rover && hexDistance(rover, site) > 1 ? ` The ${noun} ${isBoat ? "sails" : "drives"} there first.` : "");
+  const farNote = (site: Vec2): string => (rover && hexDistance(rover, site) > 1 ? ` The ${noun} drives there first.` : "");
   const hereDep = hereOf(
     discovered.filter((m) => depositStatus(m.know, m.d) !== "depleted"),
     (m) => m.d,
@@ -1365,7 +1299,7 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
   const present = activeMap ? ([...new Set(activeMap.terrain)] as Terrain[]).sort((a, b) => a - b) : [];
   const subject = rover ? noun : "ship";
   // What has to come back before the ship can move or lift off.
-  const outText = isBoat ? (roverAboard ? "Bring the boat in and stow it and the rover" : "Bring the boat in and stow it") : parkedBoat ? "Stow the rover and the moored boat" : "Stow the rover";
+  const outText = "Stow the rover";
 
   return (
     <>
@@ -1394,15 +1328,11 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
         </div>
         <div class="surface-footer">
           <div class="viewport-hint">
-            {ashoreOn
-              ? "Click a lit shore hex beside the boat to put the rover ashore · Esc to cancel · H home · drag to pan, scroll to zoom"
-              : moveMode && !rover
-                ? "Click a clear tile to set the ship down · Esc to cancel · H home · drag to pan, scroll to zoom"
-                : isBoat
-                  ? "Click or Q/E/A/D/Z/C to sail · R stow at ship · F work selected seabed deposit · H home · drag to pan, scroll to zoom"
-                  : rover
-                    ? `Click or Q/E/A/D/Z/C to drive · R stow at ship · F work selected deposit${parkedBoat ? " · the boat waits offshore" : ""} · H home · drag to pan, scroll to zoom`
-                    : `R deploy rover${hasBoat(state) ? " · B launch boat" : ""} · H home · Hover for terrain · drag to pan, scroll to zoom`}
+            {moveMode && !rover
+              ? "Click a clear tile to set the ship down · Esc to cancel · H home · drag to pan, scroll to zoom"
+              : rover
+                ? "Click or Q/E/A/D/Z/C to drive · R stow at ship · F work selected deposit · H home · drag to pan, scroll to zoom"
+                : "R deploy rover · H home · Hover for terrain · drag to pan, scroll to zoom"}
           </div>
           <div class="surface-legend">
             {present.map((t) => (
@@ -1424,56 +1354,26 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
           busy={busy}
           groups={[
             {
-              label: isBoat ? "Boat" : "Rover",
+              label: "Rover",
               actions: [
                 ...(!rover
-                  ? [
-                      { id: "deploy", icon: "rover" as const, label: "Deploy rover", hotkey: "R", detail: "Charge the cells and roll the rover out.", onClick: doDeploy },
-                      ...(hasBoat(state)
-                        ? [
-                            {
-                              id: "launch",
-                              icon: "boatRover" as const,
-                              label: "Launch boat",
-                              hotkey: "B",
-                              detail:
-                                "Charge the cells and lower the survey boat into the water beside the ship. The rover rides on deck, ready to put ashore on another coast.",
-                              blocked: launchBlock,
-                              onClick: () => doLaunch(true),
-                            },
-                          ]
-                        : []),
-                    ]
+                  ? [{ id: "deploy", icon: "rover" as const, label: "Deploy rover", hotkey: "R", detail: "Charge the cells and roll the rover out.", onClick: doDeploy }]
                   : [
-                      !isBoat && parkedBoat
-                        ? {
-                            // Put ashore from the boat: home is the moored boat, not the ship (AW-369).
-                            id: "return",
-                            icon: "home" as const,
-                            label: "Return to the boat",
-                            detail: "Drive back to the shore beside the moored boat.",
-                            blocked: hexDistance(rover, parkedBoat) <= 1 ? "The rover is already beside the boat." : null,
-                            onClick: () => void driveTo(parkedBoat, true),
-                          }
-                        : {
-                            id: "return",
-                            icon: "home" as const,
-                            label: "Return to ship",
-                            detail: isBoat ? "Sail back to the water beside the ship." : "Drive back to the ship.",
-                            blocked: (isBoat ? nearShip : rover.x === ship.x && rover.y === ship.y) ? `The ${noun} is already at the ship.` : null,
-                            onClick: () => void driveTo(isBoat ? homeSpot : ship, false),
-                          },
+                      {
+                        id: "return",
+                        icon: "home" as const,
+                        label: "Return to ship",
+                        detail: "Drive back to the ship.",
+                        blocked: rover.x === ship.x && rover.y === ship.y ? "The rover is already at the ship." : null,
+                        onClick: () => void driveTo(ship, false),
+                      },
                       {
                         id: "stow",
                         icon: "stow" as const,
                         label: "Stow & unload",
                         hotkey: "R",
-                        detail: parkedBoat
-                          ? `Unloads the cargo bed and recharges. The boat is still moored offshore, so the ship hops out and winches it aboard first: ${RECALL_FUEL} fuel and 3 h more. (Or drive the rover back aboard and sail it home.)`
-                          : `Unloads the ${isBoat ? "hold" : "cargo bed"}${roverAboard ? " (and the rover on deck)" : ""} and recharges. 30 min.`,
-                        blocked: !nearShip
-                          ? `${isBoat ? "Sail the boat" : "Drive the rover"} back to the ship first.`
-                          : fetchBoatBlocker(state),
+                        detail: "Unloads the cargo bed and recharges. 30 min.",
+                        blocked: !nearShip ? "Drive the rover back to the ship first." : null,
                         onClick: doStow,
                       },
                       {
@@ -1482,52 +1382,21 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
                         label: samplesAboard ? "Recharge & drop off samples" : "Recharge",
                         detail: `Top up the cells from the ship's reactor without stowing (${formatDuration(rechargeHours * HOUR)}), and hand any living samples over to the ship's racks.`,
                         blocked: !nearShip
-                          ? `${isBoat ? "Sail the boat" : "Drive the rover"} back to the ship to recharge.`
+                          ? "Drive the rover back to the ship to recharge."
                           : !canRecharge
                             ? `The ${noun}'s cells are already full, and there are no samples to drop off.`
                             : null,
                         onClick: doRecharge,
                       },
-                      ...(!isBoat
-                        ? [
-                            {
-                              id: "auto",
-                              icon: "compass" as const,
-                              label: "Auto-explore",
-                              detail:
-                                "The crew drive into this region's fog until it's swept, coming back to recharge as needed. Can take days. They collect nothing.",
-                              blocked: autoBlocker,
-                              onClick: doAutoExplore,
-                            },
-                          ]
-                        : []),
+                      {
+                        id: "auto",
+                        icon: "compass" as const,
+                        label: "Auto-explore",
+                        detail: "The crew drive into this region's fog until it's swept, coming back to recharge as needed. Can take days. They collect nothing.",
+                        blocked: autoBlocker,
+                        onClick: doAutoExplore,
+                      },
                     ]),
-                ...(isBoat && roverAboard
-                  ? [
-                      {
-                        id: "ashore",
-                        icon: "ashore" as const,
-                        label: ashoreOn ? "Cancel putting ashore" : "Put rover ashore",
-                        hotkey: ashoreOn ? "Esc" : undefined,
-                        detail: "Pick a shore hex next to the boat and drive the rover off. The boat waits, moored. 20 min.",
-                        blocked: !ashoreOn && shoreTargets.length === 0 ? "No drivable shore beside the boat: sail up to a coast first." : null,
-                        active: ashoreOn,
-                        onClick: () => setAshoreMode(!ashoreOn),
-                      },
-                    ]
-                  : []),
-                ...(!isBoat && parkedBoat && rover
-                  ? [
-                      {
-                        id: "board",
-                        icon: "board" as const,
-                        label: "Board the boat",
-                        detail: "Drive the rover back aboard the boat. 20 min.",
-                        blocked: hexDistance(rover, parkedBoat) > 1 ? "Drive to the shore beside the boat first." : null,
-                        onClick: doBoard,
-                      },
-                    ]
-                  : []),
                 ...(stranded || rover?.disabled
                   ? [
                       {
@@ -1535,7 +1404,7 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
                         icon: "rescue" as const,
                         label: `Recall ${noun}`,
                         tone: "danger" as const,
-                        detail: `The ${noun} can't get home on its own. The ship hops over and winches ${isBoat || parkedBoat ? "everything" : "it"} aboard: ${RECALL_FUEL} fuel and 3 h.`,
+                        detail: `The ${noun} can't get home on its own. The ship hops over and winches it aboard: ${RECALL_FUEL} fuel and 3 h.`,
                         blocked: state.ship.fuel < RECALL_FUEL ? `Needs ${RECALL_FUEL} fuel.` : null,
                         onClick: () => session.act((s, w) => recallRover(s, w)),
                       },
@@ -1554,7 +1423,7 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
                         label: `Prospect the ${COMMODITIES[hereDep.d.commodity].name.toLowerCase()}`,
                         detail: `Take core samples to learn the seam's size and depth.${farNote(hereDep.d)}`,
                         blocked:
-                          vehicleMismatch(vehicle, siteOnWater(world, loc.bodyId, hereDep.d), "deposit") ??
+                          mismatch(hereDep.d, "deposit") ??
                           (rover && rover.energy < PROSPECT_ENERGY ? `Core samples need ${PROSPECT_ENERGY} ${noun} energy.` : null),
                         onClick: async () => {
                           setSelectedKey(hereDep.d.key);
@@ -1628,7 +1497,7 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
                         label: `Sample the ${hereFlora.f.species}`,
                         detail: `Take a living sample into the sample cases.${farNote(hereFlora.f)}`,
                         blocked:
-                          vehicleMismatch(vehicle, siteOnWater(world, loc.bodyId, hereFlora.f), "plants") ??
+                          mismatch(hereFlora.f, "plants") ??
                           (rover && specimenRoomBlocker(state, rover, 1)
                             ? specimenRoomBlocker(state, rover, 1)
                             : rover && rover.energy < SAMPLE_ENERGY
@@ -1656,7 +1525,7 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
                           id: "collect",
                           icon: "capture" as const,
                           label: `Collect the ${selectedCreature.entry.name}`,
-                          detail: `Out cold: ${isBoat ? "sail" : "drive"} alongside and load it (${selectedCreature.entry.size} slot${selectedCreature.entry.size === 1 ? "" : "s"}, 30 min).`,
+                          detail: `Out cold: drive alongside and load it (${selectedCreature.entry.size} slot${selectedCreature.entry.size === 1 ? "" : "s"}, 30 min).`,
                           onClick: async () => {
                             if (hexDistance(rover, selectedCreature) > 1 && !(await driveTo(selectedCreature, true, true))) return;
                             const r = session.act((s, w) => collectCreature(s, w, selectedCreature.key));
@@ -1689,7 +1558,7 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
                           id: "capture",
                           icon: "capture" as const,
                           label: `Capture the ${selectedCreature.entry.name}`,
-                          blocked: selectedCreature.entry.aquatic ? "Launch the boat first." : "Deploy the rover first.",
+                          blocked: "Deploy the rover first.",
                           onClick: () => {},
                         },
                       ]
@@ -1793,7 +1662,7 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
         {rechargeHint && rover && nearShip && canRecharge && !busy && (
           <div class="recharge-hint" role="status">
             <span>
-              {isBoat ? "Boat" : "Rover"} is beside the ship
+              Rover is beside the ship
               {energyMax - rover.energy >= 0.5
                 ? ` at ${Math.round(pct(rover.energy, energyMax))}% energy. Top up the cells (${formatDuration(rechargeHours * HOUR)})${samplesAboard ? " and drop off the samples" : ""}?`
                 : " with samples aboard. Drop them off at the racks?"}
@@ -1825,11 +1694,9 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
 
         {/* A clan outpost in this region (AW-23): fuel, its shop, the trading post. */}
         <OutpostPanel session={session} />
-        <ShipPanel vehicles={[rover, roverAboard, parkedBoat].filter((v): v is RoverState => v !== null)} stats={stats} state={state} bodyId={loc.bodyId} />
+        <ShipPanel vehicles={rover ? [rover] : []} stats={stats} state={state} bodyId={loc.bodyId} />
         <RoverPanel
           rover={rover}
-          parkedBoat={parkedBoat}
-          roverAboard={roverAboard}
           energyMax={energyMax}
           cargoMax={cargoMax}
           homeName={homeName}
@@ -1884,7 +1751,7 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
                       </span>
                     );
                   })()}
-                  {siteOnWater(world, loc.bodyId, d) && <span class="tag sea" title="Seabed deposit: dredge it from the boat"> seabed</span>}
+                  {siteOnWater(world, loc.bodyId, d) && <span class="tag sea" title="Seabed deposit: the amphibious rover dredges it"> seabed</span>}
                   {surface.terrainAt(d.x, d.y) === Terrain.mountain && (
                     <span class="tag" title="Up in the mountains: the drill rig needs all-terrain treads to reach it">
                       {" "}
@@ -1987,7 +1854,7 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
                     );
                   })()}
                   {wanted.length > 0 && !sampled && <span class="tag" title={`Bio-Assay: ${wanted.join(", ")}`}> research</span>}
-                  {siteOnWater(world, loc.bodyId, f) && <span class="tag sea" title="Sea life: sample it from the boat"> sea</span>}
+                  {siteOnWater(world, loc.bodyId, f) && <span class="tag sea" title="Sea life: the amphibious rover reaches it"> sea</span>}
                 </td>
                 <td class="num">{dist}</td>
                 <td>{sampled ? <span class="muted">sampled ✓</span> : <span class="tag new">new</span>}</td>
@@ -2147,7 +2014,7 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
           creatures.length === 0 && (
             <div class="panel muted small">
               {rover
-                ? `Nothing detected nearby yet. ${isBoat ? "Sail the boat" : "Drive the rover"} around to sweep with its sensors.`
+                ? "Nothing detected nearby yet. Drive the rover around to sweep with its sensors."
                 : "Deploy the rover to start surveying."}
             </div>
           )
@@ -2161,8 +2028,6 @@ function Surface({ session, loc }: { session: GameSession; loc: SurfaceLoc }) {
 
 function RoverPanel({
   rover,
-  parkedBoat,
-  roverAboard,
   energyMax,
   cargoMax,
   homeName,
@@ -2172,11 +2037,7 @@ function RoverPanel({
   onSafeRange,
 }: {
   rover: RoverState | null;
-  /** The boat moored offshore while the rover is ashore. */
-  parkedBoat: RoverState | null;
-  /** The rover riding the boat's deck. */
-  roverAboard: RoverState | null;
-  /** Cell and hold capacity of the vehicle being driven. */
+  /** Cell and cargo capacity of the rover. */
   energyMax: number;
   cargoMax: number;
   homeName: string;
@@ -2185,18 +2046,15 @@ function RoverPanel({
   stranded: boolean;
   onSafeRange: (on: boolean) => void;
 }) {
-  const boat = rover !== null && vehicleOf(rover) === "boat";
   const safe = safeRangeOn(state);
-  const noun = boat ? "boat" : "rover";
+  const noun = "rover";
   const energyLow = rover !== null && (stranded || rover.energy < energyMax * 0.3);
   const tight = rover !== null && !stranded && homeEnergy !== null && rover.energy < homeEnergy * 1.3;
   const bedT = rover ? cargoTonnes(rover.cargo) : 0;
   const roverSamples = specimenCount(rover?.specimens);
   const slots = roverSpecimenSlots(state);
   const stats = effectiveStats(state);
-  const title = boat ? "Boat" : "Rover";
-  const other = boat ? roverAboard : parkedBoat;
-  const otherName = boat ? "Rover (on deck)" : "Boat (moored offshore)";
+  const title = "Rover";
   return (
     <Section id="rover" title={title} summary={rover ? `energy ${Math.round(rover.energy)} / ${energyMax}` : "stowed"}>
       {rover ? (
@@ -2240,7 +2098,7 @@ function RoverPanel({
           )}
           {state.ship.roverWrecked && !rover.disabled && <p class="danger small act-note">Gear offline (stun prod, nets, weapons) until the Intrepid's yard repairs it.</p>}
           <dl class="kv spaced">
-            <dt>{boat ? "Hold" : "Cargo bed"}</dt>
+            <dt>Cargo bed</dt>
             <dd>
               {tonnes(bedT)} / {tonnes(cargoMax)}
             </dd>
@@ -2259,16 +2117,6 @@ function RoverPanel({
             <span style={{ width: `${pct(roverSamples, slots)}%` }} />
           </div>
           <SpecimenChips specimens={rover.specimens} />
-          {other && (
-            <div class="other-vehicle small">
-              <div class="muted">{otherName}</div>
-              <div>
-                Energy {Math.round(other.energy)} / {vehicleEnergyMax(state, vehicleOf(other))}
-                {cargoTonnes(other.cargo) > 0.05 && <span class="muted"> · hold {tonnes(cargoTonnes(other.cargo))}</span>}
-                {specimenCount(other.specimens) > 0 && <span class="muted"> · {specimenCount(other.specimens)} samples</span>}
-              </div>
-            </div>
-          )}
         </>
       ) : (
         <p class="muted small">Stowed aboard.</p>
@@ -2283,7 +2131,7 @@ function ShipPanel({
   state,
   bodyId,
 }: {
-  /** Every vehicle that's out (the one being driven, the rover on deck, the moored boat). */
+  /** The rover, if it's out. */
   vehicles: RoverState[];
   stats: ReturnType<typeof effectiveStats>;
   state: GameState;
@@ -2382,9 +2230,9 @@ function CargoChips({ cargo }: { cargo: Parameters<typeof cargoList>[0] }) {
 
 /** The Selected Hex card (playtest 13): what the player can learn about, and do with, a plain hex they clicked. */
 function HexPanel({ info, onClose }: { info: HexInfo; onClose: () => void }) {
-  const { route, parked, ship } = info;
-  const vName = route ? (route.vehicle === "boat" ? "Boat" : "Rover") : "";
-  const go = route?.vehicle === "boat" ? "sail" : "drive";
+  const { route, ship } = info;
+  const vName = "Rover";
+  const go = "drive";
   return (
     <Section id="hex" title="Selected hex" class="deposit-panel hex-panel" revealKey={`${info.x},${info.y}`} summary={info.terrain}>
       <div class="hex-head">
@@ -2435,12 +2283,6 @@ function HexPanel({ info, onClose }: { info: HexInfo; onClose: () => void }) {
             </dd>
           </>
         )}
-        {parked && (
-          <>
-            <dt>{parked.vehicle === "boat" ? "Boat (moored)" : "Rover (parked)"}</dt>
-            <dd>{parked.km} km</dd>
-          </>
-        )}
         <dt>Ship hop</dt>
         <dd class="hex-reason">
           {ship.canSetDown ? (
@@ -2486,14 +2328,13 @@ function FloraPanel({
   const near = dist !== null && dist <= 1;
   const loc = session.state.location;
   const wet = siteOnWater(session.world, loc.kind === "surface" ? loc.bodyId : "", site);
-  const vehicle = rover ? vehicleOf(rover) : null;
-  const noun = vehicle === "boat" ? "boat" : "rover";
-  const wrong = vehicleMismatch(vehicle, wet, "plants");
+  const noun = "rover";
+  const wrong = loc.kind === "surface" ? (rover ? wetSiteBlocker(session.state, session.world, loc.bodyId, site, "plants") : "Deploy the rover first.") : null;
   const blockers: string[] = [];
   if (sampled) blockers.push("Already sampled here.");
   if (wrong) blockers.push(wrong);
   else if (rover) {
-    if (!near && !sampled) blockers.push(`The ${noun} is ${dist} tiles away: ${vehicle === "boat" ? "sail" : "drive"} it next to the ${wet ? "sea life" : "plants"}.`);
+    if (!near && !sampled) blockers.push(`The ${noun} is ${dist} tiles away: drive it next to the ${wet ? "sea life" : "plants"}.`);
     // Room in the cases, and in the ship's racks once it's home (AW-269).
     const noRoom = specimenRoomBlocker(session.state, rover, 1);
     if (noRoom) blockers.push(noRoom);
@@ -2536,7 +2377,7 @@ function FloraPanel({
       <div class="btn-row dep-actions">
         {rover && !wrong && !atSite && !sampled && (
           <button class="btn" disabled={busy} onClick={drive}>
-            {vehicle === "boat" ? "Sail there" : "Drive there"}
+            Drive there
           </button>
         )}
         <button class="btn primary" disabled={busy || blockers.length > 0} onClick={() => void collect()}>
@@ -2624,15 +2465,14 @@ function DepositPanel({
   const loc0 = session.state.location;
   const mountain = loc0.kind === "surface" && session.world.surface(loc0.bodyId).terrainAt(dep.x, dep.y) === Terrain.mountain;
   const peak = loc0.kind === "surface" ? mountainBlocker(session.state, session.world, loc0.bodyId, dep) : null;
-  // Seabed seams are dredged from the boat (AW-17); everything else is the rover's.
+  // Seabed seams are dredged by the amphibious rover (AW-376).
   const loc = session.state.location;
   const wet = siteOnWater(session.world, loc.kind === "surface" ? loc.bodyId : "", dep);
-  const vehicle = rover ? vehicleOf(rover) : null;
-  const noun = vehicle === "boat" ? "boat" : "rover";
-  const go = vehicle === "boat" ? "sail" : "drive";
-  const wrong = vehicleMismatch(vehicle, wet, "deposit");
-  const bedName = vehicle === "boat" ? "hold" : "cargo bed";
-  const room = rover ? vehicleCargoT(session.state, vehicle as Vehicle) - cargoTonnes(rover.cargo) : 0;
+  const noun = "rover";
+  const go = "drive";
+  const wrong = loc.kind === "surface" ? (rover ? wetSiteBlocker(session.state, session.world, loc.bodyId, dep, "deposit") : "Deploy the rover first.") : null;
+  const bedName = "cargo bed";
+  const room = rover ? effectiveStats(session.state).roverCargoT - cargoTonnes(rover.cargo) : 0;
   const dredge = wet ? "Dredge" : "Drill";
 
   const workBlock = workBlockers(session.state, session.world, know, dep);
@@ -2655,7 +2495,7 @@ function DepositPanel({
   if (status === "depleted") drillBlockers.push("This deposit is worked out.");
   if (tooDeep) drillBlockers.push(`The seam is ${dep.depthM} m down and the drill only reaches ${stats.drillMaxDepthM} m. A better drill would get it.`);
   if (peak) drillBlockers.push(peak);
-  if (rover && !wrong && room <= 0.05) drillBlockers.push(`The ${noun}'s ${bedName} is full. ${go === "sail" ? "Sail" : "Drive"} back to the ship and unload.`);
+  if (rover && !wrong && room <= 0.05) drillBlockers.push(`The ${noun}'s ${bedName} is full. Drive back to the ship and unload.`);
   const setupEnergy = isSite ? 0 : DRILL_SETUP_ENERGY;
   if (rover && !wrong && rover.energy < setupEnergy + 0.5) drillBlockers.push(`Not enough ${noun} energy to run the ${wet ? "dredge" : "drill"}.`);
 
@@ -2763,7 +2603,7 @@ function DepositPanel({
         ) : (
           <p class="muted small act-note">
             {wet
-              ? "The crew launches the boat, prospects, dredges and hauls loads home until the deposit is worked out or the hold is full."
+              ? "The crew drives out on the water, prospects, dredges and hauls loads home until the deposit is worked out or the hold is full."
               : "The crew deploys the rover, prospects, drills and hauls loads home until the deposit is worked out or the hold is full."}
           </p>
         )}
@@ -2776,7 +2616,7 @@ function DepositPanel({
           <div class="btn-row dep-actions">
             {rover && !wrong && !atSite && (
               <button class="btn" disabled={busy} onClick={drive}>
-                {vehicle === "boat" ? "Sail there" : "Drive there"}
+                Drive there
               </button>
             )}
             <button
@@ -2794,7 +2634,7 @@ function DepositPanel({
           <div class="btn-row dep-actions">
             {rover && !wrong && !atSite && (
               <button class="btn" disabled={busy} onClick={drive}>
-                {vehicle === "boat" ? "Sail there" : "Drive there"}
+                Drive there
               </button>
             )}
             <button class="btn" disabled={busy || drillBlockers.length > 0} onClick={() => void runDrill(Infinity)}>

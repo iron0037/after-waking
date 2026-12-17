@@ -245,7 +245,7 @@ export const SEA_ID_BASE = 100;
 
 /**
  * Seabed deposits and sea life in a region with open water (AW-17). Their own random streams, so
- * no land site ever moves. The first scouts had no boats: nothing at sea has been worked.
+ * no land site ever moves. The first scouts had no way onto the water: nothing at sea has been worked.
  */
 function seaSites(seed: number, body: Body, region: number, terrain: Uint8Array, w: number, h: number): { deposits: Deposit[]; flora: FloraSite[] } {
   const water: number[] = [];
@@ -666,7 +666,7 @@ export function generateRegion(seed: number, body: Body, region: number): Region
       const y = placeRng.int(1, h - 2);
       const t = terrain[y * w + x] as Terrain;
       if (reach && tries < 150 && !reach[y * w + x]) continue;
-      // On ocean worlds most seams lie under the sea, for the boat to dredge. (Continental worlds keep theirs ashore.)
+      // On ocean worlds most seams lie under the sea, for the amphibious rover to dredge. (Continental worlds keep theirs ashore.)
       if (TERRAIN_INFO[t].passable === "no" && !(body.kind === "ocean" && t === Terrain.liquid)) continue;
       if (hexDistance({ x, y }, landing) < 4) continue;
       return { ...spec, x, y };

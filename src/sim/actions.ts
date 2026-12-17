@@ -44,7 +44,7 @@ import { matchingSpecimens, researchFor, trackedProjects, upgradeUnlocked } from
 import { CLAN_NAMES, UPGRADES, UPGRADES_BY_ID, type Upgrade } from "../data/ship";
 import { bodyPosition, KIND_LABEL, type Body } from "./bodies";
 import { burnPath } from "./burnpath";
-import { boatMobility, siteOnWater, vehicleCargoT, vehicleEnergyMax, vehicleOf, vehiclesOut } from "./vehicles";
+import { canSwim, seaBlocker, siteOnWater, wetSiteBlocker } from "./vehicles";
 import { fuelPrice, sellCommodity, sellPrice } from "./economy";
 import { landingAccess } from "./environment";
 import { landingTier, type LandingTier } from "./landing";
@@ -130,17 +130,12 @@ export const ROVER_CHARGE_PER_HOUR = 10;
 
 /** A stowed rover charges from the ship's reactor as time passes (in flight, in orbit, on the pad). */
 export function chargeStowedRover(state: GameState, minutes: number): void {
-  const out = vehiclesOut(state);
+  const out = state.location.kind === "surface" && state.location.rover !== null;
   const stats = effectiveStats(state);
   const gain = (roverChargePerHour(state) * minutes) / 60;
-  if (!out.rover) {
+  if (!out) {
     const stored = state.ship.roverEnergy ?? stats.roverEnergy;
     if (stored < stats.roverEnergy) state.ship.roverEnergy = Math.min(stats.roverEnergy, stored + gain);
-  }
-  // The boat (AW-17) charges from the same reactor while it's in the bay.
-  if (!out.boat && stats.boatEnergy > 0) {
-    const stored = state.ship.boatEnergy ?? stats.boatEnergy;
-    if (stored < stats.boatEnergy) state.ship.boatEnergy = Math.min(stats.boatEnergy, stored + gain);
   }
 }
 
@@ -985,7 +980,7 @@ const SPARE_SWAP_MINUTES = 20;
 /** Long Shifts (AW-213): the energy still waiting in the rover's spare cell pack, or 0 if it's used or not carried. */
 export function spareCellEnergy(state: GameState, rover: RoverState): number {
   // Long Shifts packs a spare for whichever vehicle goes out, sized to its cells (AW-374).
-  return rover.spareCells ? vehicleEnergyMax(state, vehicleOf(rover)) * SPARE_CELLS_SHARE : 0;
+  return rover.spareCells ? effectiveStats(state).roverEnergy * SPARE_CELLS_SHARE : 0;
 }
 
 /**
@@ -996,15 +991,20 @@ function useSpareCells(state: GameState, rover: RoverState, need: number): void 
   if (rover.energy >= need) return;
   const spare = spareCellEnergy(state, rover);
   if (spare <= 0) return;
-  rover.energy = Math.min(vehicleEnergyMax(state, vehicleOf(rover)), rover.energy + spare);
+  rover.energy = Math.min(effectiveStats(state).roverEnergy, rover.energy + spare);
   rover.spareCells = false;
   advanceTime(state, SPARE_SWAP_MINUTES);
-  log(state, "info", `The ${vehicleOf(rover)} crew plugged in the spare cell pack.`);
+  log(state, "info", "The rover crew plugged in the spare cell pack.");
 }
 
-/** How the rover gets around: climbing gear, and Ground Navigator's way with rough ground. */
-export function roverMobility(state: GameState): Mobility {
-  return { canClimb: effectiveStats(state).roverCanClimb, roughAsPlain: hasPerk(state, "ground-navigator") };
+/**
+ * How the rover gets around: climbing gear, Ground Navigator's way with rough ground, and (given the world, on a
+ * surface) open water once it's amphibious and can take this world's seas (AW-376).
+ */
+export function roverMobility(state: GameState, world?: World): Mobility {
+  const loc = state.location;
+  const swim = world !== undefined && loc.kind === "surface" && canSwim(state, world, loc.bodyId);
+  return { canClimb: effectiveStats(state).roverCanClimb, roughAsPlain: hasPerk(state, "ground-navigator"), ...(swim ? { swim } : {}) };
 }
 
 /** Multiplier on route energy (Pathfinder: 10% less). Apply to findPath's step energy. */
@@ -1017,16 +1017,14 @@ export function routeEnergy(state: GameState, path: readonly { energy: number }[
   return (path ?? []).reduce((sum, s) => sum + s.energy, 0) * routeEnergyMult(state);
 }
 
-/** How the vehicle being driven gets around: the boat on water, the rover on land. */
+/** How the rover gets around on this world (water included once it's amphibious). */
 export function vehicleMobility(state: GameState, world: World): Mobility {
-  const loc = state.location;
-  return loc.kind === "surface" && loc.rover && vehicleOf(loc.rover) === "boat" ? boatMobility(shipTile(state, world)) : roverMobility(state);
+  return roverMobility(state, world);
 }
 
-/** Multiplier on route minutes: the rover's drive motors, or the boat's own (AW-370). */
+/** Multiplier on route minutes: the rover's drive motors (they drive its water jets too). */
 export function vehicleMinutesMult(state: GameState): number {
-  const loc = state.location;
-  return loc.kind === "surface" && loc.rover && vehicleOf(loc.rover) === "boat" ? effectiveStats(state).boatDriveTime : routeMinutesMult(state);
+  return routeMinutesMult(state);
 }
 
 /** Drive (or sail) toward (x, y), across region borders if needed. Stops early if energy runs short. */
@@ -1036,18 +1034,13 @@ export function moveRoverTo(state: GameState, world: World, x: number, y: number
   const { surface, rover, bodyId } = ctx.value;
   if (rover.disabled) return fail("The rover is disabled. Recall it with the ship.");
   if (rover.x === x && rover.y === y) return ok({ steps: 0, stopped: null });
-  // The boat may pass over the ship's hex between waters, but can't stop there (AW-245).
-  const shipAt = shipTile(state, world);
-  if (vehicleOf(rover) === "boat" && shipAt.x === x && shipAt.y === y) return fail("The boat can't come ashore. Sail it beside the ship to stow it.");
   // Safe range (AW-237): not somewhere it can't get home from.
   const stranding = strandingBlocker(state, world, x, y);
   if (stranding) return fail(stranding);
-  const boat = vehicleOf(rover) === "boat";
   const path = findPath(surface, rover, { x, y }, vehicleMobility(state, world));
   const energyMult = routeEnergyMult(state);
-  // The drive motors are the rover's; the boat keeps its own pace.
   const minutesMult = vehicleMinutesMult(state);
-  if (!path) return fail(boat ? "No open water route there." : "No route there for this rover.");
+  if (!path) return fail(surface.terrainAt(x, y) === Terrain.liquid && !canSwim(state, world, bodyId) ? "The rover can't take to the water here." : "No route there for this rover.");
   let steps = 0;
   for (const step of path) {
     useSpareCells(state, rover, step.energy * energyMult);
@@ -1192,13 +1185,10 @@ export function surfaceDeposit(
 function depositNearRover(state: GameState, world: World, ctx: SurfaceCtx, key: SiteKey, range = 1): Result<{ d: SurfaceDeposit; know: RegionKnowledge }> {
   const found = surfaceDeposit(state, world, key);
   if (!found) return fail("Unknown deposit.");
-  const wet = siteOnWater(world, ctx.bodyId, found.deposit);
-  const v = vehicleOf(ctx.rover);
-  if (wet && v !== "boat") return fail("That seam is under the sea: take the boat out to dredge it.");
-  if (!wet && v === "boat") return fail("That deposit is on land: put the rover ashore to work it.");
+  const wet = wetSiteBlocker(state, world, ctx.bodyId, found.deposit, "deposit");
+  if (wet) return fail(wet);
   if (hexDistance(found.deposit, ctx.rover) > range) {
-    const what = v === "boat" ? "Sail the boat" : "Drive the rover";
-    return fail(range > 1 ? `${what} within ${range} hexes of the deposit first.` : `${what} next to the deposit first.`);
+    return fail(range > 1 ? `Drive the rover within ${range} hexes of the deposit first.` : "Drive the rover next to the deposit first.");
   }
   return ok({ d: found.deposit, know: found.know });
 }
@@ -1273,10 +1263,10 @@ export function drill(state: GameState, world: World, key: SiteKey, maxHours = I
   if (peak) return fail(peak);
   const remaining = remainingTonnes(know, d);
   if (remaining <= 0) return fail("This deposit is worked out.");
-  const bed = vehicleCargoT(state, vehicleOf(rover));
+  const bed = effectiveStats(state).roverCargoT;
   const room = bed - cargoTonnes(rover.cargo);
   if (rover.disabled) return fail("The rover is disabled. Recall it with the ship.");
-  if (room <= 0.05) return fail(vehicleOf(rover) === "boat" ? "The boat's hold is full." : "The rover's cargo bed is full.");
+  if (room <= 0.05) return fail("The rover's cargo bed is full.");
 
   // Safe range (AW-237): the drill stops short of the energy the trip home needs.
   const reserve = homeReserve(state, world);
@@ -1315,7 +1305,7 @@ export function drill(state: GameState, world: World, key: SiteKey, maxHours = I
   state.stats.tonnesMined += tonnes;
   advanceTime(state, hours * HOUR * SHIFT_FACTOR);
   creatureWatch(state, world, hours * HOUR * SHIFT_FACTOR);
-  log(state, "info", `${vehicleOf(rover) === "boat" ? "Dredged" : "Drilled"} ${tonnes} t of ${COMMODITIES[d.commodity].name.toLowerCase()} in ${formatDuration(hours * HOUR * SHIFT_FACTOR)}.`);
+  log(state, "info", `${siteOnWater(world, bodyId, d) ? "Dredged" : "Drilled"} ${tonnes} t of ${COMMODITIES[d.commodity].name.toLowerCase()} in ${formatDuration(hours * HOUR * SHIFT_FACTOR)}.`);
 
   const where = placeName(world, bodyId, state);
   if (tonnes > 0) recordFind(state, "mineral", d.commodity, where, COMMODITIES[d.commodity].name);
@@ -1455,10 +1445,9 @@ export function collectSample(state: GameState, world: World, key: SiteKey): Res
   if (!found) return fail("Unknown flora site.");
   const { site, know } = found;
   if (know.floraSampled.includes(site.id)) return fail("Already sampled here.");
-  const wet = siteOnWater(world, bodyId, site);
-  if (wet && vehicleOf(rover) !== "boat") return fail("That's sea life: take the boat out to sample it.");
-  if (!wet && vehicleOf(rover) === "boat") return fail("Those grow ashore: put the rover ashore to sample them.");
-  if (hexDistance(site, rover) > 1) return fail(wet ? "Sail the boat next to it first." : "Drive the rover next to the plants first.");
+  const wet = wetSiteBlocker(state, world, bodyId, site, "plants");
+  if (wet) return fail(wet);
+  if (hexDistance(site, rover) > 1) return fail(siteOnWater(world, bodyId, site) ? "Drive the rover next to it first." : "Drive the rover next to the plants first.");
   // Room in the cases, and in the ship's racks for when it's home (AW-269).
   const noRoom = specimenRoomBlocker(state, rover, 1);
   if (noRoom) return fail(noRoom);
@@ -1491,29 +1480,8 @@ export function stowRover(state: GameState, world: World): Result<Unloading> {
   const ctx = surfaceCtx(state, world);
   if (!ctx.ok) return ctx;
   const { rover } = ctx.value;
-  const loc = state.location as Extract<GameState["location"], { kind: "surface" }>;
-  if (hexDistance(rover, shipTile(state, world)) > 1) {
-    return fail(vehicleOf(rover) === "boat" ? "Sail the boat back to the ship first." : "Drive the rover back to the ship first.");
-  }
-  if (loc.parkedBoat) {
-    // The rover came home overland and left the boat moored: the ship hops out for it (AW-371).
-    const why = fetchBoatBlocker(state);
-    if (why) return fail(why);
-    state.ship.fuel -= RECALL_FUEL;
-    advanceTime(state, RECALL_MINUTES);
-    log(state, "travel", "Hopped the ship out to the moored boat and winched it aboard, then set down by the rover again.");
-  }
+  if (hexDistance(rover, shipTile(state, world)) > 1) return fail("Drive the rover back to the ship first.");
   return ok(unloadAll(state));
-}
-
-/** Why the ship can't hop out for a boat left moored offshore (null if it can, or there's none to fetch). */
-export function fetchBoatBlocker(state: GameState): string | null {
-  const loc = state.location;
-  if (loc.kind !== "surface" || !loc.parkedBoat) return null;
-  if (state.ship.fuel < RECALL_FUEL) {
-    return `The boat is moored offshore, and fetching it with the ship takes ${RECALL_FUEL} fuel. Drive the rover back aboard and sail it home instead.`;
-  }
-  return null;
 }
 
 /** What stowing the vehicles moved: tonnes of cargo, and living samples into the racks (AW-353). */
@@ -1535,10 +1503,10 @@ export function unloadingText(u: Unloading): string {
   return text;
 }
 
-/** Unload, stow and plug in every vehicle that's out (the boat and the rover on its deck, or the rover). */
+/** Unload, stow and plug in the rover. */
 function unloadAll(state: GameState): Unloading {
   const loc = state.location as Extract<GameState["location"], { kind: "surface" }>;
-  const vehicles = [loc.rover, loc.roverAboard, loc.parkedBoat].filter((v): v is RoverState => !!v);
+  const vehicles = [loc.rover].filter((v): v is RoverState => !!v);
   const capacity = effectiveStats(state).cargoCapacityT;
   let unloaded = 0;
   let jettisoned = 0;
@@ -1558,14 +1526,11 @@ function unloadAll(state: GameState): Unloading {
       samples += Math.max(0, moved);
       lostSamples += n - Math.max(0, moved);
     }
-    if (vehicleOf(v) === "boat") state.ship.boatEnergy = v.energy;
-    else state.ship.roverEnergy = v.energy;
+    state.ship.roverEnergy = v.energy;
   }
   if (lostSamples > 0) log(state, "warning", `The containment racks are full. ${lostSamples} sample(s) had to be released.`);
   advanceTime(state, ROVER_STOW_MINUTES);
   loc.rover = null;
-  loc.roverAboard = undefined;
-  loc.parkedBoat = undefined;
   if (jettisoned > 0.05) log(state, "warning", `The hold is full. ${jettisoned.toFixed(1)} t of ore left on the ground.`);
   return { unloaded, jettisoned, samples, samplesReleased: lostSamples };
 }
@@ -1602,9 +1567,9 @@ export function rechargeRover(state: GameState, world: World): Result<{ hours: n
   if (hexDistance(rover, shipTile(state, world)) > 1) {
     return fail("Drive the rover back to the ship to recharge.");
   }
-  const full = vehicleEnergyMax(state, vehicleOf(rover));
+  const full = effectiveStats(state).roverEnergy;
   const charged = rover.energy >= full - 0.5;
-  if (charged && !hasSamplesAboard(rover)) return fail(vehicleOf(rover) === "boat" ? "The boat's cells are already full." : "The rover's cells are already full.");
+  if (charged && !hasSamplesAboard(rover)) return fail("The rover's cells are already full.");
   const samples = handOverSamples(state, rover);
   if (samples > 0) {
     advanceTime(state, SAMPLE_HANDOVER_MINUTES);
@@ -1632,13 +1597,6 @@ export function recallRover(state: GameState, world: World): Result {
   if (state.ship.fuel < RECALL_FUEL) return fail("Not enough fuel to hop the ship over to the rover.");
   state.ship.fuel -= RECALL_FUEL;
   advanceTime(state, RECALL_MINUTES);
-  const loc = state.location as Extract<GameState["location"], { kind: "surface" }>;
-  if (vehicleOf(rover) === "boat" || loc.parkedBoat) {
-    // The boat can't come ashore under its own power: the ship picks up everything and stows it.
-    unloadAll(state);
-    log(state, "warning", "Hopped the ship out to the boat and winched everything aboard. It cost fuel and three hours.");
-    return ok(undefined);
-  }
   const home = shipTile(state, world);
   rover.x = home.x;
   rover.y = home.y;
@@ -2155,7 +2113,6 @@ export function specimenQuote(state: GameState, keys?: readonly string[]): { tot
 // --- the selected hex (playtest 13) ---------------------------------------------------------------
 
 export interface HexRoute {
-  vehicle: "rover" | "boat";
   /** Straight-line distance, km. */
   km: number;
   reachable: boolean;
@@ -2179,10 +2136,8 @@ export interface HexInfo {
   shipKm: number;
   /** Could the ship hop and set down here, and what would it burn? */
   ship: { canSetDown: boolean; fuel: number | null; reason?: string };
-  /** The vehicle that's out (rover or boat), if any. */
+  /** The rover's route there, if it's out. */
   route: HexRoute | null;
-  /** The other vehicle, if one is parked (the boat moored while the rover is ashore): distance only. */
-  parked: { vehicle: "rover" | "boat"; km: number } | null;
 }
 
 /** Everything the surface view's Selected Hex panel shows about one hex (planet-wide coordinates). */
@@ -2217,8 +2172,7 @@ export function hexInfo(state: GameState, world: World, x: number, y: number): H
 
   let route: HexRoute | null = null;
   if (loc.rover) {
-    const v = vehicleOf(loc.rover);
-    const base: HexRoute = { vehicle: v, km: km(loc.rover), reachable: false };
+    const base: HexRoute = { km: km(loc.rover), reachable: false };
     if (loc.rover.x === x && loc.rover.y === y) route = { ...base, reachable: true, hours: 0, energy: 0, enough: true };
     else {
       const mobility = vehicleMobility(state, world);
@@ -2226,7 +2180,10 @@ export function hexInfo(state: GameState, world: World, x: number, y: number): H
       if (!path) {
         route = {
           ...base,
-          reason: v === "boat" ? "Not open water the boat can reach." : t === Terrain.liquid ? `${terrainName(body, t)}: the rover can't drive there.` : "No route the rover can drive.",
+          reason:
+            t === Terrain.liquid && !canSwim(state, world, loc.bodyId)
+              ? `${terrainName(body, t)}: ${seaBlocker(state, world, loc.bodyId)}`
+              : "No route the rover can drive.",
         };
       } else {
         const energy = routeEnergy(state, path);
@@ -2235,7 +2192,6 @@ export function hexInfo(state: GameState, world: World, x: number, y: number): H
       }
     }
   }
-  const parkedState = loc.parkedBoat ? { vehicle: "boat" as const, p: loc.parkedBoat } : null;
   const post = outpostOnHex(state, world, loc.bodyId, here);
   return {
     x,
@@ -2247,7 +2203,6 @@ export function hexInfo(state: GameState, world: World, x: number, y: number): H
     shipKm: km(ship),
     ship: shipInfo,
     route,
-    parked: parkedState ? { vehicle: parkedState.vehicle, km: km(parkedState.p) } : null,
   };
 }
 

@@ -16,13 +16,8 @@
  "radShielding": 20901,
  "surveyArray": 21001,
  "deepDrill": 21103,
- "boat": 21203,
- "cryoFloats": {
-  "seed": 21303,
-  "dark": 0.97
- },
- "cryoFloats2": 21403,
- "acidLining": 21500,
+ "boat": 1,
+ "cryoFloats": 21312,
  "liftCells": 21603,
  "latticeSleeves": 21702,
  "fieldXenolab": 21800,
@@ -71,7 +66,5 @@
   "seed": 24102,
   "dark": 0.97
  },
- "probeBay2": 24200,
- "boatCells": 24300,
- "boatMotors": 24410
+ "probeBay2": 24200
 }

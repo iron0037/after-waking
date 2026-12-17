@@ -50,8 +50,7 @@ describe("the Exchange note's red flag (AW-226)", () => {
 });
 
 describe("shipyard headings (AW-226)", () => {
-  it("boat gear has its own heading", () => {
-    for (const id of ["boat", "cryoFloats", "cryoFloats2"]) expect(UPGRADES_BY_ID.get(id)!.category).toBe("boat");
-    expect([...UPGRADES_BY_ID.values()].filter((u) => u.name.toLowerCase().includes("boat")).every((u) => u.category === "boat")).toBe(true);
+  it("the amphibious gear sits under the rover's heading (AW-376)", () => {
+    for (const id of ["boat", "cryoFloats"]) expect(UPGRADES_BY_ID.get(id)!.category).toBe("rover");
   });
 });

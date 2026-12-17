@@ -11,7 +11,6 @@ import { canEnter, stepCost } from "./pathfinding";
 import { fail, ok, type Result } from "./result";
 import { exploredFraction, isExplored, REGION_SIZE } from "./surface";
 import { knowledge, moveRoverTo, rechargeRover, routeEnergyMult, sensorSweep, shipTile, spareCellEnergy, vehicleMobility } from "./actions";
-import { vehicleOf } from "./vehicles";
 import { log, type GameState } from "./state";
 import { DAY, type Vec2 } from "./units";
 import type { World } from "./world";
@@ -43,8 +42,6 @@ export function autoExploreBlockers(state: GameState, world: World): string[] {
   const loc = state.location;
   if (loc.kind !== "surface") return ["Land first."];
   if (!loc.rover) return ["Deploy the rover first."];
-  if (vehicleOf(loc.rover) !== "rover") return ["Auto-explore drives the rover, not the boat."];
-  if (loc.parkedBoat || loc.roverAboard) return ["Bring the boat and the rover back together first."];
   const region = world.surface(loc.bodyId).regionAt(shipTile(state, world).x, shipTile(state, world).y) ?? loc.region;
   if (exploredFraction(knowledge(state, loc.bodyId, region)) >= 0.999) return ["This region is already swept."];
   return [];
@@ -95,7 +92,7 @@ function energyMap(state: GameState, world: World, bodyId: string, from: Vec2, b
     for (const n of neighbors(x, y)) {
       if (n.x < box.x0 || n.y < box.y0 || n.x > box.x1 || n.y > box.y1) continue;
       if (!canEnter(surface, n.x, n.y, mobility)) continue;
-      const nc = c + stepCost(surface, n.x, n.y, mobility).energy * mult;
+      const nc = c + stepCost(surface, n.x, n.y, mobility, { x, y }).energy * mult;
       const k = key(n.x, n.y);
       if (nc < (best.get(k) ?? Infinity)) {
         best.set(k, nc);

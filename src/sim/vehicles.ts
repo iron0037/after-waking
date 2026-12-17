@@ -1,60 +1,50 @@
 /**
- * Surface vehicles (AW-17): the rover on land and the boat on water. Both use RoverState; the
- * one being driven sits in `location.rover`. Pure helpers only; the verbs live in actions.ts
- * and boat.ts.
+ * The surface vehicle (AW-17, AW-376): one rover. With the amphibious conversion it also crosses open water, dredges
+ * the seabed and meets sea life; exotic seas need the sealed hull too. (The survey boat it replaced was a second
+ * vehicle; old saves are converted in save.ts.) Pure helpers only; the verbs live in actions.ts.
  */
+import { SEAS } from "../data/seas";
 import type { World } from "./world";
 import type { Mobility } from "./pathfinding";
 import { effectiveStats } from "./perks";
-import type { GameState, RoverState } from "./state";
+import type { GameState } from "./state";
 import { Terrain } from "./surface";
 import type { Vec2 } from "./units";
 
-export type Vehicle = "rover" | "boat";
-
-export function vehicleOf(v: RoverState): Vehicle {
-  return v.vehicle ?? "rover";
+/** Sea creatures keep to open water. */
+export function waterOnlyMobility(): Mobility {
+  return { canClimb: false, water: true };
 }
 
-/** The boat sails liquid hexes only, and can pass over the ship's hex (`ship`) between waters (AW-245). */
-export function boatMobility(ship?: Vec2): Mobility {
-  return ship ? { canClimb: false, water: true, ship: { x: ship.x, y: ship.y } } : { canClimb: false, water: true };
-}
-
-/** Is this hex open water (where only the boat can work)? */
+/** Is this hex open water? */
 export function siteOnWater(world: World, bodyId: string, p: Vec2): boolean {
   return world.surface(bodyId).terrainAt(p.x, p.y) === Terrain.liquid;
 }
 
-export function vehicleCargoT(state: GameState, v: Vehicle): number {
+/** Has the rover had its amphibious conversion? */
+export function isAmphibious(state: GameState): boolean {
+  return effectiveStats(state).amphibious;
+}
+
+/** Why the rover can't take to this world's seas, or null if it can. */
+export function seaBlocker(state: GameState, world: World, bodyId: string): string | null {
   const stats = effectiveStats(state);
-  return v === "boat" ? stats.boatCargoT : stats.roverCargoT;
-}
-
-export function vehicleEnergyMax(state: GameState, v: Vehicle): number {
-  const stats = effectiveStats(state);
-  return v === "boat" ? stats.boatEnergy : stats.roverEnergy;
-}
-
-export function hasBoat(state: GameState): boolean {
-  return effectiveStats(state).boatEnergy > 0;
-}
-
-/** What's out on the surface: the vehicle being driven, the boat moored offshore, the rover riding the boat. */
-export function vehiclesOut(state: GameState): { rover: boolean; boat: boolean } {
-  const loc = state.location;
-  if (loc.kind !== "surface") return { rover: false, boat: false };
-  const active = loc.rover ? vehicleOf(loc.rover) : null;
-  return { rover: active === "rover" || !!loc.roverAboard, boat: active === "boat" || !!loc.parkedBoat };
-}
-
-/**
- * Why the vehicle being driven (null: nothing out) can't work a site, or null if it can. Seabed
- * deposits and sea life are the boat's; everything ashore is the rover's. Same wording as the verbs.
- */
-export function vehicleMismatch(vehicle: Vehicle | null, wet: boolean, what: "deposit" | "plants"): string | null {
-  if (vehicle === null) return wet ? "Launch the boat first." : "Deploy the rover first.";
-  if (wet && vehicle !== "boat") return what === "deposit" ? "That seam is under the sea: take the boat out to dredge it." : "That's sea life: take the boat out to sample it.";
-  if (!wet && vehicle === "boat") return what === "deposit" ? "That deposit is on land: put the rover ashore to work it." : "Those grow ashore: put the rover ashore to sample them.";
+  if (!stats.amphibious) return "The rover can't cross water without its amphibious conversion. The Midshipmen fit them.";
+  const sea = world.body(bodyId).body.sea;
+  const needs = sea ? SEAS[sea].sealNeeded : null;
+  if (needs && !stats.sealedHull) return `${needs} Check the Shipyard.`;
   return null;
+}
+
+/** Can the rover cross this world's seas? */
+export function canSwim(state: GameState, world: World, bodyId: string): boolean {
+  return seaBlocker(state, world, bodyId) === null;
+}
+
+/** Why the rover can't work a site at sea here (seabed deposits, sea life), or null if it can (or the site is ashore). */
+export function wetSiteBlocker(state: GameState, world: World, bodyId: string, p: Vec2, what: "deposit" | "plants"): string | null {
+  if (!siteOnWater(world, bodyId, p)) return null;
+  const why = seaBlocker(state, world, bodyId);
+  if (!why) return null;
+  return effectiveStats(state).amphibious ? why : what === "deposit" ? "That seam is under the sea: the rover needs its amphibious conversion to dredge it." : "That's sea life: the rover needs its amphibious conversion to reach it.";
 }

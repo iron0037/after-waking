@@ -2,7 +2,7 @@
  * Which sounds an action makes (AW-31, AW-281): worked out from the game before and after it, so the
  * rules in src/sim stay silent. Pure, so it's tested without a browser.
  */
-import { DAY, incidentKindOf, playerSide, visibleCreatures, type EncounterOutcome, type GameState, type World } from "../../sim";
+import { DAY, incidentKindOf, playerSide, Terrain, visibleCreatures, type EncounterOutcome, type GameState, type World } from "../../sim";
 import type { SoundId } from "./synth";
 
 export interface SurfaceSnapshot {
@@ -149,7 +149,8 @@ function surfaceSnapshot(state: GameState, world?: World): SurfaceSnapshot | nul
     bodyId: loc.bodyId,
     shipX: loc.ship?.x ?? -1,
     shipY: loc.ship?.y ?? -1,
-    rover: r ? { vehicle: r.vehicle ?? "rover", x: r.x, y: r.y, energy: r.energy } : null,
+    // Afloat (AW-376): the amphibious rover on open water sounds like a boat, and splashes in.
+    rover: r ? { vehicle: world?.surface(loc.bodyId).terrainAt(r.x, r.y) === Terrain.liquid ? "boat" : "rover", x: r.x, y: r.y, energy: r.energy } : null,
     deposits,
     flora,
     extracted,

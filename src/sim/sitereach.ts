@@ -3,13 +3,12 @@
  * name by it, as the body list does for landing (AW-247): green now, muted if it needs gear first.
  * Gear only: a site cut off by water or rock is still "now"; the route planner says so when you drive.
  */
-import { SEAS } from "../data/seas";
 import type { LandingTier } from "./landing";
 import { effectiveStats } from "./perks";
 import type { GameState } from "./state";
 import { Terrain } from "./surface";
 import type { Vec2 } from "./units";
-import { hasBoat } from "./vehicles";
+import { seaBlocker } from "./vehicles";
 import type { World } from "./world";
 
 export type ReachTier = Exclude<LandingTier, "never">;
@@ -25,10 +24,8 @@ export function siteReach(state: GameState, world: World, bodyId: string, site: 
   const stats = effectiveStats(state);
   const t = world.surface(bodyId).terrainAt(site.x, site.y);
   if (t === Terrain.liquid) {
-    if (!hasBoat(state)) return { tier: "gear", why: "Under the water: it needs a survey boat (the Midshipmen fit them)." };
-    const sea = world.body(bodyId).body.sea;
-    const needs = sea ? SEAS[sea].boatNeeds : null;
-    if (needs && !stats[needs.flag]) return { tier: "gear", why: `${needs.why}` };
+    const why = seaBlocker(state, world, bodyId);
+    if (why) return { tier: "gear", why: stats.amphibious ? why : "Under the water: the rover needs its amphibious conversion (the Midshipmen fit them)." };
   } else if (t === Terrain.mountain && !stats.roverCanClimb) {
     return { tier: "gear", why: "Up in the mountains: the rover needs all-terrain treads." };
   }

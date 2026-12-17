@@ -1,7 +1,7 @@
 /**
  * The captain's ships (AW-103): buy a clan's hull, lay ships up at the Intrepid, and take command of
  * another. Only the ship you're flying is in use. Its fitted gear, fuel, probes and battle damage stay
- * with it; the rover, the boat and their gear, the hold and the specimen racks move with the captain.
+ * with it; the rover and its gear, the hold and the specimen racks move with the captain.
  */
 import { HULLS, HULLS_BY_ID, HULL_RESALE, HULL_STANDING, QUIRKS, SWAP_MINUTES, type Hull, type HullId } from "../data/hulls";
 import { CLAN_NAMES, UPGRADES_BY_ID } from "../data/ship";
@@ -192,7 +192,7 @@ export function commandBlockers(state: GameState, index: number): string[] {
 }
 
 /**
- * Take command of a berthed ship. The crew, the rover and the boat (with their gear and charge), the
+ * Take command of a berthed ship. The crew, the rover (with its gear and charge), the
  * hold and the specimens come across; the old ship is berthed with its own fittings, fuel and probes.
  */
 export function commandShip(state: GameState, index: number): Result<ShipState> {
@@ -201,7 +201,7 @@ export function commandShip(state: GameState, index: number): Result<ShipState> 
   const berthed = [...(state.berthed ?? [])];
   const next = berthed[index]!;
   const prev = state.ship;
-  // The rover's and the boat's gear moves across (AW-268: drills too). What the new hull can't take
+  // The rover's gear moves across (AW-268: drills too). What the new hull can't take
   // (the Bulker-only core drill) stays aboard the old ship, and so does a spare the new one already has.
   const nextHull = hullOf(next);
   const moving = prev.upgrades.filter((id) => isVehicleGear(id) && !next.upgrades.includes(id) && fitBlocker(nextHull, id) === null);
@@ -213,7 +213,7 @@ export function commandShip(state: GameState, index: number): Result<ShipState> 
   prev.cargo = {};
   if (prev.specimens) next.specimens = prev.specimens;
   delete prev.specimens;
-  for (const key of ["roverEnergy", "boatEnergy", "roverWrecked"] as const) {
+  for (const key of ["roverEnergy", "roverWrecked"] as const) {
     if (prev[key] !== undefined) (next as unknown as Record<string, unknown>)[key] = prev[key];
     else delete next[key];
     delete prev[key];

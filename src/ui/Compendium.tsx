@@ -42,7 +42,7 @@ export function Compendium({ session, onClose }: { session: GameSession; onClose
     hint: f.floating
       ? "Drifts in the atmosphere of a gas or ice giant; only a probe can bring one up"
       : f.seas
-        ? `Lives in seas of ${f.seas.map((s) => SEAS[s].liquid).join(" and ")}; sample it from the boat`
+        ? `Lives in seas of ${f.seas.map((s) => SEAS[s].liquid).join(" and ")}; the amphibious rover can sample it`
         : `Grows on ${f.climates.map((c) => CLIMATE_HINT[c]).join(" and ")}`,
     rarity: f.rarity,
   });
@@ -54,7 +54,7 @@ export function Compendium({ session, onClose }: { session: GameSession; onClose
     name: c.name,
     color: c.color,
     blurb: c.blurb,
-    hint: `${c.badlands ? "Only on Badlands worlds" : c.aquatic ? `In the seas of ${c.climates.map((k) => CLIMATE_HINT[k]).join(" and ")}; meet it in the boat` : `Roams ${c.climates.map((k) => CLIMATE_HINT[k]).join(" and ")}`}; ${TEMPERAMENT_HINT[c.temperament]}`,
+    hint: `${c.badlands ? "Only on Badlands worlds" : c.aquatic ? `In the seas of ${c.climates.map((k) => CLIMATE_HINT[k]).join(" and ")}; the amphibious rover meets it on the water` : `Roams ${c.climates.map((k) => CLIMATE_HINT[k]).join(" and ")}`}; ${TEMPERAMENT_HINT[c.temperament]}`,
     rarity: c.rarity,
   });
   const landFauna: Card[] = CREATURES.filter((c) => !c.aquatic && !c.badlands).map(creatureCard);

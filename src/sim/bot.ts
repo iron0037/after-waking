@@ -37,8 +37,6 @@ import {
   stowRover,
   recallRover,
   wait,
-  relocateShip,
-  hopFuelTo,
   callForRescue,
   departureReadyAt,
   isWaitBlocker,
@@ -65,11 +63,7 @@ import { frontierTonnage, REGION_SIZE, regionKey, scoutedShare } from "./surface
 import { DAY } from "./units";
 import { completeContract, contractProgress, type Contract } from "./contracts";
 import { autoExplore, autoExploreBlockers } from "./autoexplore";
-import { workDeposit } from "./automation";
-import { boatDock, launchBoat } from "./boat";
-import { boatMobility, hasBoat } from "./vehicles";
-import { SEA_ID_BASE, Terrain } from "./surface";
-import { SEAS } from "../data/seas";
+import { isAmphibious } from "./vehicles";
 import { World } from "./world";
 
 export interface BotReport {
@@ -274,13 +268,13 @@ function bodyScore(state: GameState, body: Body): number {
     (sum, [id, a]) => sum + a * Math.sqrt(COMMODITIES[id].basePrice),
     0,
   );
-  // A captain with a boat also counts the seabed (seams there draw on the same resources): water worlds rank higher.
-  return land * (1 + (hasBoat(state) ? seaShare(body) : 0));
+  // An amphibious rover also works the seabed (seams there draw on the same resources): water worlds rank higher.
+  return land * (1 + (isAmphibious(state) ? seaShare(state, body) : 0));
 }
 
-/** The share of a world under open water the boat can sail (exotic seas need kit the bot doesn't buy). */
-function seaShare(body: Body): number {
-  if (body.sea) return 0;
+/** The share of a world under open water the rover can cross (exotic seas need the sealed hull). */
+function seaShare(state: GameState, body: Body): number {
+  if (body.sea && !effectiveStats(state).sealedHull) return 0;
   if (body.kind === "ocean") return 0.75;
   if (body.kind === "terrestrial") return body.waterShare ?? 0.3;
   return 0;
@@ -354,8 +348,6 @@ function mineSystem(
       if (holdFull()) break;
       if (must(`land on ${body.name}`, land(state, world, region)) === null) break;
       workRegion(state, world, body, region, rng, must);
-      // A captain with a boat works the seabed too, before lifting off (the career report's boat study).
-      if (hasBoat(state) && !holdFull()) workSea(state, world, body, region, rng, must);
       if (must(`launch from ${body.name}`, launch(state, world)) === null) return;
     }
   }
@@ -401,7 +393,7 @@ function workRegion(
     const candidates = surface
       .deposits(region)
       .filter((d) => know.discovered.includes(d.id) && remainingTonnes(know, d) > 0.5 && d.depthM <= stats.drillMaxDepthM)
-      .map((d) => ({ d, path: findPath(surface, rover, d, roverMobility(state)) }))
+      .map((d) => ({ d, path: findPath(surface, rover, d, roverMobility(state, world)) }))
       .filter((c) => c.path !== null)
       .map((c) => ({ ...c, score: valuePerHour(c.d, c.path!.length) }))
       // Not worth the crew's wages (about 12 cr/h for six on shift, after AW-142) unless the bed is nearly full anyway.
@@ -409,7 +401,7 @@ function workRegion(
       .sort((a, b) => b.score - a.score);
 
     const homeCost = (from: { x: number; y: number }) =>
-      routeEnergy(state, findPath(surface, from, shipTile(state, world), roverMobility(state)));
+      routeEnergy(state, findPath(surface, from, shipTile(state, world), roverMobility(state, world)));
 
     const next = candidates[0];
     if (next) {
@@ -447,7 +439,7 @@ function workRegion(
     // Explore within the landing region (its deposits are the ones the bot ranks).
     const tx = origin.x + clampTo(rover.x - origin.x + rng.int(-12, 12), REGION_SIZE);
     const ty = origin.y + clampTo(rover.y - origin.y + rng.int(-12, 12), REGION_SIZE);
-    const path = findPath(surface, rover, { x: tx, y: ty }, roverMobility(state));
+    const path = findPath(surface, rover, { x: tx, y: ty }, roverMobility(state, world));
     if (!path) continue;
     const go = routeEnergy(state, path);
     if (rover.energy - go - homeCost({ x: tx, y: ty }) < 15) {
@@ -462,79 +454,6 @@ function workRegion(
     }
   }
   returnAndUnload(state, world, must);
-}
-
-/**
- * The boat's turn in a region: hop the ship to a shore if it isn't on one (fuel allowing), sail out to sweep the water
- * for seabed deposits, then have the crew work the best ones (the same Work routine a player uses).
- */
-function workSea(state: GameState, world: World, body: Body, region: number, rng: Rng, must: <T>(label: string, r: Result<T>) => T | null): void {
-  const surface = world.surface(body.id);
-  const origin = surface.origin(region);
-  const stats = () => effectiveStats(state);
-  const holdRoom = () => stats().cargoCapacityT - cargoTonnes(state.ship.cargo);
-  if (holdRoom() < 5) return;
-  // Exotic seas need kit (cryo floats, an acid lining): no point hopping to a shore the boat can't sail from.
-  const needs = body.sea ? SEAS[body.sea].boatNeeds : null;
-  if (needs && !stats()[needs.flag]) return;
-
-  if (!boatDock(state, world)) {
-    // The nearest shore in the region the ship can stand on, with open water beside it.
-    const here = shipTile(state, world);
-    let best: { x: number; y: number } | null = null;
-    for (let y = origin.y; y < origin.y + REGION_SIZE; y++) {
-      for (let x = origin.x; x < origin.x + REGION_SIZE; x++) {
-        if (surface.terrainAt(x, y) !== Terrain.plain) continue;
-        const wet = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => surface.terrainAt(x + dx!, y + dy!) === Terrain.liquid);
-        if (wet && (!best || hexDistance(here, { x, y }) < hexDistance(here, best))) best = { x, y };
-      }
-    }
-    if (!best) return;
-    // Only if the tanks stay at least half full afterwards: the trip home comes first.
-    if (state.ship.fuel - hopFuelTo(state, world, best.x, best.y) < stats().fuelCapacity * 0.5) return;
-    if (!relocateShip(state, world, best.x, best.y).ok || !boatDock(state, world)) return;
-  }
-
-  // Sweep the water for seabed deposits.
-  const know = knowledge(state, body.id, region);
-  if (must("launch boat", launchBoat(state, world)) === null) return;
-  const mobility = boatMobility(shipTile(state, world));
-  const dockAt = () => boatDock(state, world) ?? shipTile(state, world);
-  for (let sweep = 0; sweep < 6; sweep++) {
-    const loc = state.location;
-    if (loc.kind !== "surface" || !loc.rover) break;
-    const boat = loc.rover;
-    const tx = origin.x + clampTo(boat.x - origin.x + rng.int(-14, 14), REGION_SIZE);
-    const ty = origin.y + clampTo(boat.y - origin.y + rng.int(-14, 14), REGION_SIZE);
-    const out = findPath(surface, boat, { x: tx, y: ty }, mobility);
-    const back = findPath(surface, { x: tx, y: ty }, dockAt(), mobility);
-    if (!out || !back || routeEnergy(state, out) + routeEnergy(state, back) + 10 > boat.energy) continue;
-    const went = moveRoverTo(state, world, tx, ty);
-    if (!went.ok || went.value.stopped) break;
-  }
-  const loc = state.location;
-  if (loc.kind === "surface" && loc.rover) {
-    const home = dockAt();
-    const moved = moveRoverTo(state, world, home.x, home.y);
-    if (!moved.ok || moved.value.stopped) must("recall boat", recallRover(state, world));
-    if (state.location.kind === "surface" && state.location.rover) must("stow boat", stowRover(state, world));
-  }
-
-  // Work the seabed deposits found, best first, while the hold has room.
-  const seams = surface
-    .deposits(region)
-    .filter((d) => d.id >= SEA_ID_BASE && know.discovered.includes(d.id) && remainingTonnes(know, d) > 0.5 && d.depthM <= stats().drillMaxDepthM)
-    .sort((a, b) => COMMODITIES[b.commodity].basePrice * drillRate(state, b) - COMMODITIES[a.commodity].basePrice * drillRate(state, a));
-  for (const d of seams) {
-    if (holdRoom() < 2) break;
-    const r = workDeposit(state, world, d.key);
-    if (!r.ok || r.value.stop === "low energy") break;
-  }
-  // Anything still out (a run that came up short) is fetched before lift-off.
-  const after = state.location;
-  if (after.kind === "surface" && after.rover) {
-    if (!stowRover(state, world).ok) must("recall boat", recallRover(state, world));
-  }
 }
 
 function returnAndUnload(state: GameState, world: World, must: <T>(label: string, r: Result<T>) => T | null): boolean {

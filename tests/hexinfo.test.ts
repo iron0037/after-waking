@@ -31,7 +31,7 @@ describe("selected hex", () => {
     if (info.ship.canSetDown) expect(info.ship.fuel).toBeGreaterThan(0);
     deployRover(s, world);
     info = hexInfo(s, world, near.x, near.y)!;
-    expect(info.route?.vehicle).toBe("rover");
+    expect(info.route).not.toBeNull();
     if (info.route?.reachable) {
       expect(info.route.hours).toBeGreaterThan(0);
       expect(info.route.enough).toBe(true);

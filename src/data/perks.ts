@@ -69,11 +69,11 @@ const TREES: Record<Station, readonly (readonly Row[])[]> = {
       ["pursuit-course", "Pursuit Course", "Raiders met in flight: +15% to outrun them, +10% to slip past."],
     ],
     [
-      ["pathfinder", "Pathfinder", "Rover and boat routes use 10% less energy."],
+      ["pathfinder", "Pathfinder", "Rover routes use 10% less energy, on land and water."],
       ["hop-master", "Hop Master", "Ship hops cost half the fuel."],
       ["survey-pattern", "Survey Pattern", "Auto-explore follows a planned sweep: it goes where it uncovers the most fog for the energy, not just to the nearest."],
       ["storm-pilot", "Storm Pilot", "Landing ratings for gravity and pressure +20%."],
-      ["ground-navigator", "Ground Navigator", "The rover crosses rough ground as if it were plain, and the boat rides the currents: 15% faster at sea."],
+      ["ground-navigator", "Ground Navigator", "The rover crosses rough ground as if it were plain."],
     ],
   ],
   engineering: [
@@ -85,8 +85,8 @@ const TREES: Record<Station, readonly (readonly Row[])[]> = {
       ["overdrive", "Overdrive", "Breaking away in battle: a 40% speed burst, with a 1-in-4 chance of straining the drives."],
     ],
     [
-      ["power-management", "Power Management", "+15% rover and boat energy capacity."],
-      ["fast-charge", "Fast Charge", "The rover and the boat charge twice as fast at the ship."],
+      ["power-management", "Power Management", "+15% rover energy capacity."],
+      ["fast-charge", "Fast Charge", "The rover charges twice as fast at the ship."],
       ["sensor-boost", "Sensor Boost", "+1 hex of sensor sweep."],
       ["fire-control", "Fire Control", "In battle: weapons hit more often and 10% harder."],
       ["shield-tuning", "Shield Tuning", "In battle: shields soak 15% more."],
@@ -95,8 +95,8 @@ const TREES: Record<Station, readonly (readonly Row[])[]> = {
       ["drill-master", "Drill Master", "+2 effective Engineering levels for drill rate."],
       ["jury-rig", "Jury-Rig", "The first incident on each landing costs no time."],
       ["deep-bore", "Deep Bore", "The drill reaches 20% deeper."],
-      ["rover-overhaul", "Vehicle Overhaul", "+25% rover and boat cargo capacity."],
-      ["long-shifts", "Long Shifts", "The rover and the boat each carry a spare cell pack, half a charge: when the cells run low on a trip out, the crew plugs it in instead of coming home. It recharges with the vehicle."],
+      ["rover-overhaul", "Rover Overhaul", "+25% rover cargo capacity."],
+      ["long-shifts", "Long Shifts", "The rover carries a spare cell pack, half a charge: when the cells run low on a trip out, the crew plugs it in instead of coming home. It recharges with the rover."],
     ],
   ],
   comms: [
@@ -131,7 +131,7 @@ const TREES: Record<Station, readonly (readonly Row[])[]> = {
       ["combat-medic", "Combat Medic", "Injuries taken in a fight are one step less severe."],
     ],
     [
-      ["containment", "Containment", "+2 specimen slots on the rover, the boat and the ship."],
+      ["containment", "Containment", "+2 specimen slots on the rover and the ship."],
       ["culture-lab", "Culture Lab", "+2 effective Medical levels for specimen prices."],
       ["pathogen-screen", "Pathogen Screen", "Immunity to alien sickness events.", "hostile life"],
       ["bio-assay", "Bio-Assay", "Specimens show which research projects want them."],

@@ -239,7 +239,7 @@ export const HULL_STANDING = "friendly";
 /** A berthed ship sells back for this share of what its hull and fitted gear cost. */
 export const HULL_RESALE = 0.5;
 
-/** A day to shift the crew, the rover and the boat across. */
+/** A day to shift the crew and the rover across. */
 export const SWAP_MINUTES = 12 * 60;
 
 /** The secondhand corsair's history (AW-103): one quirk, rolled when you buy it. */

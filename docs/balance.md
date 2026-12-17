@@ -89,7 +89,7 @@ The user found no reason to leave the safe, nearby worlds, so the first scouts' 
 - **Bulk deliveries** now pay a 35 cr/t haulage fee on top of the goods' value.
 - **New gear:**
   - cargo pods: +150 t after the expanded hold, 48k cr,
-  - a reactor fast charger: 2× charge rate (rover and boat),
+  - a reactor fast charger: 2× charge rate,
   - uprated drive motors: 25% faster,
   - and the probe bay now includes one probe (since AW-342 it arrives full, 3 probes, at 25k).
 
