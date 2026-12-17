@@ -6,7 +6,7 @@ import { SEAS } from "../data/seas";
 import { canEnter } from "./pathfinding";
 import { revealAround, roverChargePerHour, roverMobility, shipTile, visitRegion } from "./actions";
 import { hexDistance, neighbors } from "./hex";
-import { effectiveStats } from "./perks";
+import { effectiveStats, hasPerk } from "./perks";
 import { fail, ok, type Result } from "./result";
 import { advanceTime, log, type GameState, type RoverState } from "./state";
 import { Terrain } from "./surface";
@@ -88,10 +88,10 @@ export function launchBoat(state: GameState, world: World, withRover = false, to
     ((stats.boatEnergy - boatStored) + (withRover ? stats.roverEnergy - roverStored : 0)) / roverChargePerHour(state);
   advanceTime(state, BOAT_LAUNCH_MINUTES + chargedHours * HOUR);
   state.ship.boatEnergy = stats.boatEnergy;
-  loc.rover = { x: dock.x, y: dock.y, energy: stats.boatEnergy, cargo: {}, vehicle: "boat" };
+  loc.rover = { x: dock.x, y: dock.y, energy: stats.boatEnergy, cargo: {}, vehicle: "boat", ...(hasPerk(state, "long-shifts") ? { spareCells: true } : {}) };
   if (withRover) {
     state.ship.roverEnergy = stats.roverEnergy;
-    loc.roverAboard = { x: dock.x, y: dock.y, energy: stats.roverEnergy, cargo: {} };
+    loc.roverAboard = { x: dock.x, y: dock.y, energy: stats.roverEnergy, cargo: {}, ...(hasPerk(state, "long-shifts") ? { spareCells: true } : {}) };
   }
   revealAround(state, world);
   log(state, "travel", withRover ? "Launched the boat with the rover lashed to its deck." : "Launched the boat.");

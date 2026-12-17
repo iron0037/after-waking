@@ -179,8 +179,17 @@ export function effectiveStats(state: GameState): ShipStats {
   for (const c of state.contracts ?? []) if (c.kind === "passengers" && c.status === "active") s.cargoCapacityT -= c.passengers ?? 0;
   // Lyceum captains carry the Lyceum's researchers, whose berths take hold space (the Lyceum's own scout has berths for them).
   if ((state.ship.hull ?? "freighter") !== "scout") s.cargoCapacityT += clanMods(state).cargoT;
-  if (hasPerk(state, "power-management")) s.roverEnergy = Math.round(s.roverEnergy * 1.15);
-  if (hasPerk(state, "rover-overhaul")) s.roverCargoT = Math.round(s.roverCargoT * 1.25);
+  // The vehicle perks serve the boat as well as the rover (AW-374).
+  if (hasPerk(state, "power-management")) {
+    s.roverEnergy = Math.round(s.roverEnergy * 1.15);
+    s.boatEnergy = Math.round(s.boatEnergy * 1.15);
+  }
+  if (hasPerk(state, "rover-overhaul")) {
+    s.roverCargoT = Math.round(s.roverCargoT * 1.25);
+    s.boatCargoT = Math.round(s.boatCargoT * 1.25);
+  }
+  // Ground Navigator's eye for a route reads the water too: the boat rides the currents.
+  if (hasPerk(state, "ground-navigator")) s.boatDriveTime *= 0.85;
   if (hasPerk(state, "deep-bore")) s.drillMaxDepthM = Math.round(s.drillMaxDepthM * 1.2);
   if (hasPerk(state, "afterburner")) s.cruiseSpeedC = Math.round(s.cruiseSpeedC * 1.1 * 1000) / 1000;
   if (hasPerk(state, "long-fold")) s.foldRangeLy += 1;

@@ -984,7 +984,8 @@ const SPARE_SWAP_MINUTES = 20;
 
 /** Long Shifts (AW-213): the energy still waiting in the rover's spare cell pack, or 0 if it's used or not carried. */
 export function spareCellEnergy(state: GameState, rover: RoverState): number {
-  return rover.spareCells && vehicleOf(rover) === "rover" ? effectiveStats(state).roverEnergy * SPARE_CELLS_SHARE : 0;
+  // Long Shifts packs a spare for whichever vehicle goes out, sized to its cells (AW-374).
+  return rover.spareCells ? vehicleEnergyMax(state, vehicleOf(rover)) * SPARE_CELLS_SHARE : 0;
 }
 
 /**
@@ -995,10 +996,10 @@ function useSpareCells(state: GameState, rover: RoverState, need: number): void 
   if (rover.energy >= need) return;
   const spare = spareCellEnergy(state, rover);
   if (spare <= 0) return;
-  rover.energy = Math.min(effectiveStats(state).roverEnergy, rover.energy + spare);
+  rover.energy = Math.min(vehicleEnergyMax(state, vehicleOf(rover)), rover.energy + spare);
   rover.spareCells = false;
   advanceTime(state, SPARE_SWAP_MINUTES);
-  log(state, "info", "The rover crew plugged in the spare cell pack.");
+  log(state, "info", `The ${vehicleOf(rover)} crew plugged in the spare cell pack.`);
 }
 
 /** How the rover gets around: climbing gear, and Ground Navigator's way with rough ground. */
@@ -1616,7 +1617,7 @@ export function rechargeRover(state: GameState, world: World): Result<{ hours: n
   // The engineer patches the plating while the cells charge (AW-216).
   rover.hull = effectiveStats(state).roverHull;
   // The spare pack charges alongside (Long Shifts).
-  if (vehicleOf(rover) === "rover" && hasPerk(state, "long-shifts")) rover.spareCells = true;
+  if (hasPerk(state, "long-shifts")) rover.spareCells = true;
   return ok({ hours, samples });
 }
 

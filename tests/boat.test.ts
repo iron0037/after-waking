@@ -29,6 +29,8 @@ import {
   collectSample,
   effectiveStats,
   fetchBoatBlocker,
+  officerAt,
+  spareCellEnergy,
   RECALL_FUEL,
   type Body,
   type GameState,
@@ -320,5 +322,28 @@ describe("boat follow-ups (AW-369 to AW-372)", () => {
     launchBoat(state, world);
     expect(vehicleMinutesMult(state)).toBeCloseTo(0.75);
     expect(effectiveStats(state).roverDriveTime).toBe(1);
+  });
+});
+
+describe("vehicle perks serve the boat too (AW-374)", () => {
+  it("Power Management, Vehicle Overhaul and Ground Navigator raise the boat's energy, cargo and speed", () => {
+    const { world, state } = seaScenario();
+    const before = effectiveStats(state);
+    officerAt(state, "engineering")!.perks = ["power-management", "rover-overhaul"];
+    officerAt(state, "navigation")!.perks = ["ground-navigator"];
+    const after = effectiveStats(state);
+    expect(after.boatEnergy).toBe(Math.round(before.boatEnergy * 1.15));
+    expect(after.boatCargoT).toBe(Math.round(before.boatCargoT * 1.25));
+    launchBoat(state, world);
+    expect(vehicleMinutesMult(state)).toBeCloseTo(0.85);
+  });
+
+  it("Long Shifts sends a spare cell pack out with the boat, sized to the boat's cells", () => {
+    const { world, state } = seaScenario();
+    officerAt(state, "engineering")!.perks = ["long-shifts"];
+    launchBoat(state, world, true);
+    const loc = state.location as Extract<GameState["location"], { kind: "surface" }>;
+    expect(spareCellEnergy(state, loc.rover!)).toBeCloseTo(effectiveStats(state).boatEnergy * 0.5);
+    expect(loc.roverAboard?.spareCells).toBe(true);
   });
 });
